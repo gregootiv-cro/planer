@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { zapocni } from './pomoc';
 
 test('donja traka mijenja ekran Danas, Tjedan, Mjesec, Godina', async ({ page }) => {
   await page.goto('./');
+  await zapocni(page);
   const traka = page.getByRole('navigation', { name: 'Ekrani' });
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danas');
@@ -14,6 +16,7 @@ test('donja traka mijenja ekran Danas, Tjedan, Mjesec, Godina', async ({ page })
 
 test('prekidač Plan | Novac mijenja stranu na svakom ekranu', async ({ page }) => {
   await page.goto('./');
+  await zapocni(page);
   const prekidac = page.getByRole('tablist', { name: 'Plan ili Novac' });
 
   await expect(prekidac.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
@@ -48,6 +51,8 @@ test('radi bez interneta nakon prvog otvaranja', async ({ page, context }) => {
   // Pričekaj da service worker preuzme stranicu, da je sve spremljeno.
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  await zapocni(page);
 
   await context.setOffline(true);
   await page.reload();

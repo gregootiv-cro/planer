@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { jePostavljeno, noviPodaci, slobodno, zapocni, type PodaciJezgre, type Pocetak as PodaciPocetka } from '../jezgra';
+import type { Spremiste } from '../spremiste';
+import { BlokSlobodno } from './BlokSlobodno';
+import { danasnjiDatum } from './iznos';
+import { Pocetak } from './Pocetak';
 
 const EKRANI = ['Danas', 'Tjedan', 'Mjesec', 'Godina'] as const;
 type Ekran = (typeof EKRANI)[number];
@@ -6,7 +11,32 @@ type Ekran = (typeof EKRANI)[number];
 const STRANE = ['Plan', 'Novac'] as const;
 type Strana = (typeof STRANE)[number];
 
-export function App() {
+export function App({ spremiste }: { spremiste: Spremiste }) {
+  const [podaci, setPodaci] = useState<PodaciJezgre | null>(null);
+
+  useEffect(() => {
+    let aktivno = true;
+    spremiste.ucitaj().then((ucitano) => aktivno && setPodaci(ucitano ?? noviPodaci()));
+    return () => {
+      aktivno = false;
+    };
+  }, [spremiste]);
+
+  if (!podaci) return null;
+
+  if (!jePostavljeno(podaci)) {
+    const naZapocni = async (pocetak: PodaciPocetka) => {
+      const novi = zapocni(podaci, pocetak);
+      await spremiste.spremi(novi);
+      setPodaci(novi);
+    };
+    return <Pocetak onZapocni={naZapocni} />;
+  }
+
+  return <Glavno podaci={podaci} />;
+}
+
+function Glavno({ podaci }: { podaci: PodaciJezgre }) {
   const [ekran, setEkran] = useState<Ekran>('Danas');
   // Odabrana strana ostaje ista kad se promijeni ekran.
   const [strana, setStrana] = useState<Strana>('Plan');
@@ -15,6 +45,7 @@ export function App() {
     <>
       <main className="ekran">
         <h1>{ekran}</h1>
+        <BlokSlobodno slobodno={slobodno(podaci, danasnjiDatum())} />
         <PrekidacStrane strana={strana} onPromjena={setStrana} />
         <section
           role="tabpanel"

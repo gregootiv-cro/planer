@@ -105,3 +105,112 @@ h1 {
 .traka [aria-current='page'] {
   color: var(--acc);
 }
+
+.broj {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Plavi blok Slobodno do plaće */
+.slobodno {
+  background: var(--acc);
+  color: #fff;
+  border-radius: 22px;
+  padding: 16px 20px 14px;
+  margin-top: 14px;
+}
+
+.slobodno .naslov {
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+.slobodno .veliki {
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.traka-place {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+  margin: 12px 0 8px;
+}
+
+.traka-place b {
+  display: block;
+  height: 100%;
+  background: #fff;
+  border-radius: 3px;
+}
+
+.slobodno .ispod {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  opacity: 0.92;
+}
+
+/* Prvo pokretanje */
+.obrazac fieldset {
+  border: 0;
+  margin: 20px 0 0;
+  padding: 0;
+}
+
+.obrazac legend {
+  font-size: 20px;
+  font-weight: 700;
+  padding: 0;
+}
+
+.napomena {
+  color: var(--mut);
+  font-size: 14px;
+  margin: 2px 0 8px;
+}
+
+.obrazac label {
+  display: grid;
+  grid-template-columns: 1fr 120px 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.obrazac input {
+  font: inherit;
+  font-size: 17px;
+  text-align: right;
+  color: var(--ink);
+  background: var(--card);
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  width: 100%;
+}
+
+.valuta {
+  color: var(--mut);
+}
+
+.greska {
+  color: light-dark(#d6262b, #ff6b6b);
+  margin: 16px 0 0;
+}
+
+.glavni {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--acc);
+  color: #fff;
+  font-weight: 600;
+  font-size: 17px;
+}
