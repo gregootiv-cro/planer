@@ -1,53 +1,58 @@
-// Spremište: čitanje i spremanje stanja Jezgre.
+// Spremište: čitanje i spremanje podataka Jezgre.
 // Izvedbe: IndexedDB u aplikaciji i u memoriji za testove.
-import type { StanjeJezgre } from '../jezgra';
+import type { PodaciJezgre } from '../jezgra';
 
 export interface Spremiste {
-  ucitaj(): Promise<StanjeJezgre | null>;
-  spremi(stanje: StanjeJezgre): Promise<void>;
+  ucitaj(): Promise<PodaciJezgre | null>;
+  spremi(podaci: PodaciJezgre): Promise<void>;
 }
 
 export function memorijskoSpremiste(): Spremiste {
   let spremljeno: string | null = null;
   return {
     async ucitaj() {
-      return spremljeno === null ? null : (JSON.parse(spremljeno) as StanjeJezgre);
+      return spremljeno === null ? null : (JSON.parse(spremljeno) as PodaciJezgre);
     },
-    async spremi(stanje) {
-      spremljeno = JSON.stringify(stanje);
+    async spremi(podaci) {
+      spremljeno = JSON.stringify(podaci);
     },
   };
 }
 
-const TABLICA = 'stanje';
+const TABLICA = 'podaci';
 const KLJUC = 'jezgra';
+
+function obecanje<T>(zahtjev: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    zahtjev.onsuccess = () => resolve(zahtjev.result);
+    zahtjev.onerror = () => reject(zahtjev.error);
+  });
+}
 
 export function indexedDbSpremiste(imeBaze = 'planer'): Spremiste {
   let baza: Promise<IDBDatabase> | null = null;
-  const otvori = () =>
-    (baza ??= new Promise((resolve, reject) => {
+  const otvori = () => {
+    if (!baza) {
       const zahtjev = indexedDB.open(imeBaze, 1);
       zahtjev.onupgradeneeded = () => zahtjev.result.createObjectStore(TABLICA);
-      zahtjev.onsuccess = () => resolve(zahtjev.result);
-      zahtjev.onerror = () => reject(zahtjev.error);
-    }));
+      baza = obecanje(zahtjev);
+    }
+    return baza;
+  };
 
   return {
     async ucitaj() {
       const db = await otvori();
-      return new Promise((resolve, reject) => {
-        const zahtjev = db.transaction(TABLICA).objectStore(TABLICA).get(KLJUC);
-        zahtjev.onsuccess = () => resolve((zahtjev.result as StanjeJezgre | undefined) ?? null);
-        zahtjev.onerror = () => reject(zahtjev.error);
-      });
+      const podaci = await obecanje(db.transaction(TABLICA).objectStore(TABLICA).get(KLJUC));
+      return (podaci as PodaciJezgre | undefined) ?? null;
     },
-    async spremi(stanje) {
+    async spremi(podaci) {
       const db = await otvori();
-      return new Promise((resolve, reject) => {
-        const transakcija = db.transaction(TABLICA, 'readwrite');
-        transakcija.objectStore(TABLICA).put(stanje, KLJUC);
-        transakcija.oncomplete = () => resolve();
-        transakcija.onerror = () => reject(transakcija.error);
+      const upis = db.transaction(TABLICA, 'readwrite');
+      upis.objectStore(TABLICA).put(podaci, KLJUC);
+      await new Promise<void>((resolve, reject) => {
+        upis.oncomplete = () => resolve();
+        upis.onerror = upis.onabort = () => reject(upis.error);
       });
     },
   };

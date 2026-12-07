@@ -38,7 +38,7 @@ function PrekidacStrane({ strana, onPromjena }: { strana: Strana; onPromjena: (s
           role="tab"
           id={`prekidac-${s}`}
           aria-selected={s === strana}
-          aria-controls={`strana-${s}`}
+          aria-controls={s === strana ? `strana-${s}` : undefined}
           className={s === strana ? 'odabrano' : undefined}
           onClick={() => onPromjena(s)}
         >

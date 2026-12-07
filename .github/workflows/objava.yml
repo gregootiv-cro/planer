@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: objava-${{ github.ref }}
-  cancel-in-progress: true
+  # Objavu na main ne prekidamo napola; ostale grane mogu.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   testovi:
