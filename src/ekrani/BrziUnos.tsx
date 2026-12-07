@@ -4,13 +4,13 @@ import {
   NAJDULJI_OPIS,
   NOVCANICI,
   type Kategorija,
-  type NovaKategorija as Nova,
+  type NovaKategorija,
   type NoviTrosak,
   type Novcanik,
 } from '../jezgra';
 import { trenutniTrenutak } from './datum';
 import { procitajIznos } from './iznos';
-import { NovaKategorija } from './NovaKategorija';
+import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
 import { pritisni, TIPKE } from './tipkovnica';
 
 const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši' };
@@ -25,7 +25,7 @@ export function BrziUnos({
   kategorije: readonly Kategorija[];
   onSpremi: (trosak: NoviTrosak) => Promise<void>;
   /** Vraća id nove Kategorije. */
-  onDodajKategoriju: (nova: Nova) => Promise<string>;
+  onDodajKategoriju: (nova: NovaKategorija) => Promise<string>;
   onZatvori: () => void;
 }) {
   const [tekst, setTekst] = useState('');
@@ -35,17 +35,9 @@ export function BrziUnos({
   const [greska, setGreska] = useState<string | null>(null);
   const [novaOtvorena, setNovaOtvorena] = useState(false);
 
-  const porukaGreske = (e: unknown) =>
-    e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.';
-
-  async function dodajKategoriju(nova: Nova) {
-    try {
-      setKategorija(await onDodajKategoriju(nova));
-      setNovaOtvorena(false);
-      setGreska(null);
-    } catch (e) {
-      setGreska(porukaGreske(e));
-    }
+  async function dodajKategoriju(nova: NovaKategorija) {
+    setKategorija(await onDodajKategoriju(nova)); // greške prikazuje obrazac
+    setNovaOtvorena(false);
   }
 
   // „2,“ se čita kao 2 €: zarez na kraju još čeka decimale.
@@ -57,7 +49,7 @@ export function BrziUnos({
     try {
       await onSpremi({ iznos, kategorija, novcanik, kada: trenutniTrenutak(), opis });
     } catch (e) {
-      setGreska(porukaGreske(e));
+      setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
     }
   }
 
@@ -82,7 +74,7 @@ export function BrziUnos({
         <div role="radiogroup" aria-label="Kategorija" className="cipovi">
           {kategorije.map((k) => (
             <button
-              key={k.naziv}
+              key={k.id}
               type="button"
               role="radio"
               aria-checked={k.id === kategorija}
@@ -101,13 +93,7 @@ export function BrziUnos({
         </div>
 
         {novaOtvorena && (
-          <NovaKategorija
-            onDodaj={dodajKategoriju}
-            onOdustani={() => {
-              setNovaOtvorena(false);
-              setGreska(null);
-            }}
-          />
+          <ObrazacNoveKategorije onDodaj={dodajKategoriju} onOdustani={() => setNovaOtvorena(false)} />
         )}
 
         <input

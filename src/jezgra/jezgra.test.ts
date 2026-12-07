@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   danasNovac,
   dodajKategoriju,
+  kategorijaPoNazivu,
   dodajTrosak,
   jePostavljeno,
   kategorijeTroskova,
@@ -170,7 +171,7 @@ describe('Jezgra', () => {
       expect(danasNovac(sTroskom, '2026-12-07').troskovi[0].kategorija.naziv).toBe('Hobi');
     });
 
-    it('svaka nova Kategorija ima svoju stalnu oznaku', () => {
+    it('svaka nova Kategorija ima svoj stalni id', () => {
       const p = dodajKategoriju(dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' }), { naziv: 'Sport', boja: '#2b8a3e' });
       const ids = kategorijeTroskova(p).map((k) => k.id);
       expect(new Set(ids).size).toBe(ids.length);
@@ -181,6 +182,13 @@ describe('Jezgra', () => {
       expect(() => dodajKategoriju(podaci, { naziv: 'hrana', boja: '#ae3ec9' })).toThrow('Kategorija Hrana već postoji.');
       const p = dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' });
       expect(() => dodajKategoriju(p, { naziv: 'HOBI', boja: '#ae3ec9' })).toThrow('Kategorija Hobi već postoji.');
+    });
+
+    it('naziv se sređuje (višestruki razmaci postaju jedan) i nalazi se bez obzira na velika i mala slova', () => {
+      const p = dodajKategoriju(podaci, { naziv: '  Ho   bi ', boja: '#ae3ec9' });
+      expect(kategorijaPoNazivu(p, 'ho bi')?.naziv).toBe('Ho bi');
+      expect(() => dodajKategoriju(p, { naziv: 'HO  BI', boja: '#ae3ec9' })).toThrow('Kategorija Ho bi već postoji.');
+      expect(kategorijaPoNazivu(p, 'Sport')).toBeUndefined();
     });
 
     it('odbija naziv dulji od 20 znakova', () => {

@@ -4,6 +4,7 @@ import {
   dodajKategoriju,
   dodajTrosak,
   jePostavljeno,
+  kategorijaPoNazivu,
   kategorijeTroskova,
   noviPodaci,
   slobodno,
@@ -46,7 +47,7 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
   };
 
   if (!jePostavljeno(podaci)) {
-    return <Pocetak onZapocni={async (prvo) => void (await izvrsi((p) => zapocni(p, prvo)))} />;
+    return <Pocetak onZapocni={(prvo) => izvrsi((p) => zapocni(p, prvo))} />;
   }
 
   return <Glavno podaci={podaci} izvrsi={izvrsi} />;
@@ -110,7 +111,7 @@ function Glavno({
           onZatvori={() => setBrziUnosOtvoren(false)}
           onDodajKategoriju={async (nova) => {
             const novi = await izvrsi((p) => dodajKategoriju(p, nova));
-            return kategorijeTroskova(novi).at(-1)!.id;
+            return kategorijaPoNazivu(novi, nova.naziv)!.id;
           }}
           onSpremi={async (trosak) => {
             await izvrsi((p) => dodajTrosak(p, trosak));

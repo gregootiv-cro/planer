@@ -3,7 +3,7 @@ import { GreskaJezgre, NOVCANICI, type Novcanik, type PrvoPokretanje } from '../
 import { procitajIznos } from './iznos';
 
 /** Prvo pokretanje: Početno stanje svakog Novčanika i postavke plaće. */
-export function Pocetak({ onZapocni }: { onZapocni: (prvo: PrvoPokretanje) => Promise<void> }) {
+export function Pocetak({ onZapocni }: { onZapocni: (prvo: PrvoPokretanje) => Promise<unknown> }) {
   const [greska, setGreska] = useState<string | null>(null);
 
   async function predaj(e: FormEvent<HTMLFormElement>) {

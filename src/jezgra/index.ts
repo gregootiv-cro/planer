@@ -22,7 +22,7 @@ export interface PostavkePlace {
 export type Trenutak = string;
 
 export interface Kategorija {
-  /** Stalna oznaka: Stavke pamte nju, pa preimenovanje Kategorije ništa ne kvari. */
+  /** Stalni id: Stavke pamte njega, pa preimenovanje Kategorije ništa ne kvari. */
   readonly id: string;
   readonly naziv: string;
   readonly boja: string;
@@ -107,19 +107,21 @@ export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJez
 
 export const NAJDULJI_NAZIV_KATEGORIJE = 20;
 
-export interface NovaKategorija {
-  readonly naziv: string;
-  readonly boja: string;
+export type NovaKategorija = Omit<Kategorija, 'id'>;
+
+/** „  Ho   bi “ → „Ho bi“ */
+function srediNaziv(naziv: string): string {
+  return naziv.trim().replace(/\s+/g, ' ');
 }
 
 /** Dodaje Kategoriju troškova iza postojećih. Naziv mora biti jedinstven (bez obzira na velika i mala slova). */
 export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): PodaciJezgre {
-  const naziv = nova.naziv.trim();
+  const naziv = srediNaziv(nova.naziv);
   if (!naziv) throw new GreskaJezgre('Upiši naziv Kategorije.');
   if (naziv.length > NAJDULJI_NAZIV_KATEGORIJE) {
     throw new GreskaJezgre(`Naziv Kategorije može imati najviše ${NAJDULJI_NAZIV_KATEGORIJE} znakova.`);
   }
-  const postojeca = kategorijeTroskova(podaci).find((k) => k.naziv.toLocaleLowerCase('hr') === naziv.toLocaleLowerCase('hr'));
+  const postojeca = kategorijaPoNazivu(podaci, naziv);
   if (postojeca) throw new GreskaJezgre(`Kategorija ${postojeca.naziv} već postoji.`);
 
   const id = (podaci.zadnjiId ?? 0) + 1;
@@ -131,6 +133,12 @@ export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): Pod
 
 export function kategorijeTroskova(podaci: PodaciJezgre): readonly Kategorija[] {
   return [...POCETNE_KATEGORIJE_TROSKOVA, ...(podaci.dodaneKategorije ?? [])];
+}
+
+/** Kategorija troškova s tim nazivom, bez obzira na velika i mala slova i višak razmaka. */
+export function kategorijaPoNazivu(podaci: PodaciJezgre, naziv: string): Kategorija | undefined {
+  const trazeni = srediNaziv(naziv).toLocaleLowerCase('hr');
+  return kategorijeTroskova(podaci).find((k) => k.naziv.toLocaleLowerCase('hr') === trazeni);
 }
 
 export function jePostavljeno(podaci: PodaciJezgre): podaci is PodaciJezgre & PrvoPokretanje {

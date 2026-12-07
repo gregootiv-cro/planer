@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NAJDULJI_NAZIV_KATEGORIJE, type NovaKategorija as Nova } from '../jezgra';
+import { GreskaJezgre, NAJDULJI_NAZIV_KATEGORIJE, type NovaKategorija } from '../jezgra';
 
 /** Boje koje se nude za novu Kategoriju. */
 const BOJE = [
@@ -14,9 +14,24 @@ const BOJE = [
 ] as const;
 
 /** Mali obrazac unutar brzog unosa: naziv i boja nove Kategorije. */
-export function NovaKategorija({ onDodaj, onOdustani }: { onDodaj: (nova: Nova) => void; onOdustani: () => void }) {
+export function ObrazacNoveKategorije({
+  onDodaj,
+  onOdustani,
+}: {
+  onDodaj: (nova: NovaKategorija) => Promise<void>;
+  onOdustani: () => void;
+}) {
   const [naziv, setNaziv] = useState('');
   const [boja, setBoja] = useState<string>(BOJE[0].boja);
+  const [greska, setGreska] = useState<string | null>(null);
+
+  async function dodaj() {
+    try {
+      await onDodaj({ naziv, boja });
+    } catch (e) {
+      setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
+    }
+  }
 
   return (
     <div className="nova-kategorija">
@@ -43,11 +58,16 @@ export function NovaKategorija({ onDodaj, onOdustani }: { onDodaj: (nova: Nova) 
           />
         ))}
       </div>
+      {greska && (
+        <p role="alert" className="greska">
+          {greska}
+        </p>
+      )}
       <div className="gumbi">
         <button type="button" className="poveznica" aria-label="Odustani od nove Kategorije" onClick={onOdustani}>
           Odustani
         </button>
-        <button type="button" className="sporedni" onClick={() => onDodaj({ naziv, boja })}>
+        <button type="button" className="sporedni" onClick={dodaj}>
           Dodaj Kategoriju
         </button>
       </div>
