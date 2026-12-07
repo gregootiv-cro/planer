@@ -40,3 +40,13 @@ test('podaci ostaju nakon zatvaranja i ponovnog otvaranja aplikacije', async ({ 
   await expect(ponovo.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('850 €');
   await expect(ponovo.getByRole('form', { name: 'Početak' })).toHaveCount(0);
 });
+
+test('krivi dan plaće javlja poruku i ne prelazi dalje', async ({ page }) => {
+  await page.goto('./');
+  const obrazac = page.getByRole('form', { name: 'Početak' });
+  await obrazac.getByLabel('Iznos plaće').fill('1350');
+  await obrazac.getByLabel('Dan u mjesecu kad stiže').fill('40');
+  await obrazac.getByRole('button', { name: 'Započni' }).tap();
+  await expect(page.getByRole('alert')).toHaveText('Dan plaće mora biti od 1 do 31.');
+  await expect(obrazac).toBeVisible();
+});

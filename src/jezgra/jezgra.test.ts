@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { jePostavljeno, noviPodaci, slobodno, stanje, zapocni } from './index';
+import { jePostavljeno, noviPodaci, slobodno, stanje, zapocni, type PrvoPokretanje } from './index';
 
-const pocetak = {
+const pocetak: PrvoPokretanje = {
   pocetnaStanja: { Tekući: 80_000, Gotovina: 5_000, Štedni: 200_000 },
   placa: { iznos: 135_000, dan: 15 },
 };
@@ -23,6 +23,14 @@ describe('Jezgra', () => {
 
     it('nije Prihod: ne stvara nijednu Stavku', () => {
       expect(zapocni(noviPodaci(), pocetak).stavke).toEqual([]);
+    });
+
+    it('odbija dan plaće izvan 1–31 i plaću bez iznosa', () => {
+      const s = (placa: { iznos: number; dan: number }) => () => zapocni(noviPodaci(), { ...pocetak, placa });
+      expect(s({ iznos: 135_000, dan: 0 })).toThrow('Dan plaće mora biti od 1 do 31.');
+      expect(s({ iznos: 135_000, dan: 32 })).toThrow('Dan plaće mora biti od 1 do 31.');
+      expect(s({ iznos: 135_000, dan: 1.5 })).toThrow('Dan plaće mora biti od 1 do 31.');
+      expect(s({ iznos: 0, dan: 15 })).toThrow('Upiši iznos plaće.');
     });
   });
 

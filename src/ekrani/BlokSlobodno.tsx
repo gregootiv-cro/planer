@@ -1,5 +1,6 @@
 import type { Slobodno } from '../jezgra';
-import { dana, kratkiDatum, prikaziIznos } from './iznos';
+import { dana, kratkiDatum } from './datum';
+import { prikaziIznos } from './iznos';
 
 export function BlokSlobodno({ slobodno }: { slobodno: Slobodno }) {
   const { iznos, poDanu, daniDoPlace, datumPlace, proteklo } = slobodno;

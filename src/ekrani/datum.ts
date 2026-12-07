@@ -1,0 +1,18 @@
+import type { Datum } from '../jezgra';
+
+/** Lokalni današnji datum uređaja kao 'GGGG-MM-DD' (Jezgra sama ne gleda sat). */
+export function danasnjiDatum(sada = new Date()): Datum {
+  const dvije = (n: number) => String(n).padStart(2, '0');
+  return `${sada.getFullYear()}-${dvije(sada.getMonth() + 1)}-${dvije(sada.getDate())}`;
+}
+
+/** '2026-12-15' → „15. 12.“ */
+export function kratkiDatum(datum: Datum): string {
+  const [, m, d] = datum.split('-').map(Number);
+  return `${d}. ${m}.`;
+}
+
+/** 1 dan, 2 dana, 5 dana, 11 dana, 21 dan */
+export function dana(n: number): string {
+  return `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'dan' : 'dana'}`;
+}

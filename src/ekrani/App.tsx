@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { jePostavljeno, noviPodaci, slobodno, zapocni, type PodaciJezgre, type Pocetak as PodaciPocetka } from '../jezgra';
+import { jePostavljeno, noviPodaci, slobodno, zapocni, type PodaciJezgre, type PrvoPokretanje } from '../jezgra';
 import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
-import { danasnjiDatum } from './iznos';
+import { danasnjiDatum } from './datum';
 import { Pocetak } from './Pocetak';
 
 const EKRANI = ['Danas', 'Tjedan', 'Mjesec', 'Godina'] as const;
@@ -25,8 +25,8 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
   if (!podaci) return null;
 
   if (!jePostavljeno(podaci)) {
-    const naZapocni = async (pocetak: PodaciPocetka) => {
-      const novi = zapocni(podaci, pocetak);
+    const naZapocni = async (prvo: PrvoPokretanje) => {
+      const novi = zapocni(podaci, prvo);
       await spremiste.spremi(novi);
       setPodaci(novi);
     };

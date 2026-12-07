@@ -6,6 +6,9 @@
 /** Iznos u centima (cijeli broj), da nema grešaka zaokruživanja. */
 export type Iznos = number;
 
+/** Datum kao 'GGGG-MM-DD'. */
+export type Datum = string;
+
 export const NOVCANICI = ['Tekući', 'Gotovina', 'Štedni'] as const;
 export type Novcanik = (typeof NOVCANICI)[number];
 
@@ -19,16 +22,14 @@ export interface Stavka {
   readonly id: string;
 }
 
-export interface PodaciJezgre {
-  readonly stavke: readonly Stavka[];
-  /** Nema ih dok korisnik ne prođe prvo pokretanje. */
-  readonly pocetnaStanja?: Readonly<Record<Novcanik, Iznos>>;
-  readonly placa?: PostavkePlace;
-}
-
-export interface Pocetak {
+/** Ono što korisnik upiše pri prvom pokretanju. */
+export interface PrvoPokretanje {
   readonly pocetnaStanja: Readonly<Record<Novcanik, Iznos>>;
   readonly placa: PostavkePlace;
+}
+
+export interface PodaciJezgre extends Partial<PrvoPokretanje> {
+  readonly stavke: readonly Stavka[];
 }
 
 export function noviPodaci(): PodaciJezgre {
@@ -37,23 +38,26 @@ export function noviPodaci(): PodaciJezgre {
 
 // ── Naredbe ──
 
+/** Pravilo Jezgre je prekršeno; poruka je za korisnika. */
+export class GreskaJezgre extends Error {}
+
 /** Prvo pokretanje: Početno stanje svakog Novčanika (nije Prihod) i postavke plaće. */
-export function zapocni(podaci: PodaciJezgre, pocetak: Pocetak): PodaciJezgre {
-  return { ...podaci, pocetnaStanja: { ...pocetak.pocetnaStanja }, placa: { ...pocetak.placa } };
+export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgre {
+  const { iznos, dan } = prvo.placa;
+  if (!Number.isInteger(dan) || dan < 1 || dan > 31) throw new GreskaJezgre('Dan plaće mora biti od 1 do 31.');
+  if (!(iznos > 0)) throw new GreskaJezgre('Upiši iznos plaće.');
+  return { ...podaci, pocetnaStanja: { ...prvo.pocetnaStanja }, placa: { iznos, dan } };
 }
 
 // ── Upiti ──
 
-export function jePostavljeno(podaci: PodaciJezgre): boolean {
+export function jePostavljeno(podaci: PodaciJezgre): podaci is PodaciJezgre & PrvoPokretanje {
   return podaci.pocetnaStanja !== undefined && podaci.placa !== undefined;
 }
 
 export function stanje(podaci: PodaciJezgre, novcanik: Novcanik): Iznos {
   return postavljeno(podaci).pocetnaStanja[novcanik];
 }
-
-/** Datum kao 'GGGG-MM-DD'. */
-export type Datum = string;
 
 export interface Slobodno {
   /** Stanje Tekućeg i Gotovine (Štedni se ne dira). */
@@ -67,13 +71,18 @@ export interface Slobodno {
   readonly proteklo: number;
 }
 
+const EURO = 100;
+
+// PRIVREMENO (do potvrde plaće, #10): datum plaće računa se samo iz kalendara,
+// pa se dan nakon dana plaće prelazi na sljedeći mjesec. Prema ADR 0001
+// Plaćni mjesec počinje potvrdom plaće, a dok plaća nije potvrđena prethodni
+// traje dalje i plaća je „kasni“. #10 to mora zamijeniti.
 export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
   const { placa } = postavljeno(podaci);
   const iznos = stanje(podaci, 'Tekući') + stanje(podaci, 'Gotovina');
   const datumPlace = sljedeciDanPlace(danas, placa.dan);
+  const proslaPlaca = danPlaceUMjesecu(datumPlace, -1, placa.dan);
   const daniDoPlace = razlikaDana(danas, datumPlace);
-  const proslaPlaca = prethodniDanPlace(datumPlace, placa.dan);
-  const EURO = 100;
   return {
     iznos,
     datumPlace,
@@ -83,42 +92,35 @@ export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
   };
 }
 
+function postavljeno(podaci: PodaciJezgre): PodaciJezgre & PrvoPokretanje {
+  if (!jePostavljeno(podaci)) throw new Error('Jezgra još nije postavljena (prvo pokretanje).');
+  return podaci;
+}
+
 // ── Datumi (računaju se u UTC-u da ljetno vrijeme ne pomakne dan) ──
 
 const DAN_MS = 86_400_000;
 
-function uDane(datum: Datum): number {
+function uUtc(datum: Datum): Date {
   const [g, m, d] = datum.split('-').map(Number);
-  return Date.UTC(g, m - 1, d) / DAN_MS;
+  return new Date(Date.UTC(g, m - 1, d));
 }
 
 function razlikaDana(od: Datum, do_: Datum): number {
-  return uDane(do_) - uDane(od);
+  return (uUtc(do_).getTime() - uUtc(od).getTime()) / DAN_MS;
 }
 
 function sljedeciDanPlace(danas: Datum, danPlace: number): Datum {
-  const [g, m, d] = danas.split('-').map(Number);
-  return d <= danPlaceU(g, m, danPlace) ? datum(g, m, danPlaceU(g, m, danPlace)) : datum(g, m + 1, danPlaceU(g, m + 1, danPlace));
+  const ovajMjesec = danPlaceUMjesecu(danas, 0, danPlace);
+  return danas <= ovajMjesec ? ovajMjesec : danPlaceUMjesecu(danas, 1, danPlace);
 }
 
-/** Dan plaće mjesec prije zadanog dana plaće. */
-function prethodniDanPlace(datumPlace: Datum, danPlace: number): Datum {
-  const [g, m] = datumPlace.split('-').map(Number);
-  return datum(g, m - 1, danPlaceU(g, m - 1, danPlace));
-}
-
-/** Plaća 31. u kraćem mjesecu stiže zadnji dan tog mjeseca. */
-function danPlaceU(godina: number, mjesec: number, danPlace: number): number {
-  const zadnjiDan = new Date(Date.UTC(godina, mjesec, 0)).getUTCDate();
-  return Math.min(danPlace, zadnjiDan);
-}
-
-function datum(godina: number, mjesec: number, dan: number): Datum {
-  const t = new Date(Date.UTC(godina, mjesec - 1, dan));
-  return t.toISOString().slice(0, 10);
-}
-
-function postavljeno(podaci: PodaciJezgre): Required<PodaciJezgre> {
-  if (!jePostavljeno(podaci)) throw new Error('Jezgra još nije postavljena (prvo pokretanje).');
-  return podaci as Required<PodaciJezgre>;
+/** Dan plaće u mjesecu pomaknutom za `pomak` od mjeseca zadanog datuma.
+ *  Plaća 31. u kraćem mjesecu stiže zadnji dan tog mjeseca. */
+function danPlaceUMjesecu(datum: Datum, pomak: number, danPlace: number): Datum {
+  const t = uUtc(datum);
+  const godina = t.getUTCFullYear();
+  const mjesec = t.getUTCMonth() + pomak;
+  const zadnjiDan = new Date(Date.UTC(godina, mjesec + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(godina, mjesec, Math.min(danPlace, zadnjiDan))).toISOString().slice(0, 10);
 }

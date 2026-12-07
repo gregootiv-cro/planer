@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { NOVCANICI, type Novcanik, type Pocetak as PodaciPocetka } from '../jezgra';
+import { GreskaJezgre, NOVCANICI, type Novcanik, type PrvoPokretanje } from '../jezgra';
 import { procitajIznos } from './iznos';
 
 /** Prvo pokretanje: Početno stanje svakog Novčanika i postavke plaće. */
-export function Pocetak({ onZapocni }: { onZapocni: (pocetak: PodaciPocetka) => void }) {
+export function Pocetak({ onZapocni }: { onZapocni: (prvo: PrvoPokretanje) => Promise<void> }) {
   const [greska, setGreska] = useState<string | null>(null);
 
-  function predaj(e: FormEvent<HTMLFormElement>) {
+  async function predaj(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const polja = new FormData(e.currentTarget);
     const tekst = (ime: string) => String(polja.get(ime) ?? '');
@@ -18,11 +18,13 @@ export function Pocetak({ onZapocni }: { onZapocni: (pocetak: PodaciPocetka) => 
       pocetnaStanja[n] = iznos;
     }
     const iznosPlace = procitajIznos(tekst('placa'));
-    if (!iznosPlace) return setGreska('Upiši iznos plaće.');
-    const dan = Number(tekst('dan'));
-    if (!Number.isInteger(dan) || dan < 1 || dan > 31) return setGreska('Dan plaće mora biti od 1 do 31.');
+    if (iznosPlace === null) return setGreska('Iznos plaće nije ispravan.');
 
-    onZapocni({ pocetnaStanja, placa: { iznos: iznosPlace, dan } });
+    try {
+      await onZapocni({ pocetnaStanja, placa: { iznos: iznosPlace, dan: Number(tekst('dan')) } });
+    } catch (greska) {
+      setGreska(greska instanceof GreskaJezgre ? greska.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
+    }
   }
 
   return (
@@ -31,7 +33,7 @@ export function Pocetak({ onZapocni }: { onZapocni: (pocetak: PodaciPocetka) => 
       <form aria-label="Početak" className="obrazac" onSubmit={predaj} noValidate>
         <fieldset>
           <legend>Početno stanje</legend>
-          <p className="napomena">Koliko sada imaš u svakom Novčaniku.</p>
+          <p className="napomena">Koliko sada imaš u svakom Novčaniku. Prazno je 0 €.</p>
           {NOVCANICI.map((n) => (
             <label key={n}>
               <span>{n}</span>
