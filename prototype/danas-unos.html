@@ -79,6 +79,23 @@ summary .s{font-weight:400}
 .tabs i{display:block;width:22px;height:22px;margin:0 auto 2px;border-radius:7px;border:2px solid currentColor}
 .tabs .on{color:var(--acc)}
 .fab{position:fixed;right:max(20px,calc(50% - 195px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;line-height:1;text-align:center;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent)}
+.ish{display:flex;gap:6px;flex:none}
+.ish button{width:36px;height:32px;border-radius:10px;background:var(--card);text-align:center;font-size:16px;font-weight:700}
+.ish .y{color:var(--grn)}.ish .no{color:var(--red)}
+.ask2{font-size:13px;color:var(--acc);font-weight:600}
+.res{font-size:13px;font-weight:600;padding:3px 8px;border-radius:8px;flex:none}
+.res.o{background:color-mix(in srgb,var(--grn) 15%,transparent);color:var(--grn)}
+.res.x{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.kr{padding:12px 0;border-bottom:1px solid var(--line)}
+.kr .l{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kr .l b{font-size:17px}
+.kr .big2{font-size:22px;font-weight:700}
+.kd{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 4px}
+.kd i{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line)}
+.kd .o{background:var(--grn);border-color:var(--grn)}
+.kd .x{background:var(--red);border-color:var(--red)}
+.kd .u{background:var(--line)}
+.kd .t{outline:2px solid var(--ink);outline-offset:1px}
 .fab.ext{width:auto;padding:0 22px;border-radius:30px;font-size:17px;font-weight:600}
 /* unos */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -115,10 +132,10 @@ const DAYS=["ned","pon","uto","sri","čet","pet","sub"];
 const S={tekuci:640,gotovina:45,stedni:1200,danaDoPlace:8,
  racuni:[{n:"Struja",a:45,dan:3},{n:"Internet",a:30,dan:5},{n:"Voda",a:22,dan:13}],
  plan:[
-  {id:1,dan:0,h:"07:30",n:"Teretana",v:"d"},
+  {id:1,dan:0,h:"07:30",n:"Teretana",v:"d",rep:"Teretana"},
   {id:2,dan:0,h:"10:00",n:"Sastanak s timom",v:"d"},
   {id:3,dan:0,h:"13:00",n:"Ručak s Markom",v:"d",s:"dogovor"},
-  {id:4,dan:0,h:"19:30",n:"Padel",v:"d",s:"teren 3"},
+  {id:4,dan:0,h:"19:30",n:"Padel",v:"d",s:"teren 3",rep:"Padel"},
   {id:5,dan:0,n:"Kupiti namirnice",v:"o"},
   {id:6,dan:0,n:"Nazvati zubara",v:"o"},
   {id:7,dan:-2,n:"Vratiti knjigu u knjižnicu",v:"o",late:1},
@@ -129,7 +146,9 @@ const S={tekuci:640,gotovina:45,stedni:1200,danaDoPlace:8,
   {id:12,dan:4,h:"07:30",n:"Teretana",v:"d"},
   {id:13,dan:5,n:"Oprati auto",v:"o"}],
  unosi:[{n:"Kava",k:"Izlasci",a:2.5,h:"08:12"},{n:"Pekara",k:"Hrana",a:3.2,h:"09:05"},{n:"Ručak",k:"Izlasci",a:14,h:"13:40"}],
- gotovo:{},zadnjeTrajanje:null};
+ gotovo:{},ishod:{},zadnjeTrajanje:null};
+/* povijest ponavljajućih za prosinac (dan u mjesecu → ishod), danas je 7. */
+const MJ={Teretana:{id:1,dani:[2,4,7,9,11,14,16,18,21,23,25,28,30],h:{2:"o",4:"x"},rep:"pon, sri, pet",tail:0,stud:[9,13]},Padel:{id:4,dani:[2,7,9,14,16,21,23,28,30],h:{2:"o"},rep:"pon, sri",tail:4,stud:[7,8]}};
 let nextId=100;
 const eur=v=>v.toLocaleString("hr-HR",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+" €";
 const sg=u=>u.z===1?"+":u.z===0?"⇄ ":"−";
@@ -155,7 +174,7 @@ function todo(d){const xs=S.plan.filter(p=>p.v==="o"&&(p.dan===d||(d===0&&p.late
  return `<h2><span>Za napraviti</span><span class="n">${xs.filter(isDone).length}/${xs.length}</span></h2>`+xs.map(p=>`<button class="row ${isDone(p)?"done":""} ${p.late&&!isDone(p)?"late":""}" data-tick="${p.id}">${chk(p)}<span class="t tx">${esc(p.n)}${p.late?`<div class="s">kasni · rok 5. 12.</div>`:""}</span></button>`).join("")}
 /* vremenska crta: događaji veliki, troškovi sitni (ako money) */
 function timeline(d,money){
- const ev=S.plan.filter(p=>p.dan===d&&p.h).map(p=>({h:p.h,html:`<div class="it ${d===0&&p.h<now()?"past":""}" style="--c:var(--acc)"><span class="h">${p.h}</span><span class="tx">${esc(p.n)}${p.s?` <span class="s">· ${esc(p.s)}</span>`:""}</span></div>`}));
+ const ev=S.plan.filter(p=>p.dan===d&&p.h).map(p=>{const past=d===0&&p.h<now(),r=S.ishod[p.id];const tail=!p.rep||!past?(p.rep?`<span class="s">↻</span>`:""):r?`<span class="res ${r}">${r==="o"?"odrađeno":"propušteno"}</span>`:`<span class="ish"><button class="y" data-ish="${p.id}:o" aria-label="Odrađeno">✓</button><button class="no" data-ish="${p.id}:x" aria-label="Propušteno">✗</button></span>`;return {h:p.h,html:`<div class="it ${past&&!(p.rep&&!r)?"past":""}" style="--c:var(--acc)"><span class="h">${p.h}</span><span class="tx">${esc(p.n)}${p.s?` <span class="s">· ${esc(p.s)}</span>`:""}${p.rep&&past&&!r?`<div class="ask2">Odrađeno?</div>`:""}</span>${tail}</div>`}});
  const all=S.plan.filter(p=>p.dan===d&&!p.h&&p.v==="d").map(p=>`<div class="it" style="--c:var(--acc)"><span class="h"></span><span class="tx">${esc(p.n)} <span class="s">· ${esc(p.s||"")}</span></span></div>`).join("");
  const rc=S.racuni.filter(r=>r.dan===d).map(r=>`<div class="it" style="--c:${col("Računi")}"><span class="h"></span><span class="tx">Račun: ${esc(r.n)} <span class="s n">· ${eur(r.a)}</span></span></div>`).join("");
  const mo=money&&d===0?S.unosi.map(u=>({h:u.h,html:`<div class="mo" style="--c:${col(u.k)}"><span class="h">${u.h}</span><span>${esc(u.n)} · ${u.k}</span><span class="n">−${eur(u.a)}</span></div>`})):[];
@@ -170,9 +189,17 @@ function todoSmall(d){return S.plan.filter(p=>p.v==="o"&&p.dan===d).map(p=>`<but
 function viewD(){return head("Danas")+slim()+todo(0)+`<h2><span>Plan i troškovi</span><span class="n">−${eur(danasTros())}</span></h2>`+timeline(0,true)+next(1,4,false)+tabs()}
 function viewE(){
  const seg=`<div class="seg"><button class="${eTab==="plan"?"on":""}" data-etab="plan">Plan</button><button class="${eTab==="novac"?"on":""}" data-etab="novac">Novac</button></div>`;
- if(eTab==="plan")return head("Danas")+hero()+seg+todo(0)+`<h2><span>Danas</span></h2>`+timeline(0,false)+next(1,4,false)+tabs();
+ if(eTab==="plan")return head("Danas")+hero()+seg+todo(0)+`<h2><span>Danas</span></h2>`+timeline(0,false)+next(1,4,false)+konst()+tabs();
  const mo=S.unosi.slice().sort((a,b)=>a.h.localeCompare(b.h)).map(u=>`<div class="it" style="--c:${col(u.k)}"><span class="h">${u.h}</span><span class="tx" style="font-weight:500">${esc(u.n)} <span class="s">· ${u.k}</span></span><b class="n" style="color:${u.z===1?"var(--grn)":"inherit"}">${sg(u)}${eur(u.a)}</b></div>`).join("");
  return head("Danas")+hero()+seg+`<h2><span>Danas</span><span class="n">potrošeno ${eur(danasTros())}</span></h2><div class="tl">${mo}</div><h2><span>Računi do plaće</span><span class="n">${eur(doPlace())}</span></h2>`+S.racuni.filter(r=>r.dan<S.danaDoPlace).map(r=>`<div class="row"><span class="chk"></span><span class="t">${esc(r.n)}<div class="s">${dayDate(r.dan).full} · za ${r.dan} dana</div></span><b class="n">${eur(r.a)}</b></div>`).join("")+tabs();
+}
+function konst(){
+ return `<h2><span>Konstantnost · prosinac</span><span>do danas</span></h2>`+Object.entries(MJ).map(([n,m])=>{
+  const out=m.dani.map(d=>d<7?(m.h[d]||"u"):d===7?(S.ishod[m.id]||null):null);
+  const pastIdx=m.dani.map((d,i)=>i).filter(i=>m.dani[i]<7||(m.dani[i]===7&&out[i]));
+  const plan=pastIdx.length,odr=pastIdx.filter(i=>out[i]==="o").length;
+  const seq=[...Array(m.tail).fill("o"),...pastIdx.map(i=>out[i])];let st=0;for(let i=seq.length-1;i>=0&&seq[i]==="o";i--)st++;
+  return `<div class="kr"><div class="l"><span><b>${n}</b> <span class="s">· ${m.rep}</span></span><span class="big2 n">${odr}/${plan}</span></div><div class="kd">${m.dani.map((d,i)=>`<i class="${out[i]||""} ${d===7?"t":""}" title="${d}. 12."></i>`).join("")}</div><div class="s">${st?`${st} zaredom · `:""}studeni ${m.stud[0]}/${m.stud[1]} (${Math.round(m.stud[0]/m.stud[1]*100)} %)</div></div>`}).join("")+`<p class="s">Zeleno odrađeno, crveno propušteno, sivo neoznačeno, prazno tek dolazi. Okvir je danas.</p>`;
 }
 function viewF(){
  const wk=`<div class="week">${[0,1,2,3,4,5,6].map(d=>{const x=dayDate(d),c=S.plan.filter(p=>p.dan===d).length+S.racuni.filter(r=>r.dan===d).length;return `<button class="${d===fDay?"on":""}" data-fday="${d}"><div class="d">${x.dow}</div><div class="num">${x.num}</div><div class="pips">${"<i></i>".repeat(Math.min(c,4))}</div></button>`}).join("")}</div>`;
@@ -203,7 +230,7 @@ function saveEntry(){
 let tt;function toast(m){clearTimeout(tt);document.querySelectorAll(".toast").forEach(e=>e.remove());const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);tt=setTimeout(()=>e.remove(),2600)}
 function render(){
  document.getElementById("app").innerHTML=v==="d"?viewD():v==="e"?viewE():viewF();
- document.getElementById("layer").innerHTML=(entry?entryView():"")+`<div class="sw"><button data-sw="-1" aria-label="Prethodna">‹</button><span>${v.toUpperCase()} · ${V[v]}</span><button data-sw="1" aria-label="Sljedeća">›</button><button class="st" data-st>stanje</button></div>`+(showState?`<div class="state">${esc(JSON.stringify({varijanta:v,slobodno:slobodno(),poDanu:poDanu(),novcanici:{Tekući:S.tekuci,Gotovina:S.gotovina},zadnjeTrajanjeUnosa_s:S.zadnjeTrajanje,gotovo:Object.keys(S.gotovo),planDanas:S.plan.filter(p=>p.dan===0).map(p=>(p.h||"--:--")+" "+p.n+(p.v==="o"?" [obaveza]":" [događaj]")),troskoviDanas:S.unosi},null,1))}</div>`:"");
+ document.getElementById("layer").innerHTML=(entry?entryView():"")+`<div class="sw"><button data-sw="-1" aria-label="Prethodna">‹</button><span>${v.toUpperCase()} · ${V[v]}</span><button data-sw="1" aria-label="Sljedeća">›</button><button class="st" data-st>stanje</button></div>`+(showState?`<div class="state">${esc(JSON.stringify({varijanta:v,slobodno:slobodno(),poDanu:poDanu(),novcanici:{Tekući:S.tekuci,Gotovina:S.gotovina},zadnjeTrajanjeUnosa_s:S.zadnjeTrajanje,gotovo:Object.keys(S.gotovo),ishodDanas:S.ishod,planDanas:S.plan.filter(p=>p.dan===0).map(p=>(p.h||"--:--")+" "+p.n+(p.v==="o"?" [obaveza]":" [događaj]")),troskoviDanas:S.unosi},null,1))}</div>`:"");
  const nm=document.getElementById("nm");if(nm)nm.addEventListener("input",()=>{entry.name=nm.value});
 }
 function go(d){v=keys[(keys.indexOf(v)+d+keys.length)%keys.length];entry=null;try{history.replaceState(null,"","#"+v)}catch(e){location.hash=v}render()}
@@ -212,6 +239,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-clo
  if("st" in d){showState=!showState;return render()}
  if("open" in d){entry={type:v==="e"?(eTab==="plan"?"d":"t"):"t",amt:"",k:null,dan:0,h:null,name:"",t0:Date.now()};return render()}
  if("x" in d||(("close" in d)&&e.target===t)){entry=null;return render()}
+ if(d.ish){const [id,r]=d.ish.split(":");S.ishod[id]=r;return render()}
  if(d.tick){S.gotovo[d.tick]=!S.gotovo[d.tick];if(!S.gotovo[d.tick])delete S.gotovo[d.tick];return render()}
  if(d.etab){eTab=d.etab;return render()}
  if(d.fday){fDay=+d.fday;return render()}
