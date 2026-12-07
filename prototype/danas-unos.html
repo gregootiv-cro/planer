@@ -79,6 +79,7 @@ summary .s{font-weight:400}
 .tabs i{display:block;width:22px;height:22px;margin:0 auto 2px;border-radius:7px;border:2px solid currentColor}
 .tabs .on{color:var(--acc)}
 .fab{position:fixed;right:max(20px,calc(50% - 195px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;line-height:1;text-align:center;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent)}
+.fab.ext{width:auto;padding:0 22px;border-radius:30px;font-size:17px;font-weight:600}
 /* unos */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .pane{background:var(--bg);width:100%;max-width:430px;border-radius:18px 18px 0 0;padding:14px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));margin-top:50px}
@@ -131,21 +132,22 @@ const S={tekuci:640,gotovina:45,stedni:1200,danaDoPlace:8,
  gotovo:{},zadnjeTrajanje:null};
 let nextId=100;
 const eur=v=>v.toLocaleString("hr-HR",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+" €";
+const sg=u=>u.z===1?"+":u.z===0?"⇄ ":"−";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dayDate=d=>{const x=new Date(2026,11,7+d);return {dow:DAYS[x.getDay()],num:x.getDate(),full:["nedjelja","ponedjeljak","utorak","srijeda","četvrtak","petak","subota"][x.getDay()]+" "+x.getDate()+". 12."}};
 const doPlace=()=>S.racuni.filter(r=>r.dan<S.danaDoPlace).reduce((a,r)=>a+r.a,0);
 const slobodno=()=>S.tekuci+S.gotovina-doPlace();
 const poDanu=()=>Math.floor(slobodno()/S.danaDoPlace);
-const danasTros=()=>S.unosi.reduce((a,u)=>a+u.a,0);
+const danasTros=()=>S.unosi.filter(u=>!("z" in u)).reduce((a,u)=>a+u.a,0);
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 const V={d:"Plan dana",e:"Plan | Novac",f:"Tjedan"};
 const keys=Object.keys(V);
-let v=(location.hash.slice(1)||"d");if(!V[v])v="d";
+let v=(location.hash.slice(1)||"e");if(!V[v])v="e";
 let showState=false,entry=null,eTab="plan",fDay=0;
 const head=t=>`<div class="top"><span class="date">ponedjeljak, 7. prosinca</span><span class="date">primjer podataka</span></div><h1>${t}</h1>`;
 const hero=()=>`<section class="hero"><div style="font-size:15px;opacity:.9">Slobodno do plaće</div><div class="big n">${eur(slobodno())}</div><div class="bar"><b style="width:${Math.round((1-S.danaDoPlace/30)*100)}%"></b></div><div class="sub"><span>plaća za ${S.danaDoPlace} dana (15. 12.)</span><span class="n">≈ ${eur(poDanu())}/dan</span></div></section>`;
 const slim=()=>`<section class="slim"><div><div style="font-size:13px;opacity:.9">Slobodno do plaće</div><div class="big n">${eur(slobodno())}</div></div><div class="pd">plaća za ${S.danaDoPlace} dana<b class="n">≈ ${eur(poDanu())}/dan</b></div></section>`;
-const tabs=()=>`<nav class="tabs"><div>${["Danas","Obaveze","Financije","Kalendar"].map((t,i)=>`<span class="${i?"":"on"}"><i></i>${t}</span>`).join("")}</div></nav><button class="fab" data-open aria-label="Brzi unos">+</button>`;
+const tabs=()=>`<nav class="tabs"><div>${["Danas","Obaveze","Financije","Kalendar"].map((t,i)=>`<span class="${i?"":"on"}"><i></i>${t}</span>`).join("")}</div></nav>${v==="e"?`<button class="fab ext" data-open>+ ${eTab==="plan"?"Plan":"Novac"}</button>`:`<button class="fab" data-open aria-label="Brzi unos">+</button>`}`;
 const isDone=p=>!!S.gotovo[p.id];
 const chk=p=>p.v==="o"?`<span class="chk">${isDone(p)?"✓":""}</span>`:"";
 /* obaveze bez vremena kao checklist */
@@ -169,8 +171,8 @@ function viewD(){return head("Danas")+slim()+todo(0)+`<h2><span>Plan i troškovi
 function viewE(){
  const seg=`<div class="seg"><button class="${eTab==="plan"?"on":""}" data-etab="plan">Plan</button><button class="${eTab==="novac"?"on":""}" data-etab="novac">Novac</button></div>`;
  if(eTab==="plan")return head("Danas")+hero()+seg+todo(0)+`<h2><span>Danas</span></h2>`+timeline(0,false)+next(1,4,false)+tabs();
- const mo=S.unosi.slice().sort((a,b)=>a.h.localeCompare(b.h)).map(u=>`<div class="it" style="--c:${col(u.k)}"><span class="h">${u.h}</span><span class="tx" style="font-weight:500">${esc(u.n)} <span class="s">· ${u.k}</span></span><b class="n">−${eur(u.a)}</b></div>`).join("");
- return head("Danas")+hero()+seg+`<h2><span>Troškovi danas</span><span class="n">−${eur(danasTros())}</span></h2><div class="tl">${mo}</div><h2><span>Računi do plaće</span><span class="n">${eur(doPlace())}</span></h2>`+S.racuni.filter(r=>r.dan<S.danaDoPlace).map(r=>`<div class="row"><span class="chk"></span><span class="t">${esc(r.n)}<div class="s">${dayDate(r.dan).full} · za ${r.dan} dana</div></span><b class="n">${eur(r.a)}</b></div>`).join("")+tabs();
+ const mo=S.unosi.slice().sort((a,b)=>a.h.localeCompare(b.h)).map(u=>`<div class="it" style="--c:${col(u.k)}"><span class="h">${u.h}</span><span class="tx" style="font-weight:500">${esc(u.n)} <span class="s">· ${u.k}</span></span><b class="n" style="color:${u.z===1?"var(--grn)":"inherit"}">${sg(u)}${eur(u.a)}</b></div>`).join("");
+ return head("Danas")+hero()+seg+`<h2><span>Danas</span><span class="n">potrošeno ${eur(danasTros())}</span></h2><div class="tl">${mo}</div><h2><span>Računi do plaće</span><span class="n">${eur(doPlace())}</span></h2>`+S.racuni.filter(r=>r.dan<S.danaDoPlace).map(r=>`<div class="row"><span class="chk"></span><span class="t">${esc(r.n)}<div class="s">${dayDate(r.dan).full} · za ${r.dan} dana</div></span><b class="n">${eur(r.a)}</b></div>`).join("")+tabs();
 }
 function viewF(){
  const wk=`<div class="week">${[0,1,2,3,4,5,6].map(d=>{const x=dayDate(d),c=S.plan.filter(p=>p.dan===d).length+S.racuni.filter(r=>r.dan===d).length;return `<button class="${d===fDay?"on":""}" data-fday="${d}"><div class="d">${x.dow}</div><div class="num">${x.num}</div><div class="pips">${"<i></i>".repeat(Math.min(c,4))}</div></button>`}).join("")}</div>`;
@@ -182,9 +184,10 @@ function viewF(){
 const amtVal=()=>parseFloat((entry.amt||"0").replace(",","."))||0;
 function entryView(){
  const t=entry.type;
- const ty=`<div class="types">${[["t","Trošak"],["o","Obaveza"],["d","Događaj"]].map(([k,l])=>`<button class="${t===k?"on":""}" data-type="${k}">${l}</button>`).join("")}</div>`;
- const top=`<div class="top"><button data-x style="color:var(--acc)">Odustani</button><span class="date">${t==="t"?"s Tekućeg":"novo"}</span></div>`;
- if(t==="t")return `<div class="sheet" data-close><div class="pane">${top}${ty}<div class="amt n">${entry.amt||"0"} €</div><div class="chips">${CATS.map(([k,c])=>`<button class="chip ${entry.k===k?"sel":""}" data-cat="${k}"><i class="dot" style="background:${c}"></i>${k}</button>`).join("")}</div><div class="keys">${["1","2","3","4","5","6","7","8","9",",","0","⌫"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div><button class="save" data-save ${amtVal()&&entry.k?"":"disabled"}>Spremi</button></div></div>`;
+ const ty=`<div class="types">${(v!=="e"?[["t","Trošak"],["o","Obaveza"],["d","Događaj"]]:eTab==="plan"?[["d","Događaj"],["o","Obaveza"]]:[["t","Trošak"],["p","Prihod"],["r","Prijenos"]]).map(([k,l])=>`<button class="${t===k?"on":""}" data-type="${k}">${l}</button>`).join("")}</div>`;
+ const top=`<div class="top"><button data-x style="color:var(--acc)">Odustani</button><span class="date">${t==="t"?"s Tekućeg":t==="p"?"na Tekući":t==="r"?"između novčanika":"novo"}</span></div>`;
+ const opts=t==="p"?[["Plaća","#0f8a4b"],["Razno","#868e96"]]:t==="r"?[["Tekući → Gotovina","#868e96"],["Tekući → Štedni (štednja)","#0f8a4b"],["Gotovina → Tekući","#868e96"]]:CATS;
+ if("tpr".includes(t))return `<div class="sheet" data-close><div class="pane">${top}${ty}<div class="amt n">${entry.amt||"0"} €</div><div class="chips">${opts.map(([k,c])=>`<button class="chip ${entry.k===k?"sel":""}" data-cat="${k}"><i class="dot" style="background:${c}"></i>${k}</button>`).join("")}</div><div class="keys">${["1","2","3","4","5","6","7","8","9",",","0","⌫"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div><button class="save" data-save ${amtVal()&&entry.k?"":"disabled"}>Spremi</button></div></div>`;
  const sug=t==="o"?["Kupiti namirnice","Nazvati","Platiti"]:["Teretana","Padel","Sastanak","Dogovor"];
  return `<div class="sheet" data-close><div class="pane">${top}${ty}<input class="name" id="nm" placeholder="${t==="o"?"Što treba napraviti?":"Što i s kim?"}" value="${esc(entry.name||"")}" autocomplete="off"><div class="chips" style="padding-top:8px">${sug.map(x=>`<button class="chip" data-sug="${x}">${x}</button>`).join("")}</div>
  <div class="lbl">Kada</div><div class="chips">${[[0,"Danas"],[1,"Sutra"],[2,dayDate(2).full.split(" ")[0]],[3,dayDate(3).full.split(" ")[0]]].map(([d,l])=>`<button class="chip ${entry.dan===d?"sel":""}" data-dan="${d}">${l}</button>`).join("")}</div>
@@ -193,7 +196,7 @@ function entryView(){
 }
 function saveEntry(){
  const t=entry.type,dur=((Date.now()-entry.t0)/1000).toFixed(1).replace(".",",");
- if(t==="t"){const a=amtVal();if(!a||!entry.k)return;S.unosi.push({n:entry.k,k:entry.k,a,h:now()});S.tekuci=Math.round((S.tekuci-a)*100)/100;toast(`Spremljeno: ${entry.k} ${eur(a)} · unos ${dur} s`)}
+ if("tpr".includes(t)){const a=amtVal();if(!a||!entry.k)return;if(t==="t"){S.unosi.push({n:entry.k,k:entry.k,a,h:now()});S.tekuci=Math.round((S.tekuci-a)*100)/100}else if(t==="p"){S.unosi.push({n:entry.k,k:entry.k,a,h:now(),z:1});S.tekuci+=a}else{const [f,to]=entry.k.split(" → ");const tk=to.split(" ")[0],m={"Tekući":"tekuci","Gotovina":"gotovina","Štedni":"stedni"};S.unosi.push({n:entry.k,k:"Prijenos",a,h:now(),z:0});S[m[f]]-=a;S[m[tk]]+=a}toast(`Spremljeno: ${entry.k} ${eur(a)} · unos ${dur} s`)}
  else{const nm=(document.getElementById("nm")||{}).value||entry.name;if(!nm||!nm.trim())return toast("Upiši naziv");if(t==="d"&&!entry.h)return toast("Odaberi vrijeme");S.plan.push({id:nextId++,dan:entry.dan,h:t==="d"?entry.h:undefined,n:nm.trim(),v:t});toast(`Spremljeno: ${nm.trim()} · unos ${dur} s`)}
  S.zadnjeTrajanje=dur;entry=null;render();
 }
@@ -207,13 +210,13 @@ function go(d){v=keys[(keys.indexOf(v)+d+keys.length)%keys.length];entry=null;tr
 document.addEventListener("click",e=>{const t=e.target.closest("button,[data-close]");if(!t)return;const d=t.dataset;
  if(d.sw)return go(+d.sw);
  if("st" in d){showState=!showState;return render()}
- if("open" in d){entry={type:"t",amt:"",k:null,dan:0,h:null,name:"",t0:Date.now()};return render()}
+ if("open" in d){entry={type:v==="e"?(eTab==="plan"?"d":"t"):"t",amt:"",k:null,dan:0,h:null,name:"",t0:Date.now()};return render()}
  if("x" in d||(("close" in d)&&e.target===t)){entry=null;return render()}
  if(d.tick){S.gotovo[d.tick]=!S.gotovo[d.tick];if(!S.gotovo[d.tick])delete S.gotovo[d.tick];return render()}
  if(d.etab){eTab=d.etab;return render()}
  if(d.fday){fDay=+d.fday;return render()}
  if(!entry)return;
- if(d.type){entry.type=d.type;return render()}
+ if(d.type){entry.type=d.type;entry.k=null;return render()}
  if(d.cat){entry.k=d.cat;return render()}
  if(d.sug){entry.name=d.sug;return render()}
  if(d.dan){entry.dan=+d.dan;return render()}
