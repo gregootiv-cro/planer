@@ -93,7 +93,7 @@ export const NAJDULJI_OPIS = 80;
 
 export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJezgre {
   const id = (podaci.zadnjiId ?? 0) + 1;
-  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', kada: trosak.kada, ...provjereniTrosak(podaci, trosak) };
+  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', kada: trosak.kada, ...provjerenaPromjena(podaci, trosak) };
   return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
 }
 
@@ -103,17 +103,17 @@ export type PromjenaTroska = Omit<NoviTrosak, 'kada'>;
 export function urediTrosak(podaci: PodaciJezgre, id: string, promjena: PromjenaTroska): PodaciJezgre {
   const stari = troskovi(podaci).find((t) => t.id === id);
   if (!stari) throw new Error(`Trošak ${id} ne postoji.`);
-  const novi: Trosak = { id, vrsta: 'Trošak', kada: stari.kada, ...provjereniTrosak(podaci, promjena) };
+  const novi: Trosak = { id, vrsta: 'Trošak', kada: stari.kada, ...provjerenaPromjena(podaci, promjena) };
   return { ...podaci, stavke: podaci.stavke.map((s) => (s.id === id ? novi : s)) };
 }
 
 /** Pravila za iznos, Kategoriju i Opis, ista pri dodavanju i uređivanju. Prazan Opis se izostavlja. */
-function provjereniTrosak(podaci: PodaciJezgre, trosak: PromjenaTroska): PromjenaTroska {
+function provjerenaPromjena(podaci: PodaciJezgre, promjena: PromjenaTroska): PromjenaTroska {
   postavljeno(podaci);
-  const { iznos, kategorija, novcanik } = trosak;
+  const { iznos, kategorija, novcanik } = promjena;
   if (!Number.isInteger(iznos) || iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
   if (!kategorijeTroskova(podaci).some((k) => k.id === kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
-  const opis = trosak.opis?.trim();
+  const opis = promjena.opis?.trim();
   if (opis && opis.length > NAJDULJI_OPIS) {
     throw new GreskaJezgre(`Opis može imati najviše ${NAJDULJI_OPIS} znakova.`);
   }

@@ -18,3 +18,10 @@ export function prikaziIznos(centi: Iznos): string {
     }) + ' €'
   );
 }
+
+/** Centi → tekst kakav bi se upisao tipkovnicom: 1450 → „14,50“, 900 → „9“. Suprotno od procitajIznos. */
+export function tekstIznosa(centi: Iznos): string {
+  const euri = Math.floor(centi / 100);
+  const ostatak = centi % 100;
+  return ostatak ? `${euri},${String(ostatak).padStart(2, '0')}` : String(euri);
+}

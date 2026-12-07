@@ -141,7 +141,7 @@ describe('Jezgra', () => {
       const t = { iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' } as const;
       expect(() => dodajTrosak(podaci, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
       expect(() => dodajTrosak(podaci, { ...t, iznos: 2.5 })).toThrow('Upiši iznos.');
-      expect(() => dodajTrosak(podaci, { ...t, kategorija: 'ostalo' })).toThrow('Odaberi Kategoriju.');
+      expect(() => dodajTrosak(podaci, { ...t, kategorija: 'nepostojeca' })).toThrow('Odaberi Kategoriju.');
     });
 
     it('Danas u Novcu pokazuje današnje Troškove po vremenu i ukupno potrošeno', () => {
@@ -231,7 +231,7 @@ describe('Jezgra', () => {
     it('vrijede ista pravila kao pri dodavanju, a nepostojeći Trošak se ne može urediti', () => {
       const t = { iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući' } as const;
       expect(() => urediTrosak(sTroskom, id, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
-      expect(() => urediTrosak(sTroskom, id, { ...t, kategorija: 'ostalo' })).toThrow('Odaberi Kategoriju.');
+      expect(() => urediTrosak(sTroskom, id, { ...t, kategorija: 'nepostojeca' })).toThrow('Odaberi Kategoriju.');
       expect(() => urediTrosak(sTroskom, id, { ...t, opis: 'a'.repeat(81) })).toThrow('Opis može imati najviše 80 znakova.');
       expect(() => urediTrosak(sTroskom, 'nema', t)).toThrow();
     });

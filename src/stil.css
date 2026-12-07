@@ -507,3 +507,8 @@ h1 {
   border-radius: 10px;
   padding: 8px 14px;
 }
+
+/* Iznos koji će prva tipka zamijeniti (uređivanje) */
+.list .iznos.zamjena {
+  color: var(--mut);
+}

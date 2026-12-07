@@ -8,9 +8,9 @@ import {
   type Novcanik,
   type PromjenaTroska,
 } from '../jezgra';
-import { procitajIznos } from './iznos';
+import { procitajIznos, tekstIznosa } from './iznos';
 import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
-import { pritisni, tekstIznosa, TIPKE } from './tipkovnica';
+import { pritisni, TIPKE, type Tipka } from './tipkovnica';
 
 const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši' };
 
@@ -29,12 +29,19 @@ export function BrziUnos({
   naslov: string;
   pocetno?: PromjenaTroska;
   kategorije: readonly Kategorija[];
-  onSpremi: (trosak: PromjenaTroska) => Promise<void>;
+  onSpremi: (promjena: PromjenaTroska) => Promise<void>;
   /** Vraća id nove Kategorije. */
   onDodajKategoriju: (nova: NovaKategorija) => Promise<string>;
   onZatvori: () => void;
 }) {
   const [tekst, setTekst] = useState(pocetno ? tekstIznosa(pocetno.iznos) : '');
+  // Pri uređivanju prva tipka zamjenjuje stari iznos (⌫ ga ipak briše znak po znak).
+  const [zamijeniIznos, setZamijeniIznos] = useState(pocetno !== undefined);
+
+  function tipka(t: Tipka) {
+    setTekst((x) => pritisni(zamijeniIznos && t !== '⌫' ? '' : x, t));
+    setZamijeniIznos(false);
+  }
   const [kategorija, setKategorija] = useState<string | null>(pocetno?.kategorija ?? null);
   const [novcanik, setNovcanik] = useState<Novcanik>(pocetno?.novcanik ?? 'Tekući');
   const [opis, setOpis] = useState(pocetno?.opis ?? '');
@@ -73,7 +80,7 @@ export function BrziUnos({
           <span />
         </div>
 
-        <output aria-label="Iznos" className="iznos broj">
+        <output aria-label="Iznos" className={zamijeniIznos ? 'iznos broj zamjena' : 'iznos broj'}>
           {tekst || '0'} €
         </output>
 
@@ -115,7 +122,7 @@ export function BrziUnos({
 
         <div className="tipke">
           {TIPKE.map((t) => (
-            <button key={t} type="button" aria-label={NAZIV_TIPKE[t]} onClick={() => setTekst((x) => pritisni(x, t))}>
+            <button key={t} type="button" aria-label={NAZIV_TIPKE[t]} onClick={() => tipka(t)}>
               {t}
             </button>
           ))}

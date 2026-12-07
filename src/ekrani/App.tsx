@@ -11,6 +11,7 @@ import {
   zapocni,
   urediTrosak,
   type PodaciJezgre,
+  type PromjenaTroska,
   type TrosakZaPrikaz,
 } from '../jezgra';
 import type { Spremiste } from '../spremiste';
@@ -70,6 +71,7 @@ function Glavno({
   const [poruka, setPoruka] = useState<string | null>(null);
   const danas = danasnjiDatum();
   const kategorije = kategorijeTroskova(podaci);
+  const nacin = brziUnos && nacinBrzogUnosa(brziUnos);
 
   useEffect(() => {
     if (!poruka) return;
@@ -114,26 +116,22 @@ function Glavno({
         </button>
       )}
       <DonjaTraka ekran={ekran} onPromjena={setEkran} />
-      {brziUnos && (
+      {nacin && (
         <BrziUnos
-          key={brziUnos === 'novi' ? 'novi' : brziUnos.id}
-          naslov={brziUnos === 'novi' ? 'Novi Trošak' : 'Uredi Trošak'}
-          pocetno={brziUnos === 'novi' ? undefined : { ...brziUnos, kategorija: brziUnos.kategorija.id }}
+          key={nacin.key}
+          naslov={nacin.naslov}
+          pocetno={nacin.pocetno}
           kategorije={kategorije}
           onZatvori={() => setBrziUnos(null)}
           onDodajKategoriju={async (nova) => {
             const novi = await izvrsi((p) => dodajKategoriju(p, nova));
             return kategorijaPoNazivu(novi, nova.naziv)!.id;
           }}
-          onSpremi={async (trosak) => {
-            await izvrsi((p) =>
-              brziUnos === 'novi'
-                ? dodajTrosak(p, { ...trosak, kada: trenutniTrenutak() })
-                : urediTrosak(p, brziUnos.id, trosak),
-            );
+          onSpremi={async (promjena) => {
+            await izvrsi(nacin.naredba(promjena));
             setBrziUnos(null);
-            const naziv = kategorije.find((k) => k.id === trosak.kategorija)?.naziv;
-            setPoruka(`Spremljeno: ${naziv} ${prikaziIznos(trosak.iznos)}`);
+            const naziv = kategorije.find((k) => k.id === promjena.kategorija)?.naziv;
+            setPoruka(`Spremljeno: ${naziv} ${prikaziIznos(promjena.iznos)}`);
           }}
         />
       )}
@@ -144,6 +142,26 @@ function Glavno({
       )}
     </>
   );
+}
+
+/** Novi Trošak ili uređivanje postojećeg: naslov, početne vrijednosti i naredba koju Spremi šalje. */
+function nacinBrzogUnosa(brziUnos: 'novi' | TrosakZaPrikaz) {
+  if (brziUnos === 'novi') {
+    return {
+      key: 'novi',
+      naslov: 'Novi Trošak',
+      pocetno: undefined,
+      naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) =>
+        dodajTrosak(p, { ...promjena, kada: trenutniTrenutak() }),
+    };
+  }
+  const { id, iznos, kategorija, novcanik, opis } = brziUnos;
+  return {
+    key: id,
+    naslov: 'Uredi Trošak',
+    pocetno: { iznos, kategorija: kategorija.id, novcanik, opis },
+    naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) => urediTrosak(p, id, promjena),
+  };
 }
 
 function PrekidacStrane({ strana, onPromjena }: { strana: Strana; onPromjena: (s: Strana) => void }) {
