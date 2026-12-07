@@ -1,0 +1,77 @@
+# Osobni planer
+
+Osobna aplikacija koja na jednom mjestu drži obaveze, događaje i novac jedne osobe, s ciljem pregleda i kontrole vremena i financija.
+
+## Jezik
+
+**Stavka**:
+Svaki pojedinačni zapis u aplikaciji. Svaka stavka je točno jedna od vrsta: **Obaveza**, **Događaj**, **Trošak**, **Prihod** ili **Prijenos**.
+_Izbjegavati_: unos, zapis, item
+
+### Vrijeme
+
+**Obaveza**:
+**Stavka** koju treba napraviti do nekog roka i koja se označava kao gotova.
+_Izbjegavati_: zadatak, task, to-do
+
+**Račun**:
+**Obaveza** s iznosom koju se ispunjava plaćanjem; kad je plaćena, ista stavka postaje **Trošak**.
+_Izbjegavati_: režija, uplatnica
+
+**Događaj**:
+**Stavka** koja se dogodi u određeno vrijeme i nema stanje „gotovo“.
+_Izbjegavati_: termin, sastanak (kao opći naziv)
+
+### Novac
+
+**Trošak**:
+**Stavka** koja bilježi novac koji je izašao.
+_Izbjegavati_: izdatak, rashod, transakcija
+
+**Pretplata**:
+Redoviti **Trošak** koji se plaća sam, bez **Obaveze**; bilježi se automatski kad se potvrdi plaća, u **Kategoriji** Pretplate.
+_Izbjegavati_: članarina, subscription
+
+**Plaćni mjesec**:
+Razdoblje od potvrđene plaće do sljedeće; osnovna jedinica svih financijskih pregleda, nazvana po mjesecu u kojem počinje.
+_Izbjegavati_: mjesec (kad se misli na kalendarski), ciklus, period
+
+**Prihod**:
+**Stavka** koja bilježi novac koji je ušao. Redoviti prihod (npr. plaća) je prvo **Očekivan**, a u **Stanje** ulazi tek kad je potvrđen.
+_Izbjegavati_: primitak, uplata
+
+**Očekivan**:
+Stanje **Prihoda** koji bi trebao stići na određeni datum, ali još nije potvrđen.
+_Izbjegavati_: planiran, najavljen
+
+**Slobodno**:
+Iznos koji se može potrošiti do sljedeće plaće: **Stanje** Tekućeg i Gotovine minus neplaćeni **Računi** do tog datuma. Informacija, ne ograničenje.
+_Izbjegavati_: budžet, limit, raspoloživo
+
+**Novčanik**:
+Mjesto gdje novac stoji i ima svoje **Stanje**: Tekući, Gotovina, Štedni.
+_Izbjegavati_: račun (to je **Račun** za platiti), konto, wallet
+
+**Prijenos**:
+**Stavka** koja premješta novac iz jednog **Novčanika** u drugi; nije ni **Trošak** ni **Prihod**.
+_Izbjegavati_: transfer, prebacivanje
+
+**Štednja**:
+**Prijenos** u Štedni **Novčanik**, posebno označen kako bi se zbrajao kao ušteđeno.
+_Izbjegavati_: ostatak, višak (to je razlika prihoda i troškova, ne štednja)
+
+**Stanje**:
+Koliko novca trenutno ima u jednom **Novčaniku**, prema aplikaciji. Počinje od **Početnog stanja**.
+_Izbjegavati_: saldo
+
+**Početno stanje**:
+Iznos upisan pri stvaranju **Novčanika**; nije **Prihod** i ne ulazi u statistiku.
+_Izbjegavati_: polog
+
+**Usklađivanje**:
+Ispravak **Stanja** na stvarni iznos; razlika se bilježi kao **Trošak** (manjak) ili **Prihod** (višak) u **Kategoriji** Razno, označen kao usklađivanje.
+_Izbjegavati_: korekcija
+
+**Kategorija**:
+Skupina kojoj pripada **Trošak** ili **Prihod** (npr. Hrana, Auto, Pretplate, Razno). Razno je jedina kategorija za sve što ne pripada drugdje.
+_Izbjegavati_: tag, oznaka, Ostalo
