@@ -166,7 +166,7 @@ let showState=false,entry=null,eTab="plan",fDay=0;
 const head=t=>`<div class="top"><span class="date">ponedjeljak, 7. prosinca</span><span class="date">primjer podataka</span></div><h1>${t}</h1>`;
 const hero=()=>`<section class="hero"><div style="font-size:15px;opacity:.9">Slobodno do plaće</div><div class="big n">${eur(slobodno())}</div><div class="bar"><b style="width:${Math.round((1-S.danaDoPlace/30)*100)}%"></b></div><div class="sub"><span>plaća za ${S.danaDoPlace} dana (15. 12.)</span><span class="n">≈ ${eur(poDanu())}/dan</span></div></section>`;
 const slim=()=>`<section class="slim"><div><div style="font-size:13px;opacity:.9">Slobodno do plaće</div><div class="big n">${eur(slobodno())}</div></div><div class="pd">plaća za ${S.danaDoPlace} dana<b class="n">≈ ${eur(poDanu())}/dan</b></div></section>`;
-const tabs=()=>`<nav class="tabs"><div>${["Danas","Obaveze","Financije","Kalendar"].map((t,i)=>`<span class="${i?"":"on"}"><i></i>${t}</span>`).join("")}</div></nav>${v==="e"?`<button class="fab ext" data-open>+ ${eTab==="plan"?"Plan":"Novac"}</button>`:`<button class="fab" data-open aria-label="Brzi unos">+</button>`}`;
+const tabs=()=>`<nav class="tabs"><div>${["Danas","Tjedan","Mjesec","Godina"].map((t,i)=>`<span class="${i?"":"on"}"><i></i>${t}</span>`).join("")}</div></nav><button class="fab" data-open aria-label="Brzi unos">+</button>`;
 const isDone=p=>!!S.gotovo[p.id];
 const chk=p=>p.v==="o"?`<span class="chk">${isDone(p)?"✓":""}</span>`:"";
 /* obaveze bez vremena kao checklist */
