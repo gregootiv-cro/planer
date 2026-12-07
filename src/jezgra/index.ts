@@ -18,9 +18,37 @@ export interface PostavkePlace {
   readonly dan: number;
 }
 
-export interface Stavka {
-  readonly id: string;
+/** Datum i vrijeme kao 'GGGG-MM-DDTHH:MM' (lokalno vrijeme korisnika). */
+export type Trenutak = string;
+
+export interface Kategorija {
+  readonly naziv: string;
+  readonly boja: string;
 }
+
+const POCETNE_KATEGORIJE_TROSKOVA: readonly Kategorija[] = [
+  { naziv: 'Hrana', boja: '#e8590c' },
+  { naziv: 'Računi', boja: '#495057' },
+  { naziv: 'Izlasci', boja: '#d6336c' },
+  { naziv: 'Auto', boja: '#1d45e0' },
+  { naziv: 'Kućanstvo', boja: '#2b8a3e' },
+  { naziv: 'Zdravlje', boja: '#0c8599' },
+  { naziv: 'Odjeća', boja: '#7048e8' },
+  { naziv: 'Pretplate', boja: '#f08c00' },
+  { naziv: 'Razno', boja: '#868e96' },
+];
+
+export interface Trosak {
+  readonly id: string;
+  readonly vrsta: 'Trošak';
+  readonly iznos: Iznos;
+  readonly kategorija: string;
+  readonly novcanik: Novcanik;
+  readonly kada: Trenutak;
+}
+
+/** Za sada je jedina vrsta Stavke Trošak; ostale stižu u sljedećim zadacima. */
+export type Stavka = Trosak;
 
 /** Ono što korisnik upiše pri prvom pokretanju. */
 export interface PrvoPokretanje {
@@ -30,6 +58,8 @@ export interface PrvoPokretanje {
 
 export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly stavke: readonly Stavka[];
+  /** Zadnji dodijeljeni id Stavke. */
+  readonly zadnjiId?: number;
 }
 
 export function noviPodaci(): PodaciJezgre {
@@ -49,14 +79,35 @@ export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgr
   return { ...podaci, pocetnaStanja: { ...prvo.pocetnaStanja }, placa: { iznos, dan } };
 }
 
+export interface NoviTrosak {
+  readonly iznos: Iznos;
+  readonly kategorija: string;
+  readonly novcanik: Novcanik;
+  readonly kada: Trenutak;
+}
+
+export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJezgre {
+  postavljeno(podaci);
+  if (!Number.isInteger(trosak.iznos) || trosak.iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
+  if (!kategorijeTroskova(podaci).some((k) => k.naziv === trosak.kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', ...trosak };
+  return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
+}
+
 // ── Upiti ──
+
+export function kategorijeTroskova(_podaci: PodaciJezgre): readonly Kategorija[] {
+  return POCETNE_KATEGORIJE_TROSKOVA;
+}
 
 export function jePostavljeno(podaci: PodaciJezgre): podaci is PodaciJezgre & PrvoPokretanje {
   return podaci.pocetnaStanja !== undefined && podaci.placa !== undefined;
 }
 
 export function stanje(podaci: PodaciJezgre, novcanik: Novcanik): Iznos {
-  return postavljeno(podaci).pocetnaStanja[novcanik];
+  const troskovi = podaci.stavke.filter((s) => s.vrsta === 'Trošak' && s.novcanik === novcanik);
+  return postavljeno(podaci).pocetnaStanja[novcanik] - zbroj(troskovi);
 }
 
 export interface Slobodno {
@@ -90,6 +141,23 @@ export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
     poDanu: Math.floor(iznos / Math.max(daniDoPlace, 1) / EURO) * EURO,
     proteklo: razlikaDana(proslaPlaca, danas) / razlikaDana(proslaPlaca, datumPlace),
   };
+}
+
+export interface DanasNovac {
+  /** Današnji Troškovi, od najranijeg. */
+  readonly troskovi: readonly Trosak[];
+  readonly potroseno: Iznos;
+}
+
+export function danasNovac(podaci: PodaciJezgre, danas: Datum): DanasNovac {
+  const troskovi = podaci.stavke
+    .filter((s) => s.vrsta === 'Trošak' && s.kada.startsWith(`${danas}T`))
+    .sort((a, b) => a.kada.localeCompare(b.kada));
+  return { troskovi, potroseno: zbroj(troskovi) };
+}
+
+function zbroj(stavke: readonly { iznos: Iznos }[]): Iznos {
+  return stavke.reduce((ukupno, s) => ukupno + s.iznos, 0);
 }
 
 function postavljeno(podaci: PodaciJezgre): PodaciJezgre & PrvoPokretanje {

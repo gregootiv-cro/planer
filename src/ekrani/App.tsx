@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react';
-import { jePostavljeno, noviPodaci, slobodno, zapocni, type PodaciJezgre, type PrvoPokretanje } from '../jezgra';
+import {
+  danasNovac,
+  dodajTrosak,
+  jePostavljeno,
+  kategorijeTroskova,
+  noviPodaci,
+  slobodno,
+  zapocni,
+  type PodaciJezgre,
+} from '../jezgra';
 import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
+import { BrziUnos } from './BrziUnos';
+import { DanasNovac } from './DanasNovac';
 import { danasnjiDatum } from './datum';
+import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 
 const EKRANI = ['Danas', 'Tjedan', 'Mjesec', 'Godina'] as const;
@@ -24,37 +36,88 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
 
   if (!podaci) return null;
 
+  /** Izvrši naredbu Jezgre, spremi rezultat i prikaži ga. Greške Jezgre idu pozivatelju. */
+  const izvrsi = async (naredba: (p: PodaciJezgre) => PodaciJezgre) => {
+    const novi = naredba(podaci);
+    await spremiste.spremi(novi);
+    setPodaci(novi);
+  };
+
   if (!jePostavljeno(podaci)) {
-    const naZapocni = async (prvo: PrvoPokretanje) => {
-      const novi = zapocni(podaci, prvo);
-      await spremiste.spremi(novi);
-      setPodaci(novi);
-    };
-    return <Pocetak onZapocni={naZapocni} />;
+    return <Pocetak onZapocni={(prvo) => izvrsi((p) => zapocni(p, prvo))} />;
   }
 
-  return <Glavno podaci={podaci} />;
+  return <Glavno podaci={podaci} izvrsi={izvrsi} />;
 }
 
-function Glavno({ podaci }: { podaci: PodaciJezgre }) {
+function Glavno({
+  podaci,
+  izvrsi,
+}: {
+  podaci: PodaciJezgre;
+  izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<void>;
+}) {
   const [ekran, setEkran] = useState<Ekran>('Danas');
   // Odabrana strana ostaje ista kad se promijeni ekran.
   const [strana, setStrana] = useState<Strana>('Plan');
+  const [unosOtvoren, setUnosOtvoren] = useState(false);
+  const [poruka, setPoruka] = useState<string | null>(null);
+  const danas = danasnjiDatum();
+  const kategorije = kategorijeTroskova(podaci);
+
+  useEffect(() => {
+    if (!poruka) return;
+    const t = setTimeout(() => setPoruka(null), 2500);
+    return () => clearTimeout(t);
+  }, [poruka]);
 
   return (
     <>
       <main className="ekran">
         <h1>{ekran}</h1>
-        <BlokSlobodno slobodno={slobodno(podaci, danasnjiDatum())} />
+        <BlokSlobodno slobodno={slobodno(podaci, danas)} />
         <PrekidacStrane strana={strana} onPromjena={setStrana} />
         <section
           role="tabpanel"
           id={`strana-${strana}`}
           aria-labelledby={`prekidac-${strana}`}
           className="sadrzaj"
-        />
+        >
+          {ekran === 'Danas' && strana === 'Novac' && (
+            <DanasNovac danas={danasNovac(podaci, danas)} kategorije={kategorije} />
+          )}
+        </section>
       </main>
+      {strana === 'Novac' && (
+        <button
+          type="button"
+          className="plus"
+          aria-label="Dodaj Trošak"
+          onClick={() => {
+            setPoruka(null);
+            setUnosOtvoren(true);
+          }}
+        >
+          +
+        </button>
+      )}
       <DonjaTraka ekran={ekran} onPromjena={setEkran} />
+      {unosOtvoren && (
+        <BrziUnos
+          kategorije={kategorije}
+          onZatvori={() => setUnosOtvoren(false)}
+          onSpremi={async (trosak) => {
+            await izvrsi((p) => dodajTrosak(p, trosak));
+            setUnosOtvoren(false);
+            setPoruka(`Spremljeno: ${trosak.kategorija} ${prikaziIznos(trosak.iznos)}`);
+          }}
+        />
+      )}
+      {poruka && (
+        <div role="status" className="poruka">
+          {poruka}
+        </div>
+      )}
     </>
   );
 }

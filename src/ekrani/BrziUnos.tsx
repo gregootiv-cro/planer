@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { GreskaJezgre, NOVCANICI, type Kategorija, type NoviTrosak, type Novcanik } from '../jezgra';
+import { trenutniTrenutak } from './datum';
+import { procitajIznos } from './iznos';
+import { pritisni, TIPKE } from './tipkovnica';
+
+const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši' };
+
+/** Brzi unos Troška: iznos, dodir na Kategoriju, Spremi. Novčanik je Tekući dok se ne promijeni. */
+export function BrziUnos({
+  kategorije,
+  onSpremi,
+  onZatvori,
+}: {
+  kategorije: readonly Kategorija[];
+  onSpremi: (trosak: NoviTrosak) => Promise<void>;
+  onZatvori: () => void;
+}) {
+  const [tekst, setTekst] = useState('');
+  const [kategorija, setKategorija] = useState<string | null>(null);
+  const [novcanik, setNovcanik] = useState<Novcanik>('Tekući');
+  const [greska, setGreska] = useState<string | null>(null);
+
+  const iznos = procitajIznos(tekst.replace(/,$/, '')) ?? 0;
+  const moze = iznos > 0 && kategorija !== null;
+
+  async function spremi() {
+    if (!moze) return;
+    try {
+      await onSpremi({ iznos, kategorija, novcanik, kada: trenutniTrenutak() });
+    } catch (e) {
+      setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
+    }
+  }
+
+  return (
+    <div className="pozadina" onClick={onZatvori}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="brzi-unos-naslov"
+        className="list"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="vrh">
+          <button type="button" className="poveznica" onClick={onZatvori}>
+            Odustani
+          </button>
+          <span id="brzi-unos-naslov" className="naslov-lista">
+            Novi Trošak
+          </span>
+          <span />
+        </div>
+
+        <output aria-label="Iznos" className="iznos broj">
+          {tekst || '0'} €
+        </output>
+
+        <div role="radiogroup" aria-label="Kategorija" className="cipovi">
+          {kategorije.map((k) => (
+            <button
+              key={k.naziv}
+              type="button"
+              role="radio"
+              aria-checked={k.naziv === kategorija}
+              className="cip"
+              onClick={() => setKategorija(k.naziv)}
+            >
+              <i style={{ background: k.boja }} aria-hidden="true" />
+              {k.naziv}
+            </button>
+          ))}
+        </div>
+
+        <div className="tipke">
+          {TIPKE.map((t) => (
+            <button key={t} type="button" aria-label={NAZIV_TIPKE[t]} onClick={() => setTekst((x) => pritisni(x, t))}>
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div role="radiogroup" aria-label="Novčanik" className="novcanici">
+          {NOVCANICI.map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={n === novcanik}
+              onClick={() => setNovcanik(n)}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+
+        {greska && (
+          <p role="alert" className="greska">
+            {greska}
+          </p>
+        )}
+        <button type="button" className="glavni" disabled={!moze} onClick={spremi}>
+          Spremi
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { jePostavljeno, noviPodaci, slobodno, stanje, zapocni, type PrvoPokretanje } from './index';
+import {
+  danasNovac,
+  dodajTrosak,
+  jePostavljeno,
+  kategorijeTroskova,
+  noviPodaci,
+  slobodno,
+  stanje,
+  zapocni,
+  type PrvoPokretanje,
+} from './index';
 
 const pocetak: PrvoPokretanje = {
   pocetnaStanja: { Tekući: 80_000, Gotovina: 5_000, Štedni: 200_000 },
@@ -85,6 +95,49 @@ describe('Jezgra', () => {
 
     it('je puna na dan plaće', () => {
       expect(slobodno(podaci, '2026-12-15').proteklo).toBe(1);
+    });
+  });
+
+  describe('Trošak', () => {
+    const podaci = zapocni(noviPodaci(), pocetak); // Tekući 800 €, Gotovina 50 €
+
+    it('postoje početne Kategorije troškova', () => {
+      expect(kategorijeTroskova(podaci).map((k) => k.naziv)).toEqual([
+        'Hrana', 'Računi', 'Izlasci', 'Auto', 'Kućanstvo', 'Zdravlje', 'Odjeća', 'Pretplate', 'Razno',
+      ]);
+    });
+
+    it('smanjuje Stanje svog Novčanika i Slobodno', () => {
+      const nakon = dodajTrosak(podaci, { iznos: 250, kategorija: 'Izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
+      expect(stanje(nakon, 'Tekući')).toBe(79_750);
+      expect(stanje(nakon, 'Gotovina')).toBe(5_000);
+      expect(slobodno(nakon, '2026-12-07').iznos).toBe(84_750);
+    });
+
+    it('s Gotovine smanjuje Gotovinu, a Tekući ostaje isti', () => {
+      const nakon = dodajTrosak(podaci, { iznos: 1_000, kategorija: 'Hrana', novcanik: 'Gotovina', kada: '2026-12-07T09:00' });
+      expect(stanje(nakon, 'Gotovina')).toBe(4_000);
+      expect(stanje(nakon, 'Tekući')).toBe(80_000);
+    });
+
+    it('odbija iznos koji nije pozitivan cijeli broj centi i nepoznatu Kategoriju', () => {
+      const t = { iznos: 250, kategorija: 'Izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' } as const;
+      expect(() => dodajTrosak(podaci, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
+      expect(() => dodajTrosak(podaci, { ...t, iznos: 2.5 })).toThrow('Upiši iznos.');
+      expect(() => dodajTrosak(podaci, { ...t, kategorija: 'Ostalo' })).toThrow('Odaberi Kategoriju.');
+    });
+
+    it('Danas u Novcu pokazuje današnje Troškove po vremenu i ukupno potrošeno', () => {
+      let p = dodajTrosak(podaci, { iznos: 250, kategorija: 'Izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
+      p = dodajTrosak(p, { iznos: 1_299, kategorija: 'Hrana', novcanik: 'Gotovina', kada: '2026-12-07T08:05' });
+      p = dodajTrosak(p, { iznos: 5_000, kategorija: 'Auto', novcanik: 'Tekući', kada: '2026-12-06T18:00' });
+
+      const danas = danasNovac(p, '2026-12-07');
+      expect(danas.troskovi.map((t) => [t.kada, t.kategorija, t.iznos])).toEqual([
+        ['2026-12-07T08:05', 'Hrana', 1_299],
+        ['2026-12-07T21:15', 'Izlasci', 250],
+      ]);
+      expect(danas.potroseno).toBe(1_549);
     });
   });
 });

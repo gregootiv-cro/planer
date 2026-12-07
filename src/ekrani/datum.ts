@@ -1,4 +1,4 @@
-import type { Datum } from '../jezgra';
+import type { Datum, Trenutak } from '../jezgra';
 
 /** Lokalni današnji datum uređaja kao 'GGGG-MM-DD' (Jezgra sama ne gleda sat). */
 export function danasnjiDatum(sada = new Date()): Datum {
@@ -15,4 +15,15 @@ export function kratkiDatum(datum: Datum): string {
 /** 1 dan, 2 dana, 5 dana, 11 dana, 21 dan */
 export function dana(n: number): string {
   return `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'dan' : 'dana'}`;
+}
+
+/** Lokalno vrijeme uređaja kao 'GGGG-MM-DDTHH:MM'. */
+export function trenutniTrenutak(sada = new Date()): Trenutak {
+  const dvije = (n: number) => String(n).padStart(2, '0');
+  return `${danasnjiDatum(sada)}T${dvije(sada.getHours())}:${dvije(sada.getMinutes())}`;
+}
+
+/** '2026-12-07T08:05' → „08:05“ */
+export function sat(trenutak: Trenutak): string {
+  return trenutak.slice(11, 16);
 }
