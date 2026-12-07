@@ -19,8 +19,24 @@ _Izbjegavati_: zadatak, task, to-do
 _Izbjegavati_: režija, uplatnica
 
 **Događaj**:
-**Stavka** koja se dogodi u određeno vrijeme i nema stanje „gotovo“.
+**Stavka** koja se dogodi u određeno vrijeme i nema stanje „gotovo“; **Ponavljajući** događaj nakon svog vremena dobiva **Ishod**.
 _Izbjegavati_: termin, sastanak (kao opći naziv)
+
+**Ponavljajući**:
+Svojstvo **Obaveze** ili **Događaja** koji se redovito ponavlja (npr. teretana pon/sri/pet); samo takve stavke ulaze u **Konstantnost**.
+_Izbjegavati_: navika (kao naziv stavke), rutina
+
+**Ishod**:
+Ono što se dogodilo s jednim terminom **Ponavljajućeg** događaja: odrađeno, propušteno ili neoznačeno. Neoznačeno nije propušteno.
+_Izbjegavati_: status, rezultat
+
+**Konstantnost**:
+Koliko je termina jedne **Ponavljajuće** stavke odrađeno od planiranih u kalendarskom mjesecu (npr. 9/12), uz niz uzastopno odrađenih.
+_Izbjegavati_: uspješnost, score, streak (kao glavni naziv)
+
+**Mjesec**:
+Kalendarski mjesec; jedinica pregleda za plan i **Konstantnost**. Za novac se koristi **Plaćni mjesec**.
+_Izbjegavati_: razdoblje
 
 ### Novac
 
