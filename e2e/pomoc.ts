@@ -14,3 +14,8 @@ export async function zapocni(
   await obrazac.getByRole('button', { name: 'Započni' }).tap();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danas');
 }
+
+/** Prebaci prekidač na Plan ili Novac. */
+export async function strana(page: Page, ime: 'Plan' | 'Novac') {
+  await page.getByRole('tablist', { name: 'Plan ili Novac' }).getByRole('tab', { name: ime }).tap();
+}

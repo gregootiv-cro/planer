@@ -15,7 +15,7 @@ const postavljeno = zapocni(noviPodaci(), {
   placa: { iznos: 135_000, dan: 15 },
 });
 const sTroskom = (iznos: number): PodaciJezgre =>
-  dodajTrosak(postavljeno, { iznos, kategorija: 'Hrana', novcanik: 'Tekući', kada: '2026-12-07T12:00' });
+  dodajTrosak(postavljeno, { iznos, kategorija: 'hrana', novcanik: 'Tekući', kada: '2026-12-07T12:00' });
 
 describe.each(Object.entries(izvedbe))('Spremište (%s)', (_ime, stvori) => {
   it('prije prvog spremanja nema podataka', async () => {

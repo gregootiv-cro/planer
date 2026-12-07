@@ -21,11 +21,12 @@ export function BrziUnos({
   const [novcanik, setNovcanik] = useState<Novcanik>('Tekući');
   const [greska, setGreska] = useState<string | null>(null);
 
+  // „2,“ se čita kao 2 €: zarez na kraju još čeka decimale.
   const iznos = procitajIznos(tekst.replace(/,$/, '')) ?? 0;
-  const moze = iznos > 0 && kategorija !== null;
+  const spremno = iznos > 0 && kategorija !== null;
 
   async function spremi() {
-    if (!moze) return;
+    if (!spremno) return;
     try {
       await onSpremi({ iznos, kategorija, novcanik, kada: trenutniTrenutak() });
     } catch (e) {
@@ -34,14 +35,9 @@ export function BrziUnos({
   }
 
   return (
-    <div className="pozadina" onClick={onZatvori}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="brzi-unos-naslov"
-        className="list"
-        onClick={(e) => e.stopPropagation()}
-      >
+    // Zatvara se samo na Odustani, da slučajan dodir ne obriše upisani iznos.
+    <div className="pozadina">
+      <div role="dialog" aria-modal="true" aria-labelledby="brzi-unos-naslov" className="list">
         <div className="vrh">
           <button type="button" className="poveznica" onClick={onZatvori}>
             Odustani
@@ -62,9 +58,9 @@ export function BrziUnos({
               key={k.naziv}
               type="button"
               role="radio"
-              aria-checked={k.naziv === kategorija}
+              aria-checked={k.id === kategorija}
               className="cip"
-              onClick={() => setKategorija(k.naziv)}
+              onClick={() => setKategorija(k.id)}
             >
               <i style={{ background: k.boja }} aria-hidden="true" />
               {k.naziv}
@@ -99,7 +95,7 @@ export function BrziUnos({
             {greska}
           </p>
         )}
-        <button type="button" className="glavni" disabled={!moze} onClick={spremi}>
+        <button type="button" className="glavni" disabled={!spremno} onClick={spremi}>
           Spremi
         </button>
       </div>

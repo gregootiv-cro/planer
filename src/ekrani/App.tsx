@@ -60,7 +60,7 @@ function Glavno({
   const [ekran, setEkran] = useState<Ekran>('Danas');
   // Odabrana strana ostaje ista kad se promijeni ekran.
   const [strana, setStrana] = useState<Strana>('Plan');
-  const [unosOtvoren, setUnosOtvoren] = useState(false);
+  const [brziUnosOtvoren, setBrziUnosOtvoren] = useState(false);
   const [poruka, setPoruka] = useState<string | null>(null);
   const danas = danasnjiDatum();
   const kategorije = kategorijeTroskova(podaci);
@@ -84,7 +84,7 @@ function Glavno({
           className="sadrzaj"
         >
           {ekran === 'Danas' && strana === 'Novac' && (
-            <DanasNovac danas={danasNovac(podaci, danas)} kategorije={kategorije} />
+            <DanasNovac danas={danasNovac(podaci, danas)} />
           )}
         </section>
       </main>
@@ -95,21 +95,22 @@ function Glavno({
           aria-label="Dodaj Trošak"
           onClick={() => {
             setPoruka(null);
-            setUnosOtvoren(true);
+            setBrziUnosOtvoren(true);
           }}
         >
           +
         </button>
       )}
       <DonjaTraka ekran={ekran} onPromjena={setEkran} />
-      {unosOtvoren && (
+      {brziUnosOtvoren && (
         <BrziUnos
           kategorije={kategorije}
-          onZatvori={() => setUnosOtvoren(false)}
+          onZatvori={() => setBrziUnosOtvoren(false)}
           onSpremi={async (trosak) => {
             await izvrsi((p) => dodajTrosak(p, trosak));
-            setUnosOtvoren(false);
-            setPoruka(`Spremljeno: ${trosak.kategorija} ${prikaziIznos(trosak.iznos)}`);
+            setBrziUnosOtvoren(false);
+            const naziv = kategorije.find((k) => k.id === trosak.kategorija)?.naziv;
+            setPoruka(`Spremljeno: ${naziv} ${prikaziIznos(trosak.iznos)}`);
           }}
         />
       )}

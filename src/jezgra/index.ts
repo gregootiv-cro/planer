@@ -22,29 +22,35 @@ export interface PostavkePlace {
 export type Trenutak = string;
 
 export interface Kategorija {
+  /** Stalna oznaka: Stavke pamte nju, pa preimenovanje Kategorije ništa ne kvari. */
+  readonly id: string;
   readonly naziv: string;
   readonly boja: string;
 }
 
 const POCETNE_KATEGORIJE_TROSKOVA: readonly Kategorija[] = [
-  { naziv: 'Hrana', boja: '#e8590c' },
-  { naziv: 'Računi', boja: '#495057' },
-  { naziv: 'Izlasci', boja: '#d6336c' },
-  { naziv: 'Auto', boja: '#1d45e0' },
-  { naziv: 'Kućanstvo', boja: '#2b8a3e' },
-  { naziv: 'Zdravlje', boja: '#0c8599' },
-  { naziv: 'Odjeća', boja: '#7048e8' },
-  { naziv: 'Pretplate', boja: '#f08c00' },
-  { naziv: 'Razno', boja: '#868e96' },
+  { id: 'hrana', naziv: 'Hrana', boja: '#e8590c' },
+  { id: 'racuni', naziv: 'Računi', boja: '#495057' },
+  { id: 'izlasci', naziv: 'Izlasci', boja: '#d6336c' },
+  { id: 'auto', naziv: 'Auto', boja: '#1d45e0' },
+  { id: 'kucanstvo', naziv: 'Kućanstvo', boja: '#2b8a3e' },
+  { id: 'zdravlje', naziv: 'Zdravlje', boja: '#0c8599' },
+  { id: 'odjeca', naziv: 'Odjeća', boja: '#7048e8' },
+  { id: 'pretplate', naziv: 'Pretplate', boja: '#f08c00' },
+  { id: 'razno', naziv: 'Razno', boja: '#868e96' },
 ];
 
-export interface Trosak {
-  readonly id: string;
-  readonly vrsta: 'Trošak';
+export interface NoviTrosak {
   readonly iznos: Iznos;
+  /** id Kategorije */
   readonly kategorija: string;
   readonly novcanik: Novcanik;
   readonly kada: Trenutak;
+}
+
+export interface Trosak extends NoviTrosak {
+  readonly id: string;
+  readonly vrsta: 'Trošak';
 }
 
 /** Za sada je jedina vrsta Stavke Trošak; ostale stižu u sljedećim zadacima. */
@@ -79,17 +85,10 @@ export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgr
   return { ...podaci, pocetnaStanja: { ...prvo.pocetnaStanja }, placa: { iznos, dan } };
 }
 
-export interface NoviTrosak {
-  readonly iznos: Iznos;
-  readonly kategorija: string;
-  readonly novcanik: Novcanik;
-  readonly kada: Trenutak;
-}
-
 export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJezgre {
   postavljeno(podaci);
   if (!Number.isInteger(trosak.iznos) || trosak.iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
-  if (!kategorijeTroskova(podaci).some((k) => k.naziv === trosak.kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
+  if (!kategorijeTroskova(podaci).some((k) => k.id === trosak.kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
   const id = (podaci.zadnjiId ?? 0) + 1;
   const stavka: Trosak = { id: String(id), vrsta: 'Trošak', ...trosak };
   return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
@@ -106,8 +105,8 @@ export function jePostavljeno(podaci: PodaciJezgre): podaci is PodaciJezgre & Pr
 }
 
 export function stanje(podaci: PodaciJezgre, novcanik: Novcanik): Iznos {
-  const troskovi = podaci.stavke.filter((s) => s.vrsta === 'Trošak' && s.novcanik === novcanik);
-  return postavljeno(podaci).pocetnaStanja[novcanik] - zbroj(troskovi);
+  const sNovcanika = troskovi(podaci).filter((t) => t.novcanik === novcanik);
+  return postavljeno(podaci).pocetnaStanja[novcanik] - zbroj(sNovcanika);
 }
 
 export interface Slobodno {
@@ -143,17 +142,30 @@ export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
   };
 }
 
+export interface TrosakZaPrikaz extends Omit<Trosak, 'kategorija'> {
+  readonly kategorija: Kategorija;
+}
+
 export interface DanasNovac {
   /** Današnji Troškovi, od najranijeg. */
-  readonly troskovi: readonly Trosak[];
+  readonly troskovi: readonly TrosakZaPrikaz[];
   readonly potroseno: Iznos;
 }
 
 export function danasNovac(podaci: PodaciJezgre, danas: Datum): DanasNovac {
-  const troskovi = podaci.stavke
-    .filter((s) => s.vrsta === 'Trošak' && s.kada.startsWith(`${danas}T`))
+  const kategorije = kategorijeTroskova(podaci);
+  const razno = kategorije.find((k) => k.id === 'razno')!;
+  const danasnji = troskovi(podaci)
+    .filter((t) => t.kada.startsWith(`${danas}T`))
     .sort((a, b) => a.kada.localeCompare(b.kada));
-  return { troskovi, potroseno: zbroj(troskovi) };
+  return {
+    troskovi: danasnji.map((t) => ({ ...t, kategorija: kategorije.find((k) => k.id === t.kategorija) ?? razno })),
+    potroseno: zbroj(danasnji),
+  };
+}
+
+function troskovi(podaci: PodaciJezgre): readonly Trosak[] {
+  return podaci.stavke.filter((s): s is Trosak => s.vrsta === 'Trošak');
 }
 
 function zbroj(stavke: readonly { iznos: Iznos }[]): Iznos {

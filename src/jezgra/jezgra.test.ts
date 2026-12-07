@@ -108,32 +108,32 @@ describe('Jezgra', () => {
     });
 
     it('smanjuje Stanje svog Novčanika i Slobodno', () => {
-      const nakon = dodajTrosak(podaci, { iznos: 250, kategorija: 'Izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
+      const nakon = dodajTrosak(podaci, { iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
       expect(stanje(nakon, 'Tekući')).toBe(79_750);
       expect(stanje(nakon, 'Gotovina')).toBe(5_000);
       expect(slobodno(nakon, '2026-12-07').iznos).toBe(84_750);
     });
 
     it('s Gotovine smanjuje Gotovinu, a Tekući ostaje isti', () => {
-      const nakon = dodajTrosak(podaci, { iznos: 1_000, kategorija: 'Hrana', novcanik: 'Gotovina', kada: '2026-12-07T09:00' });
+      const nakon = dodajTrosak(podaci, { iznos: 1_000, kategorija: 'hrana', novcanik: 'Gotovina', kada: '2026-12-07T09:00' });
       expect(stanje(nakon, 'Gotovina')).toBe(4_000);
       expect(stanje(nakon, 'Tekući')).toBe(80_000);
     });
 
     it('odbija iznos koji nije pozitivan cijeli broj centi i nepoznatu Kategoriju', () => {
-      const t = { iznos: 250, kategorija: 'Izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' } as const;
+      const t = { iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' } as const;
       expect(() => dodajTrosak(podaci, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
       expect(() => dodajTrosak(podaci, { ...t, iznos: 2.5 })).toThrow('Upiši iznos.');
-      expect(() => dodajTrosak(podaci, { ...t, kategorija: 'Ostalo' })).toThrow('Odaberi Kategoriju.');
+      expect(() => dodajTrosak(podaci, { ...t, kategorija: 'ostalo' })).toThrow('Odaberi Kategoriju.');
     });
 
     it('Danas u Novcu pokazuje današnje Troškove po vremenu i ukupno potrošeno', () => {
-      let p = dodajTrosak(podaci, { iznos: 250, kategorija: 'Izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
-      p = dodajTrosak(p, { iznos: 1_299, kategorija: 'Hrana', novcanik: 'Gotovina', kada: '2026-12-07T08:05' });
-      p = dodajTrosak(p, { iznos: 5_000, kategorija: 'Auto', novcanik: 'Tekući', kada: '2026-12-06T18:00' });
+      let p = dodajTrosak(podaci, { iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
+      p = dodajTrosak(p, { iznos: 1_299, kategorija: 'hrana', novcanik: 'Gotovina', kada: '2026-12-07T08:05' });
+      p = dodajTrosak(p, { iznos: 5_000, kategorija: 'auto', novcanik: 'Tekući', kada: '2026-12-06T18:00' });
 
       const danas = danasNovac(p, '2026-12-07');
-      expect(danas.troskovi.map((t) => [t.kada, t.kategorija, t.iznos])).toEqual([
+      expect(danas.troskovi.map((t) => [t.kada, t.kategorija.naziv, t.iznos])).toEqual([
         ['2026-12-07T08:05', 'Hrana', 1_299],
         ['2026-12-07T21:15', 'Izlasci', 250],
       ]);
