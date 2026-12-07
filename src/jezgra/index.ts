@@ -46,6 +46,8 @@ export interface NoviTrosak {
   readonly kategorija: string;
   readonly novcanik: Novcanik;
   readonly kada: Trenutak;
+  /** Neobavezno, npr. „Ručak s kolegama“. */
+  readonly opis?: string;
 }
 
 export interface Trosak extends NoviTrosak {
@@ -85,12 +87,19 @@ export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgr
   return { ...podaci, pocetnaStanja: { ...prvo.pocetnaStanja }, placa: { iznos, dan } };
 }
 
+export const NAJDULJI_OPIS = 80;
+
 export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJezgre {
   postavljeno(podaci);
   if (!Number.isInteger(trosak.iznos) || trosak.iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
   if (!kategorijeTroskova(podaci).some((k) => k.id === trosak.kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
   const id = (podaci.zadnjiId ?? 0) + 1;
-  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', ...trosak };
+  const { opis, ...ostalo } = trosak;
+  const ocisceniOpis = opis?.trim();
+  if (ocisceniOpis && ocisceniOpis.length > NAJDULJI_OPIS) {
+    throw new GreskaJezgre(`Opis može imati najviše ${NAJDULJI_OPIS} znakova.`);
+  }
+  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', ...ostalo, ...(ocisceniOpis ? { opis: ocisceniOpis } : {}) };
   return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
 }
 

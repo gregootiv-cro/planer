@@ -68,3 +68,15 @@ test('+ za Trošak je samo u Novcu', async ({ page }) => {
   await strana(page, 'Plan');
   await expect(page.getByRole('button', { name: 'Dodaj Trošak' })).toHaveCount(0);
 });
+
+test('Trošak u Hrana s Opisom „Ručak s kolegama“ vidi se na vremenskoj crti', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  const brziUnos = page.getByRole('dialog', { name: 'Novi Trošak' });
+  await upisi(page, '14,50');
+  await brziUnos.getByRole('radio', { name: 'Hrana' }).tap();
+  await brziUnos.getByLabel('Opis (nije obavezno)').fill('Ručak s kolegama');
+  await brziUnos.getByRole('button', { name: 'Spremi' }).tap();
+
+  const stavka = page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem');
+  await expect(stavka).toHaveText(['10:00HranaRučak s kolegama−14,50 €']);
+});

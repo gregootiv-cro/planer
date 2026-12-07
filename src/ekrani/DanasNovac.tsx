@@ -17,7 +17,10 @@ export function DanasNovac({ danas }: { danas: Upit }) {
           {danas.troskovi.map((t) => (
             <li key={t.id} style={{ '--c': t.kategorija.boja } as React.CSSProperties}>
               <span className="sat broj">{sat(t.kada)}</span>
-              <span className="opis">{t.kategorija.naziv}</span>
+              <span className="kategorija-naziv">
+                {t.kategorija.naziv}
+                {t.opis && <span className="opis-stavke">{t.opis}</span>}
+              </span>
               <b className="broj">−{prikaziIznos(t.iznos)}</b>
             </li>
           ))}

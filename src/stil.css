@@ -271,11 +271,20 @@ h1 {
   font-weight: 600;
 }
 
-.crta .opis {
+.crta .kategorija-naziv {
   flex: 1;
+  min-width: 0;
   font-size: 17px;
   font-weight: 500;
   padding-left: 6px;
+}
+
+.opis-stavke {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mut);
+  overflow-wrap: anywhere;
 }
 
 /* Okrugli gumb + dolje desno */
@@ -365,6 +374,24 @@ h1 {
 .cip[aria-checked='true'] {
   background: var(--acc);
   color: #fff;
+}
+
+.polje-opis {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+}
+
+.polje-opis:focus {
+  outline: none;
+  border-color: var(--acc);
 }
 
 .tipke {

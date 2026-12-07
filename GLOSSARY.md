@@ -91,3 +91,7 @@ _Izbjegavati_: korekcija
 **Kategorija**:
 Skupina kojoj pripada **Trošak** ili **Prihod** (npr. Hrana, Auto, Pretplate, Razno). Razno je jedina kategorija za sve što ne pripada drugdje.
 _Izbjegavati_: tag, oznaka, Ostalo
+
+**Opis**:
+Neobavezan kratki tekst uz **Trošak** koji pobliže kaže na što je novac otišao (npr. **Kategorija** Hrana, Opis „Ručak s kolegama“). Ne zamjenjuje **Kategoriju**.
+_Izbjegavati_: bilješka, napomena, komentar

@@ -114,6 +114,20 @@ describe('Jezgra', () => {
       expect(slobodno(nakon, '2026-12-07').iznos).toBe(84_750);
     });
 
+    it('može imati Opis; razmaci se uklanjaju, a prazan Opis znači da ga nema', () => {
+      const t = { iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', kada: '2026-12-07T13:10' } as const;
+      let p = dodajTrosak(podaci, { ...t, opis: '  Ručak s kolegama ' });
+      p = dodajTrosak(p, { ...t, opis: '   ' });
+      p = dodajTrosak(p, t);
+      expect(danasNovac(p, '2026-12-07').troskovi.map((x) => x.opis)).toEqual(['Ručak s kolegama', undefined, undefined]);
+    });
+
+    it('odbija Opis dulji od 80 znakova', () => {
+      const t = { iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', kada: '2026-12-07T13:10' } as const;
+      expect(() => dodajTrosak(podaci, { ...t, opis: 'a'.repeat(81) })).toThrow('Opis može imati najviše 80 znakova.');
+      expect(dodajTrosak(podaci, { ...t, opis: 'a'.repeat(80) }).stavke).toHaveLength(1);
+    });
+
     it('s Gotovine smanjuje Gotovinu, a Tekući ostaje isti', () => {
       const nakon = dodajTrosak(podaci, { iznos: 1_000, kategorija: 'hrana', novcanik: 'Gotovina', kada: '2026-12-07T09:00' });
       expect(stanje(nakon, 'Gotovina')).toBe(4_000);

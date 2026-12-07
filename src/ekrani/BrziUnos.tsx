@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GreskaJezgre, NOVCANICI, type Kategorija, type NoviTrosak, type Novcanik } from '../jezgra';
+import { GreskaJezgre, NAJDULJI_OPIS, NOVCANICI, type Kategorija, type NoviTrosak, type Novcanik } from '../jezgra';
 import { trenutniTrenutak } from './datum';
 import { procitajIznos } from './iznos';
 import { pritisni, TIPKE } from './tipkovnica';
@@ -19,6 +19,7 @@ export function BrziUnos({
   const [tekst, setTekst] = useState('');
   const [kategorija, setKategorija] = useState<string | null>(null);
   const [novcanik, setNovcanik] = useState<Novcanik>('Tekući');
+  const [opis, setOpis] = useState('');
   const [greska, setGreska] = useState<string | null>(null);
 
   // „2,“ se čita kao 2 €: zarez na kraju još čeka decimale.
@@ -28,7 +29,7 @@ export function BrziUnos({
   async function spremi() {
     if (!spremno) return;
     try {
-      await onSpremi({ iznos, kategorija, novcanik, kada: trenutniTrenutak() });
+      await onSpremi({ iznos, kategorija, novcanik, kada: trenutniTrenutak(), opis });
     } catch (e) {
       setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
     }
@@ -67,6 +68,17 @@ export function BrziUnos({
             </button>
           ))}
         </div>
+
+        <input
+          className="polje-opis"
+          aria-label="Opis (nije obavezno)"
+          placeholder="Opis (nije obavezno)"
+          value={opis}
+          maxLength={NAJDULJI_OPIS}
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(e) => setOpis(e.target.value)}
+        />
 
         <div className="tipke">
           {TIPKE.map((t) => (
