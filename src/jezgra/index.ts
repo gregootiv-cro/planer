@@ -66,8 +66,10 @@ export interface PrvoPokretanje {
 
 export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly stavke: readonly Stavka[];
-  /** Zadnji dodijeljeni id Stavke. */
+  /** Zadnji dodijeljeni id (Stavke i Kategorije). */
   readonly zadnjiId?: number;
+  /** Kategorije troškova koje je korisnik dodao; žive samo na uređaju. */
+  readonly dodaneKategorije?: readonly Kategorija[];
 }
 
 export function noviPodaci(): PodaciJezgre {
@@ -103,10 +105,32 @@ export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJez
   return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
 }
 
+export const NAJDULJI_NAZIV_KATEGORIJE = 20;
+
+export interface NovaKategorija {
+  readonly naziv: string;
+  readonly boja: string;
+}
+
+/** Dodaje Kategoriju troškova iza postojećih. Naziv mora biti jedinstven (bez obzira na velika i mala slova). */
+export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): PodaciJezgre {
+  const naziv = nova.naziv.trim();
+  if (!naziv) throw new GreskaJezgre('Upiši naziv Kategorije.');
+  if (naziv.length > NAJDULJI_NAZIV_KATEGORIJE) {
+    throw new GreskaJezgre(`Naziv Kategorije može imati najviše ${NAJDULJI_NAZIV_KATEGORIJE} znakova.`);
+  }
+  const postojeca = kategorijeTroskova(podaci).find((k) => k.naziv.toLocaleLowerCase('hr') === naziv.toLocaleLowerCase('hr'));
+  if (postojeca) throw new GreskaJezgre(`Kategorija ${postojeca.naziv} već postoji.`);
+
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  const kategorija: Kategorija = { id: `k${id}`, naziv, boja: nova.boja };
+  return { ...podaci, dodaneKategorije: [...(podaci.dodaneKategorije ?? []), kategorija], zadnjiId: id };
+}
+
 // ── Upiti ──
 
-export function kategorijeTroskova(_podaci: PodaciJezgre): readonly Kategorija[] {
-  return POCETNE_KATEGORIJE_TROSKOVA;
+export function kategorijeTroskova(podaci: PodaciJezgre): readonly Kategorija[] {
+  return [...POCETNE_KATEGORIJE_TROSKOVA, ...(podaci.dodaneKategorije ?? [])];
 }
 
 export function jePostavljeno(podaci: PodaciJezgre): podaci is PodaciJezgre & PrvoPokretanje {

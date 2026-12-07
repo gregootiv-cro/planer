@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   danasNovac,
+  dodajKategoriju,
   dodajTrosak,
   jePostavljeno,
   kategorijeTroskova,
@@ -41,10 +42,11 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
     const novi = naredba(podaci);
     await spremiste.spremi(novi);
     setPodaci(novi);
+    return novi;
   };
 
   if (!jePostavljeno(podaci)) {
-    return <Pocetak onZapocni={(prvo) => izvrsi((p) => zapocni(p, prvo))} />;
+    return <Pocetak onZapocni={async (prvo) => void (await izvrsi((p) => zapocni(p, prvo)))} />;
   }
 
   return <Glavno podaci={podaci} izvrsi={izvrsi} />;
@@ -55,7 +57,7 @@ function Glavno({
   izvrsi,
 }: {
   podaci: PodaciJezgre;
-  izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<void>;
+  izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<PodaciJezgre>;
 }) {
   const [ekran, setEkran] = useState<Ekran>('Danas');
   // Odabrana strana ostaje ista kad se promijeni ekran.
@@ -106,6 +108,10 @@ function Glavno({
         <BrziUnos
           kategorije={kategorije}
           onZatvori={() => setBrziUnosOtvoren(false)}
+          onDodajKategoriju={async (nova) => {
+            const novi = await izvrsi((p) => dodajKategoriju(p, nova));
+            return kategorijeTroskova(novi).at(-1)!.id;
+          }}
           onSpremi={async (trosak) => {
             await izvrsi((p) => dodajTrosak(p, trosak));
             setBrziUnosOtvoren(false);

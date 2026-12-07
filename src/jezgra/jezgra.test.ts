@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   danasNovac,
+  dodajKategoriju,
   dodajTrosak,
   jePostavljeno,
   kategorijeTroskova,
@@ -152,6 +153,40 @@ describe('Jezgra', () => {
         ['2026-12-07T21:15', 'Izlasci', 250],
       ]);
       expect(danas.potroseno).toBe(1_549);
+    });
+  });
+
+  describe('dodavanje Kategorija', () => {
+    const podaci = zapocni(noviPodaci(), pocetak);
+    const nazivi = (p: typeof podaci) => kategorijeTroskova(p).map((k) => k.naziv);
+
+    it('nova Kategorija dolazi iza početnih i u nju se može upisati Trošak', () => {
+      const p = dodajKategoriju(podaci, { naziv: ' Hobi ', boja: '#ae3ec9' });
+      expect(nazivi(p).slice(-2)).toEqual(['Razno', 'Hobi']);
+
+      const hobi = kategorijeTroskova(p).at(-1)!;
+      expect(hobi.boja).toBe('#ae3ec9');
+      const sTroskom = dodajTrosak(p, { iznos: 900, kategorija: hobi.id, novcanik: 'Tekući', kada: '2026-12-07T18:00' });
+      expect(danasNovac(sTroskom, '2026-12-07').troskovi[0].kategorija.naziv).toBe('Hobi');
+    });
+
+    it('svaka nova Kategorija ima svoju stalnu oznaku', () => {
+      const p = dodajKategoriju(dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' }), { naziv: 'Sport', boja: '#2b8a3e' });
+      const ids = kategorijeTroskova(p).map((k) => k.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('odbija Kategoriju bez naziva ili s nazivom koji već postoji', () => {
+      expect(() => dodajKategoriju(podaci, { naziv: '  ', boja: '#ae3ec9' })).toThrow('Upiši naziv Kategorije.');
+      expect(() => dodajKategoriju(podaci, { naziv: 'hrana', boja: '#ae3ec9' })).toThrow('Kategorija Hrana već postoji.');
+      const p = dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' });
+      expect(() => dodajKategoriju(p, { naziv: 'HOBI', boja: '#ae3ec9' })).toThrow('Kategorija Hobi već postoji.');
+    });
+
+    it('odbija naziv dulji od 20 znakova', () => {
+      expect(() => dodajKategoriju(podaci, { naziv: 'a'.repeat(21), boja: '#ae3ec9' })).toThrow(
+        'Naziv Kategorije može imati najviše 20 znakova.',
+      );
     });
   });
 });
