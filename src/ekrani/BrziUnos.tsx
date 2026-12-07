@@ -5,33 +5,39 @@ import {
   NOVCANICI,
   type Kategorija,
   type NovaKategorija,
-  type NoviTrosak,
   type Novcanik,
+  type PromjenaTroska,
 } from '../jezgra';
-import { trenutniTrenutak } from './datum';
 import { procitajIznos } from './iznos';
 import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
-import { pritisni, TIPKE } from './tipkovnica';
+import { pritisni, tekstIznosa, TIPKE } from './tipkovnica';
 
 const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši' };
 
-/** Brzi unos Troška: iznos, dodir na Kategoriju, Spremi. Novčanik je Tekući dok se ne promijeni. */
+/**
+ * Brzi unos Troška: iznos, dodir na Kategoriju, Spremi. Novčanik je Tekući dok se ne promijeni.
+ * S `pocetno` isti prozor služi za uređivanje postojećeg Troška.
+ */
 export function BrziUnos({
+  naslov,
+  pocetno,
   kategorije,
   onSpremi,
   onDodajKategoriju,
   onZatvori,
 }: {
+  naslov: string;
+  pocetno?: PromjenaTroska;
   kategorije: readonly Kategorija[];
-  onSpremi: (trosak: NoviTrosak) => Promise<void>;
+  onSpremi: (trosak: PromjenaTroska) => Promise<void>;
   /** Vraća id nove Kategorije. */
   onDodajKategoriju: (nova: NovaKategorija) => Promise<string>;
   onZatvori: () => void;
 }) {
-  const [tekst, setTekst] = useState('');
-  const [kategorija, setKategorija] = useState<string | null>(null);
-  const [novcanik, setNovcanik] = useState<Novcanik>('Tekući');
-  const [opis, setOpis] = useState('');
+  const [tekst, setTekst] = useState(pocetno ? tekstIznosa(pocetno.iznos) : '');
+  const [kategorija, setKategorija] = useState<string | null>(pocetno?.kategorija ?? null);
+  const [novcanik, setNovcanik] = useState<Novcanik>(pocetno?.novcanik ?? 'Tekući');
+  const [opis, setOpis] = useState(pocetno?.opis ?? '');
   const [greska, setGreska] = useState<string | null>(null);
   const [novaOtvorena, setNovaOtvorena] = useState(false);
 
@@ -47,7 +53,7 @@ export function BrziUnos({
   async function spremi() {
     if (!spremno) return;
     try {
-      await onSpremi({ iznos, kategorija, novcanik, kada: trenutniTrenutak(), opis });
+      await onSpremi({ iznos, kategorija, novcanik, opis });
     } catch (e) {
       setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
     }
@@ -62,7 +68,7 @@ export function BrziUnos({
             Odustani
           </button>
           <span id="brzi-unos-naslov" className="naslov-lista">
-            Novi Trošak
+            {naslov}
           </span>
           <span />
         </div>

@@ -92,17 +92,32 @@ export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgr
 export const NAJDULJI_OPIS = 80;
 
 export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJezgre {
-  postavljeno(podaci);
-  if (!Number.isInteger(trosak.iznos) || trosak.iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
-  if (!kategorijeTroskova(podaci).some((k) => k.id === trosak.kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
   const id = (podaci.zadnjiId ?? 0) + 1;
-  const { opis, ...ostalo } = trosak;
-  const ocisceniOpis = opis?.trim();
-  if (ocisceniOpis && ocisceniOpis.length > NAJDULJI_OPIS) {
+  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', kada: trosak.kada, ...provjereniTrosak(podaci, trosak) };
+  return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
+}
+
+/** Što se kod Troška može promijeniti; id i vrijeme ostaju. */
+export type PromjenaTroska = Omit<NoviTrosak, 'kada'>;
+
+export function urediTrosak(podaci: PodaciJezgre, id: string, promjena: PromjenaTroska): PodaciJezgre {
+  const stari = troskovi(podaci).find((t) => t.id === id);
+  if (!stari) throw new Error(`Trošak ${id} ne postoji.`);
+  const novi: Trosak = { id, vrsta: 'Trošak', kada: stari.kada, ...provjereniTrosak(podaci, promjena) };
+  return { ...podaci, stavke: podaci.stavke.map((s) => (s.id === id ? novi : s)) };
+}
+
+/** Pravila za iznos, Kategoriju i Opis, ista pri dodavanju i uređivanju. Prazan Opis se izostavlja. */
+function provjereniTrosak(podaci: PodaciJezgre, trosak: PromjenaTroska): PromjenaTroska {
+  postavljeno(podaci);
+  const { iznos, kategorija, novcanik } = trosak;
+  if (!Number.isInteger(iznos) || iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
+  if (!kategorijeTroskova(podaci).some((k) => k.id === kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
+  const opis = trosak.opis?.trim();
+  if (opis && opis.length > NAJDULJI_OPIS) {
     throw new GreskaJezgre(`Opis može imati najviše ${NAJDULJI_OPIS} znakova.`);
   }
-  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', ...ostalo, ...(ocisceniOpis ? { opis: ocisceniOpis } : {}) };
-  return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
+  return { iznos, kategorija, novcanik, ...(opis ? { opis } : {}) };
 }
 
 export const NAJDULJI_NAZIV_KATEGORIJE = 20;

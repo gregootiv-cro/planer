@@ -9,13 +9,15 @@ import {
   noviPodaci,
   slobodno,
   zapocni,
+  urediTrosak,
   type PodaciJezgre,
+  type TrosakZaPrikaz,
 } from '../jezgra';
 import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
 import { BrziUnos } from './BrziUnos';
 import { DanasNovac } from './DanasNovac';
-import { danasnjiDatum } from './datum';
+import { danasnjiDatum, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 
@@ -63,7 +65,8 @@ function Glavno({
   const [ekran, setEkran] = useState<Ekran>('Danas');
   // Odabrana strana ostaje ista kad se promijeni ekran.
   const [strana, setStrana] = useState<Strana>('Plan');
-  const [brziUnosOtvoren, setBrziUnosOtvoren] = useState(false);
+  /** Brzi unos: zatvoren, za novi Trošak ili za uređivanje postojećeg. */
+  const [brziUnos, setBrziUnos] = useState<null | 'novi' | TrosakZaPrikaz>(null);
   const [poruka, setPoruka] = useState<string | null>(null);
   const danas = danasnjiDatum();
   const kategorije = kategorijeTroskova(podaci);
@@ -87,7 +90,13 @@ function Glavno({
           className="sadrzaj"
         >
           {ekran === 'Danas' && strana === 'Novac' && (
-            <DanasNovac danas={danasNovac(podaci, danas)} />
+            <DanasNovac
+              danas={danasNovac(podaci, danas)}
+              onUredi={(t) => {
+                setPoruka(null);
+                setBrziUnos(t);
+              }}
+            />
           )}
         </section>
       </main>
@@ -98,24 +107,31 @@ function Glavno({
           aria-label="Dodaj Trošak"
           onClick={() => {
             setPoruka(null);
-            setBrziUnosOtvoren(true);
+            setBrziUnos('novi');
           }}
         >
           +
         </button>
       )}
       <DonjaTraka ekran={ekran} onPromjena={setEkran} />
-      {brziUnosOtvoren && (
+      {brziUnos && (
         <BrziUnos
+          key={brziUnos === 'novi' ? 'novi' : brziUnos.id}
+          naslov={brziUnos === 'novi' ? 'Novi Trošak' : 'Uredi Trošak'}
+          pocetno={brziUnos === 'novi' ? undefined : { ...brziUnos, kategorija: brziUnos.kategorija.id }}
           kategorije={kategorije}
-          onZatvori={() => setBrziUnosOtvoren(false)}
+          onZatvori={() => setBrziUnos(null)}
           onDodajKategoriju={async (nova) => {
             const novi = await izvrsi((p) => dodajKategoriju(p, nova));
             return kategorijaPoNazivu(novi, nova.naziv)!.id;
           }}
           onSpremi={async (trosak) => {
-            await izvrsi((p) => dodajTrosak(p, trosak));
-            setBrziUnosOtvoren(false);
+            await izvrsi((p) =>
+              brziUnos === 'novi'
+                ? dodajTrosak(p, { ...trosak, kada: trenutniTrenutak() })
+                : urediTrosak(p, brziUnos.id, trosak),
+            );
+            setBrziUnos(null);
             const naziv = kategorije.find((k) => k.id === trosak.kategorija)?.naziv;
             setPoruka(`Spremljeno: ${naziv} ${prikaziIznos(trosak.iznos)}`);
           }}

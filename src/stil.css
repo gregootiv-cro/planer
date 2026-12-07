@@ -244,10 +244,16 @@ h1 {
 
 .crta li {
   position: relative;
+}
+
+/* Cijeli red je gumb (otvara uređivanje); ostaje bez pozicije, da se sat i točka mjere od reda. */
+.crta .red-crte {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 10px 0;
+  text-align: left;
 }
 
 .crta li::before {

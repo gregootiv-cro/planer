@@ -80,3 +80,27 @@ test('Trošak u Hrana s Opisom „Ručak s kolegama“ vidi se na vremenskoj crt
   const stavka = page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem');
   await expect(stavka).toHaveText(['10:00HranaRučak s kolegama−14,50 €']);
 });
+
+test('dodir na Trošak na vremenskoj crti: dopiši Opis i Spremi', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await upisi(page, '14,50');
+  await page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('radio', { name: 'Hrana' }).tap();
+  await page.getByRole('button', { name: 'Spremi' }).tap();
+
+  const troskovi = page.getByRole('list', { name: 'Današnji Troškovi' });
+  await troskovi.getByRole('button', { name: /Hrana/ }).tap();
+
+  const uredi = page.getByRole('dialog', { name: 'Uredi Trošak' });
+  await expect(uredi.getByLabel('Iznos')).toHaveText('14,50 €');
+  await expect(uredi.getByRole('radio', { name: 'Hrana' })).toHaveAttribute('aria-checked', 'true');
+  await expect(uredi.getByRole('radio', { name: 'Tekući' })).toHaveAttribute('aria-checked', 'true');
+
+  await uredi.getByLabel('Opis (nije obavezno)').fill('Ručak s kolegama');
+  await uredi.getByRole('radio', { name: 'Gotovina' }).tap();
+  await uredi.getByRole('button', { name: 'Spremi' }).tap();
+
+  await expect(uredi).toBeHidden();
+  await expect(troskovi.getByRole('listitem')).toHaveText(['10:00HranaRučak s kolegama−14,50 €']);
+  // Novac se vratio na Tekući i skinuo s Gotovine; Slobodno je isto.
+  await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('835,50 €');
+});

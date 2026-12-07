@@ -10,6 +10,7 @@ import {
   slobodno,
   stanje,
   zapocni,
+  urediTrosak,
   type PrvoPokretanje,
 } from './index';
 
@@ -195,6 +196,44 @@ describe('Jezgra', () => {
       expect(() => dodajKategoriju(podaci, { naziv: 'a'.repeat(21), boja: '#ae3ec9' })).toThrow(
         'Naziv Kategorije može imati najviše 20 znakova.',
       );
+    });
+  });
+
+  describe('uređivanje Troška', () => {
+    const podaci = zapocni(noviPodaci(), pocetak); // Tekući 800 €, Gotovina 50 €
+    const sTroskom = dodajTrosak(podaci, {
+      iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', kada: '2026-12-07T13:10',
+    });
+    const id = danasNovac(sTroskom, '2026-12-07').troskovi[0].id;
+
+    it('mijenja iznos, Novčanik, Kategoriju i Opis, a zadržava id i vrijeme', () => {
+      const p = urediTrosak(sTroskom, id, { iznos: 2_000, kategorija: 'izlasci', novcanik: 'Gotovina', opis: ' Kino ' });
+      const [t] = danasNovac(p, '2026-12-07').troskovi;
+      expect(t).toMatchObject({ id, kada: '2026-12-07T13:10', iznos: 2_000, novcanik: 'Gotovina', opis: 'Kino' });
+      expect(t.kategorija.naziv).toBe('Izlasci');
+      expect(p.stavke).toHaveLength(1);
+    });
+
+    it('Trošak prebačen s Tekućeg na Gotovinu vraća novac na Tekući i skida ga s Gotovine', () => {
+      expect(stanje(sTroskom, 'Tekući')).toBe(78_550);
+      const p = urediTrosak(sTroskom, id, { iznos: 1_450, kategorija: 'hrana', novcanik: 'Gotovina' });
+      expect(stanje(p, 'Tekući')).toBe(80_000);
+      expect(stanje(p, 'Gotovina')).toBe(3_550);
+      expect(slobodno(p, '2026-12-07').iznos).toBe(83_550);
+    });
+
+    it('brisanjem Opisa Trošak ostaje bez Opisa', () => {
+      const sOpisom = urediTrosak(sTroskom, id, { iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', opis: 'Ručak' });
+      const bez = urediTrosak(sOpisom, id, { iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', opis: '' });
+      expect(danasNovac(bez, '2026-12-07').troskovi[0].opis).toBeUndefined();
+    });
+
+    it('vrijede ista pravila kao pri dodavanju, a nepostojeći Trošak se ne može urediti', () => {
+      const t = { iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući' } as const;
+      expect(() => urediTrosak(sTroskom, id, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
+      expect(() => urediTrosak(sTroskom, id, { ...t, kategorija: 'ostalo' })).toThrow('Odaberi Kategoriju.');
+      expect(() => urediTrosak(sTroskom, id, { ...t, opis: 'a'.repeat(81) })).toThrow('Opis može imati najviše 80 znakova.');
+      expect(() => urediTrosak(sTroskom, 'nema', t)).toThrow();
     });
   });
 });

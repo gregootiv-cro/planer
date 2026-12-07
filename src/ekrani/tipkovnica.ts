@@ -11,3 +11,10 @@ export function pritisni(tekst: string, tipka: Tipka): string {
   if (euri === '0') return tipka;
   return euri.length < 6 ? tekst + tipka : tekst;
 }
+
+/** Centi → tekst kakav bi se upisao tipkovnicom: 1450 → „14,50“, 900 → „9“. */
+export function tekstIznosa(centi: number): string {
+  const euri = Math.floor(centi / 100);
+  const ostatak = centi % 100;
+  return ostatak ? `${euri},${String(ostatak).padStart(2, '0')}` : String(euri);
+}
