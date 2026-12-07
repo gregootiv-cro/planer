@@ -1,11 +1,11 @@
-<!-- PROTOTIP (baci me): tri varijante ekrana Danas i brzog unosa, prebacivanje s #a / #b / #c. Podaci su primjer i žive samo u memoriji. -->
+<!-- PROTOTIP (baci me), 2. krug: tri varijante ekrana Danas koje spajaju veliki broj (A) i vremensku crtu (B), s obavezama i događajima u prvom planu. Prebacivanje s #d / #e / #f. Podaci su primjer i žive samo u memoriji. -->
 <title>Planer prototip</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* VOICE everyday money tool, calm and exact
+/* VOICE everyday personal planner, calm and exact
    IDEA a shipped iPhone app screen
    PICTURE the Danas screen itself, full phone column
-   COLOUR white ground, near-black ink, cobalt lead, red for late, green for income
+   COLOUR white ground, near-black ink, cobalt lead, red for late, green for done
    TYPE system sans (SF on iPhone)
    LAYOUT one phone-width column centred; on a laptop the same column */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0f);--card:light-dark(#f3f4f7,#17191f);--ink:light-dark(#111216,#f2f3f6);--mut:light-dark(#62656e,#9a9ea9);--line:light-dark(#e3e5ea,#262932);--acc:light-dark(#1d45e0,#6f8cff);--accs:light-dark(#e8edff,#1a2350);--red:light-dark(#d6262b,#ff6b6b);--grn:light-dark(#0f8a4b,#4fd18b)}
@@ -13,74 +13,93 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-#app{max-width:430px;margin:0 auto;min-height:100%;padding:44px max(16px,env(safe-area-inset-left,0px)) 170px max(16px,env(safe-area-inset-right,0px));position:relative}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+#app{max-width:430px;margin:0 auto;min-height:100%;padding:44px max(16px,env(safe-area-inset-left,0px)) 150px max(16px,env(safe-area-inset-right,0px))}
 .top{display:flex;justify-content:space-between;align-items:baseline;padding-top:8px}
 .date{color:var(--mut);font-size:14px}
 h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:2px 0 14px}
-h2{font-size:15px;font-weight:600;margin:22px 0 6px;color:var(--mut)}
+h2{font-size:15px;font-weight:600;margin:24px 0 6px;color:var(--mut);display:flex;justify-content:space-between}
 .n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
-.row .t{flex:1}.row .s{color:var(--mut);font-size:13px}
-.late{color:var(--red)}
-.chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}
-.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.s{color:var(--mut);font-size:13px}
+.late,.late .s{color:var(--red)}
+.chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none;display:grid;place-items:center;color:#fff;font-size:14px}
+.done .chk{background:var(--grn);border-color:var(--grn)}
+.done .tx{text-decoration:line-through;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);width:100%}
+.row .t{flex:1}
+/* hero (iz A) */
+.hero{background:var(--acc);color:#fff;border-radius:22px;padding:16px 20px 14px}
+.hero .big{font-size:52px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.hero .bar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin:12px 0 8px}
+.hero .bar b{display:block;height:100%;background:#fff;border-radius:3px}
+.hero .sub{display:flex;justify-content:space-between;font-size:14px;opacity:.92;gap:8px}
+.slim{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--acc);color:#fff;border-radius:16px;padding:12px 16px}
+.slim .big{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.slim .pd{text-align:right;font-size:13px;opacity:.92}
+.slim .pd b{display:block;font-size:20px;opacity:1}
+/* plan timeline */
+.tl{position:relative;padding-left:64px}
+.tl::before{content:"";position:absolute;left:55px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.it{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:10px 0}
+.it .h{position:absolute;left:-64px;width:46px;text-align:right;font-size:16px;font-weight:600}
+.it::before{content:"";position:absolute;left:-14px;top:50%;margin-top:-6px;width:12px;height:12px;border-radius:50%;background:var(--c,var(--acc));box-shadow:0 0 0 3px var(--bg)}
+.it .tx{flex:1;font-size:17px;font-weight:600;padding-left:6px}
+.it .tx .s{font-weight:400}
+.it.past .h,.it.past .tx{color:var(--mut)}
+.mo{position:relative;padding:3px 0;font-size:14px;color:var(--mut);display:flex;justify-content:space-between}
+.mo::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.mo .h{position:absolute;left:-64px;width:46px;text-align:right;font-size:13px}
+.nowl{position:relative;color:var(--red);font-size:13px;font-weight:600;padding:2px 0}
+.nowl::after{content:"";position:absolute;left:-10px;right:0;top:50%;height:1.5px;background:var(--red);z-index:-1}
+.nowl span{background:var(--bg);padding-right:6px}
+.nowl .h{position:absolute;left:-64px;width:46px;text-align:right}
+.tag{font-size:12px;padding:2px 7px;border-radius:8px;background:var(--card);color:var(--mut);font-weight:500}
+/* E: segment */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:3px;margin:16px 0 4px}
+.seg button{text-align:center;padding:8px;border-radius:9px;font-weight:600;font-size:15px;color:var(--mut)}
+.seg .on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* F: tjedan */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:16px 0 6px;text-align:center}
+.week button{text-align:center;padding:8px 0 6px;border-radius:12px}
+.week .d{font-size:12px;color:var(--mut)}
+.week .num{font-size:19px;font-weight:600}
+.week .on{background:var(--ink);color:var(--bg)}
+.week .on .d{color:var(--bg);opacity:.75}
+.week .pips{height:6px;display:flex;justify-content:center;gap:2px;margin-top:3px}
+.week .pips i{width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.week .on .pips i{background:var(--bg)}
+details{margin-top:18px;border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;padding:12px 0;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary .s{font-weight:400}
+/* tabs + fab */
 .tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
-.tabs div{max-width:430px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));text-align:center;font-size:11px;color:var(--mut)}
+.tabs div{max-width:430px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;font-size:11px;color:var(--mut)}
 .tabs i{display:block;width:22px;height:22px;margin:0 auto 2px;border-radius:7px;border:2px solid currentColor}
 .tabs .on{color:var(--acc)}
-.fab{position:fixed;right:max(20px,calc(50% - 195px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent)}
+.fab{position:fixed;right:max(20px,calc(50% - 195px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;line-height:1;text-align:center;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent)}
+/* unos */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
-.pane{background:var(--bg);margin-top:50px;width:100%;max-width:430px;border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px))}
-.full{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto}
-.full .in{max-width:430px;margin:0 auto;padding:46px 16px calc(20px + env(safe-area-inset-bottom,0px))}
-.amt{font-size:52px;font-weight:700;letter-spacing:-.02em;text-align:center;margin:6px 0 10px}
+.pane{background:var(--bg);width:100%;max-width:430px;border-radius:18px 18px 0 0;padding:14px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));margin-top:50px}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:12px;padding:3px;margin:10px 0}
+.types button{text-align:center;padding:8px 4px;border-radius:9px;font-weight:600;font-size:15px;color:var(--mut)}
+.types .on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.amt{font-size:48px;font-weight:700;letter-spacing:-.02em;text-align:center;margin:4px 0 8px}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.keys button{height:54px;border-radius:12px;background:var(--card);font-size:24px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.keys button{text-align:center;height:52px;border-radius:12px;background:var(--card);font-size:24px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:20px;background:var(--card);font-size:15px}
 .chip.sel{background:var(--acc);color:#fff}
-.save{width:100%;height:52px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;margin-top:10px}
+.lbl{font-size:13px;color:var(--mut);margin:6px 0 2px}
+.name{width:100%;font:inherit;font-size:18px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.name:focus{outline:none;border-color:var(--acc)}
+.save{text-align:center;width:100%;height:52px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;margin-top:10px}
 .save:disabled{opacity:.35}
-.toast{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom,0px));white-space:nowrap;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:14px;z-index:40}
-/* A */
-.hero{background:var(--acc);color:#fff;border-radius:22px;padding:18px 20px 16px}
-.hero .big{font-size:60px;font-weight:700;letter-spacing:-.03em;line-height:1}
-.hero .bar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin:14px 0 8px}
-.hero .bar b{display:block;height:100%;background:#fff;border-radius:3px}
-.hero .sub{display:flex;justify-content:space-between;font-size:14px;opacity:.9}
-/* B */
-.strip{display:flex;justify-content:space-between;align-items:center;background:var(--accs);border-radius:12px;padding:10px 14px;margin-bottom:6px}
-.strip b{font-size:20px;color:var(--acc)}
-.tl{position:relative;padding-left:62px}
-.tl::before{content:"";position:absolute;left:52px;top:6px;bottom:6px;width:2px;background:var(--line)}
-.ev{position:relative;padding:8px 0 12px}
-.ev .h{position:absolute;left:-62px;width:44px;text-align:right;font-size:14px;color:var(--mut);top:9px}
-.ev::before{content:"";position:absolute;left:-14px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--acc));box-shadow:0 0 0 3px var(--bg)}
-.ev .s{color:var(--mut);font-size:13px}
-.now{color:var(--acc);font-weight:600}
-.plus{width:52px;height:52px;margin:-20px auto 0;border-radius:16px;background:var(--acc);color:#fff;font-size:30px;line-height:52px;display:block}
-.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
-.cats button{background:var(--card);border-radius:16px;padding:18px 6px 14px;font-size:15px}
-.cats .dot{width:28px;height:28px;margin:0 auto 8px}
-/* C */
-.ask{display:flex;gap:8px;margin-bottom:6px}
-.ask input{flex:1;font:inherit;font-size:17px;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
-.ask input:focus{outline:none;border-color:var(--acc)}
-.ask button{padding:0 16px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600}
-.ask button:disabled{opacity:.35}
-.parse{min-height:22px;font-size:14px;color:var(--mut);margin-bottom:6px}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
-.tile{background:var(--card);border-radius:18px;padding:14px;text-align:left}
-.tile.w{grid-column:1/-1}
-.tile .k{font-size:13px;color:var(--mut)}
-.tile .v{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
-.mini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0 6px}
-.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut)}
-.leg span{display:flex;align-items:center;gap:5px}
-/* switcher (nije dio dizajna) */
+.toast{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:14px;z-index:40;white-space:nowrap}
+/* prekidač varijanti (nije dio dizajna) */
 .sw{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top,0px));z-index:30;display:flex;align-items:center;gap:4px;background:#ff3d7f;color:#fff;border-radius:22px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}
-.sw button{color:#fff;width:34px;height:30px;font-size:18px}
+.sw button{color:#fff;width:34px;height:30px;font-size:18px;text-align:center}
 .sw .st{width:auto;padding:0 10px;font-size:12px;border-left:1px solid rgba(255,255,255,.4)}
 .state{position:fixed;left:50%;transform:translateX(-50%);top:calc(48px + env(safe-area-inset-top,0px));z-index:30;width:min(400px,92vw);background:#1b1b1f;color:#eee;border-radius:12px;padding:12px;font:12px/1.5 ui-monospace,Menlo,monospace;max-height:50vh;overflow:auto;white-space:pre-wrap}
 </style>
@@ -90,91 +109,117 @@ h2{font-size:15px;font-weight:600;margin:22px 0 6px;color:var(--mut)}
 {
 const CATS=[["Hrana","#e8590c"],["Izlasci","#d6336c"],["Auto","#1d45e0"],["Kućanstvo","#2b8a3e"],["Zdravlje","#0c8599"],["Odjeća","#7048e8"],["Računi","#495057"],["Pretplate","#f08c00"],["Razno","#868e96"]];
 const col=k=>(CATS.find(c=>c[0]===k)||CATS[8])[1];
+const DAYS=["ned","pon","uto","sri","čet","pet","sub"];
+/* dan 0 = danas (pon 7. 12.) */
 const S={tekuci:640,gotovina:45,stedni:1200,danaDoPlace:8,
- racuni:[{n:"Struja",a:45,rok:"10. 12.",d:3},{n:"Internet",a:30,rok:"12. 12.",d:5},{n:"Voda",a:22,rok:"20. 12.",d:13}],
- obaveze:[{n:"Vratiti knjigu u knjižnicu",rok:"5. 12.",late:1},{n:"Nazvati zubara",rok:"danas"}],
- dogadaji:[{n:"Trening",h:"18:00",kad:"danas"},{n:"Rođendan – Ana",h:"cijeli dan",kad:"sutra"}],
- unosi:[{n:"Kava",k:"Izlasci",a:2.5,h:"08:12"},{n:"Konzum",k:"Hrana",a:23.4,h:"12:40"}],
- mjesec:{Hrana:182,Računi:120,Auto:95,Izlasci:64,Pretplate:28,Razno:12},prihod:1350,stednja:200,zadnjeTrajanje:null};
+ racuni:[{n:"Struja",a:45,dan:3},{n:"Internet",a:30,dan:5},{n:"Voda",a:22,dan:13}],
+ plan:[
+  {id:1,dan:0,h:"07:30",n:"Teretana",v:"d"},
+  {id:2,dan:0,h:"10:00",n:"Sastanak s timom",v:"d"},
+  {id:3,dan:0,h:"13:00",n:"Ručak s Markom",v:"d",s:"dogovor"},
+  {id:4,dan:0,h:"19:30",n:"Padel",v:"d",s:"teren 3"},
+  {id:5,dan:0,n:"Kupiti namirnice",v:"o"},
+  {id:6,dan:0,n:"Nazvati zubara",v:"o"},
+  {id:7,dan:-2,n:"Vratiti knjigu u knjižnicu",v:"o",late:1},
+  {id:8,dan:1,h:"18:00",n:"Teretana",v:"d"},
+  {id:9,dan:1,n:"Rođendan – Ana",v:"d",s:"cijeli dan"},
+  {id:10,dan:2,h:"20:00",n:"Padel",v:"d"},
+  {id:11,dan:3,h:"09:30",n:"Sastanak – klijent",v:"d"},
+  {id:12,dan:4,h:"07:30",n:"Teretana",v:"d"},
+  {id:13,dan:5,n:"Oprati auto",v:"o"}],
+ unosi:[{n:"Kava",k:"Izlasci",a:2.5,h:"08:12"},{n:"Pekara",k:"Hrana",a:3.2,h:"09:05"},{n:"Ručak",k:"Izlasci",a:14,h:"13:40"}],
+ gotovo:{},zadnjeTrajanje:null};
+let nextId=100;
 const eur=v=>v.toLocaleString("hr-HR",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+" €";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const doPlace=()=>S.racuni.filter(r=>r.d<S.danaDoPlace).reduce((a,r)=>a+r.a,0);
+const dayDate=d=>{const x=new Date(2026,11,7+d);return {dow:DAYS[x.getDay()],num:x.getDate(),full:["nedjelja","ponedjeljak","utorak","srijeda","četvrtak","petak","subota"][x.getDay()]+" "+x.getDate()+". 12."}};
+const doPlace=()=>S.racuni.filter(r=>r.dan<S.danaDoPlace).reduce((a,r)=>a+r.a,0);
 const slobodno=()=>S.tekuci+S.gotovina-doPlace();
-const potroseno=()=>Object.values(S.mjesec).reduce((a,b)=>a+b,0);
-const V={a:"Broj u središtu",b:"Dan kao vremenska crta",c:"Ploče + upis rečenicom"};
-const keys=Object.keys(V);
-let v=(location.hash.slice(1)||"a");if(!V[v])v="a";
-let showState=false,entry=null;
+const poDanu=()=>Math.floor(slobodno()/S.danaDoPlace);
+const danasTros=()=>S.unosi.reduce((a,u)=>a+u.a,0);
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
-const tabs=(mid)=>`<nav class="tabs"><div>${["Danas","Obaveze",mid?"":null,"Financije","Kalendar"].filter(x=>x!==null).map((t,i)=>t===""?`<span><button class="plus" data-open>+</button></span>`:`<span class="${i===0?"on":""}"><i></i>${t}</span>`).join("")}</div></nav>`;
-const racuniRows=()=>S.racuni.filter(r=>r.d<=7).map(r=>`<div class="row"><span class="chk"></span><span class="t">${esc(r.n)}<div class="s">rok ${r.rok} · za ${r.d} dana</div></span><b class="n">${eur(r.a)}</b></div>`).join("");
-const obRows=()=>S.obaveze.map(o=>`<div class="row"><span class="chk"></span><span class="t ${o.late?"late":""}">${esc(o.n)}<div class="s ${o.late?"late":""}">${o.late?"kasni · rok "+o.rok:"danas"}</div></span></div>`).join("");
-const unosRows=()=>S.unosi.slice().reverse().map(u=>`<div class="row"><span class="dot" style="background:${col(u.k)}"></span><span class="t">${esc(u.n)}<div class="s">${u.k} · ${u.h}</div></span><span class="n">−${eur(u.a)}</span></div>`).join("");
+const V={d:"Plan dana",e:"Plan | Novac",f:"Tjedan"};
+const keys=Object.keys(V);
+let v=(location.hash.slice(1)||"d");if(!V[v])v="d";
+let showState=false,entry=null,eTab="plan",fDay=0;
 const head=t=>`<div class="top"><span class="date">ponedjeljak, 7. prosinca</span><span class="date">primjer podataka</span></div><h1>${t}</h1>`;
+const hero=()=>`<section class="hero"><div style="font-size:15px;opacity:.9">Slobodno do plaće</div><div class="big n">${eur(slobodno())}</div><div class="bar"><b style="width:${Math.round((1-S.danaDoPlace/30)*100)}%"></b></div><div class="sub"><span>plaća za ${S.danaDoPlace} dana (15. 12.)</span><span class="n">≈ ${eur(poDanu())}/dan</span></div></section>`;
+const slim=()=>`<section class="slim"><div><div style="font-size:13px;opacity:.9">Slobodno do plaće</div><div class="big n">${eur(slobodno())}</div></div><div class="pd">plaća za ${S.danaDoPlace} dana<b class="n">≈ ${eur(poDanu())}/dan</b></div></section>`;
+const tabs=()=>`<nav class="tabs"><div>${["Danas","Obaveze","Financije","Kalendar"].map((t,i)=>`<span class="${i?"":"on"}"><i></i>${t}</span>`).join("")}</div></nav><button class="fab" data-open aria-label="Brzi unos">+</button>`;
+const isDone=p=>!!S.gotovo[p.id];
+const chk=p=>p.v==="o"?`<span class="chk">${isDone(p)?"✓":""}</span>`:"";
+/* obaveze bez vremena kao checklist */
+function todo(d){const xs=S.plan.filter(p=>p.v==="o"&&(p.dan===d||(d===0&&p.late)));if(!xs.length)return "";
+ return `<h2><span>Za napraviti</span><span class="n">${xs.filter(isDone).length}/${xs.length}</span></h2>`+xs.map(p=>`<button class="row ${isDone(p)?"done":""} ${p.late&&!isDone(p)?"late":""}" data-tick="${p.id}">${chk(p)}<span class="t tx">${esc(p.n)}${p.late?`<div class="s">kasni · rok 5. 12.</div>`:""}</span></button>`).join("")}
+/* vremenska crta: događaji veliki, troškovi sitni (ako money) */
+function timeline(d,money){
+ const ev=S.plan.filter(p=>p.dan===d&&p.h).map(p=>({h:p.h,html:`<div class="it ${d===0&&p.h<now()?"past":""}" style="--c:var(--acc)"><span class="h">${p.h}</span><span class="tx">${esc(p.n)}${p.s?` <span class="s">· ${esc(p.s)}</span>`:""}</span></div>`}));
+ const all=S.plan.filter(p=>p.dan===d&&!p.h&&p.v==="d").map(p=>`<div class="it" style="--c:var(--acc)"><span class="h"></span><span class="tx">${esc(p.n)} <span class="s">· ${esc(p.s||"")}</span></span></div>`).join("");
+ const rc=S.racuni.filter(r=>r.dan===d).map(r=>`<div class="it" style="--c:${col("Računi")}"><span class="h"></span><span class="tx">Račun: ${esc(r.n)} <span class="s n">· ${eur(r.a)}</span></span></div>`).join("");
+ const mo=money&&d===0?S.unosi.map(u=>({h:u.h,html:`<div class="mo" style="--c:${col(u.k)}"><span class="h">${u.h}</span><span>${esc(u.n)} · ${u.k}</span><span class="n">−${eur(u.a)}</span></div>`})):[];
+ const items=[...ev,...mo].sort((a,b)=>a.h.localeCompare(b.h));
+ if(d===0){const nh=now();const i=items.findIndex(x=>x.h>nh);const line={h:nh,html:`<div class="nowl"><span class="h">${nh}</span><span>sada</span></div>`};i<0?items.push(line):items.splice(i,0,line)}
+ const body=all+rc+items.map(x=>x.html).join("");
+ return body?`<div class="tl">${body}</div>`:`<p class="s">Ništa u planu.</p>`;
+}
+function next(fromDay,n,money){let h="";for(let d=fromDay;d<fromDay+n;d++){const has=S.plan.some(p=>p.dan===d)||S.racuni.some(r=>r.dan===d);if(!has)continue;h+=`<h2><span>${d===1?"Sutra · ":""}${dayDate(d).full}</span></h2>`+timeline(d,money)+todoSmall(d)}return h}
+function todoSmall(d){return S.plan.filter(p=>p.v==="o"&&p.dan===d).map(p=>`<button class="row ${isDone(p)?"done":""}" data-tick="${p.id}">${chk(p)}<span class="t tx">${esc(p.n)}</span></button>`).join("")}
 
-function viewA(){
- const s=slobodno(),pct=Math.round((1-S.danaDoPlace/30)*100);
- return head("Danas")+`<section class="hero"><div style="font-size:15px;opacity:.9">Slobodno do plaće</div><div class="big n">${eur(s)}</div><div class="bar"><b style="width:${pct}%"></b></div><div class="sub"><span>plaća za ${S.danaDoPlace} dana (15. 12.)</span><span class="n">≈ ${eur(Math.floor(s/S.danaDoPlace))}/dan</span></div></section>
- <h2>Obaveze</h2>${obRows()}<div class="row"><span class="dot" style="background:var(--acc)"></span><span class="t">Trening<div class="s">događaj</div></span><span class="n s">18:00</span></div>
- <h2>Računi idućih 7 dana · ${eur(doPlace())}</h2>${racuniRows()}
- <h2>Današnji troškovi</h2>${unosRows()}`+tabs(false)+`<button class="fab" data-open aria-label="Brzi unos">+</button>`;
+function viewD(){return head("Danas")+slim()+todo(0)+`<h2><span>Plan i troškovi</span><span class="n">−${eur(danasTros())}</span></h2>`+timeline(0,true)+next(1,4,false)+tabs()}
+function viewE(){
+ const seg=`<div class="seg"><button class="${eTab==="plan"?"on":""}" data-etab="plan">Plan</button><button class="${eTab==="novac"?"on":""}" data-etab="novac">Novac</button></div>`;
+ if(eTab==="plan")return head("Danas")+hero()+seg+todo(0)+`<h2><span>Danas</span></h2>`+timeline(0,false)+next(1,4,false)+tabs();
+ const mo=S.unosi.slice().sort((a,b)=>a.h.localeCompare(b.h)).map(u=>`<div class="it" style="--c:${col(u.k)}"><span class="h">${u.h}</span><span class="tx" style="font-weight:500">${esc(u.n)} <span class="s">· ${u.k}</span></span><b class="n">−${eur(u.a)}</b></div>`).join("");
+ return head("Danas")+hero()+seg+`<h2><span>Troškovi danas</span><span class="n">−${eur(danasTros())}</span></h2><div class="tl">${mo}</div><h2><span>Računi do plaće</span><span class="n">${eur(doPlace())}</span></h2>`+S.racuni.filter(r=>r.dan<S.danaDoPlace).map(r=>`<div class="row"><span class="chk"></span><span class="t">${esc(r.n)}<div class="s">${dayDate(r.dan).full} · za ${r.dan} dana</div></span><b class="n">${eur(r.a)}</b></div>`).join("")+tabs();
 }
-function viewB(){
- const items=[...S.unosi.map(u=>({h:u.h,n:u.n,s:u.k+" · −"+eur(u.a),c:col(u.k)})),{h:"18:00",n:"Trening",s:"događaj",c:"var(--acc)"},{h:"—",n:"Nazvati zubara",s:"obaveza, danas",c:"var(--mut)"}].sort((a,b)=>a.h.localeCompare(b.h));
- const nh=now();let placed=false;
- const tl=items.map(i=>{let pre="";if(!placed&&i.h!=="—"&&i.h>nh){placed=true;pre=`<div class="ev"><span class="h now">${nh}</span><span class="now">sada</span></div>`}return pre+`<div class="ev" style="--c:${i.c}"><span class="h">${i.h==="—"?"":i.h}</span>${esc(i.n)}<div class="s">${esc(i.s)}</div></div>`}).join("");
- return head("Ponedjeljak")+`<div class="strip"><span>Slobodno do plaće<div class="s" style="font-size:13px;color:var(--mut)">još ${S.danaDoPlace} dana</div></span><b class="n">${eur(slobodno())}</b></div>
- <div class="late" style="margin:12px 0 4px">Kasni: Vratiti knjigu u knjižnicu (rok 5. 12.)</div>
- <h2>Danas</h2><div class="tl">${tl}</div>
- <h2>Sutra · utorak 8. 12.</h2><div class="tl"><div class="ev" style="--c:var(--acc)"><span class="h"></span>Rođendan – Ana<div class="s">cijeli dan</div></div></div>
- <h2>Četvrtak 10. 12.</h2><div class="tl"><div class="ev" style="--c:${col("Računi")}"><span class="h"></span>Struja <span class="n">${eur(45)}</span><div class="s">račun, rok</div></div></div>
- <h2>Subota 12. 12.</h2><div class="tl"><div class="ev" style="--c:${col("Računi")}"><span class="h"></span>Internet <span class="n">${eur(30)}</span><div class="s">račun, rok</div></div></div>`+tabs(true);
+function viewF(){
+ const wk=`<div class="week">${[0,1,2,3,4,5,6].map(d=>{const x=dayDate(d),c=S.plan.filter(p=>p.dan===d).length+S.racuni.filter(r=>r.dan===d).length;return `<button class="${d===fDay?"on":""}" data-fday="${d}"><div class="d">${x.dow}</div><div class="num">${x.num}</div><div class="pips">${"<i></i>".repeat(Math.min(c,4))}</div></button>`}).join("")}</div>`;
+ const title=fDay===0?"Danas":fDay===1?"Sutra":dayDate(fDay).full;
+ const money=fDay===0?`<details><summary><span>Troškovi danas</span><span class="s n">−${eur(danasTros())} · ${S.unosi.length} unosa</span></summary><div class="tl">${S.unosi.map(u=>`<div class="mo" style="--c:${col(u.k)}"><span class="h">${u.h}</span><span>${esc(u.n)} · ${u.k}</span><span class="n">−${eur(u.a)}</span></div>`).join("")}</div></details>`:"";
+ return head(title)+slim()+wk+(fDay===0?todo(0):todoSmall(fDay))+`<h2><span>Raspored</span></h2>`+timeline(fDay,false)+money+tabs();
 }
-function viewC(){
- const tot=potroseno(),ord=Object.entries(S.mjesec).sort((a,b)=>b[1]-a[1]);
- return head("Danas")+`<form class="ask" id="askf"><input id="ask" autocomplete="off" placeholder="npr. kava 2,5 ili gorivo 50" enterkeyhint="done"><button id="askb" disabled>Dodaj</button></form><div class="parse" id="parse">Upiši što si platio i koliko.</div>
- <div class="chips">${["Kava 2,50","Konzum 25","Gorivo 50","Pivo 3"].map(x=>`<button class="chip" data-fill="${x}">${x} €</button>`).join("")}</div>
- <div class="tiles"><div class="tile w"><div class="k">Slobodno do plaće · ${S.danaDoPlace} dana</div><div class="v n">${eur(slobodno())}</div></div>
- <div class="tile"><div class="k">Obaveze</div><div class="v">${S.obaveze.length}</div><div class="s late" style="font-size:13px">1 kasni</div></div>
- <div class="tile"><div class="k">Računi do plaće</div><div class="v n">${eur(doPlace())}</div><div class="s" style="font-size:13px;color:var(--mut)">struja, internet</div></div>
- <div class="tile w"><div class="k">Potrošeno ovaj plaćni mjesec</div><div class="v n">${eur(tot)}</div><div class="mini">${ord.map(([k,a])=>`<b style="width:${a/tot*100}%;background:${col(k)}"></b>`).join("")}</div><div class="leg">${ord.map(([k,a])=>`<span><i class="dot" style="background:${col(k)}"></i>${k} <span class="n">${eur(a)}</span></span>`).join("")}</div></div>
- <div class="tile"><div class="k">Danas</div><div class="v" style="font-size:20px">Trening 18:00</div></div>
- <div class="tile"><div class="k">Štedni</div><div class="v n">${eur(S.stedni)}</div></div></div>
- <h2>Današnji troškovi</h2>${unosRows()}`+tabs(false);
-}
-/* quick entry A: sheet + keypad + chips; B: full screen category first, then keypad */
-function keypad(){return `<div class="keys">${["1","2","3","4","5","6","7","8","9",",","0","⌫"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div>`}
+/* brzi unos: trošak | obaveza | događaj */
 const amtVal=()=>parseFloat((entry.amt||"0").replace(",","."))||0;
-function entryA(){return `<div class="sheet" data-close><div class="pane"><div class="top"><button data-x style="color:var(--acc)">Odustani</button><span class="date">Trošak · Tekući</span></div><div class="amt n">${entry.amt||"0"} €</div><div class="chips">${CATS.map(([k,c])=>`<button class="chip ${entry.k===k?"sel":""}" data-cat="${k}"><i class="dot" style="background:${c}"></i>${k}</button>`).join("")}</div>${keypad()}<button class="save" data-save ${amtVal()&&entry.k?"":"disabled"}>Spremi</button></div></div>`}
-function entryB(){
- if(!entry.k)return `<div class="full"><div class="in"><div class="top"><button data-x style="color:var(--acc)">Odustani</button><span class="date">Trošak · Tekući</span></div><h1 style="margin-top:14px">Na što?</h1><div class="cats">${CATS.map(([k,c])=>`<button data-cat="${k}"><i class="dot" style="background:${c}"></i>${k}</button>`).join("")}</div><p class="s" style="color:var(--mut);margin-top:18px">Obaveza, događaj, prihod ili prijenos: dugo drži +.</p></div></div>`;
- return `<div class="full"><div class="in"><div class="top"><button data-back style="color:var(--acc)">‹ ${entry.k}</button><span class="date">Tekući</span></div><div class="amt n" style="font-size:64px;margin:40px 0 30px">${entry.amt||"0"} €</div>${keypad()}<button class="save" data-save ${amtVal()?"":"disabled"}>Spremi</button></div></div>`;
+function entryView(){
+ const t=entry.type;
+ const ty=`<div class="types">${[["t","Trošak"],["o","Obaveza"],["d","Događaj"]].map(([k,l])=>`<button class="${t===k?"on":""}" data-type="${k}">${l}</button>`).join("")}</div>`;
+ const top=`<div class="top"><button data-x style="color:var(--acc)">Odustani</button><span class="date">${t==="t"?"s Tekućeg":"novo"}</span></div>`;
+ if(t==="t")return `<div class="sheet" data-close><div class="pane">${top}${ty}<div class="amt n">${entry.amt||"0"} €</div><div class="chips">${CATS.map(([k,c])=>`<button class="chip ${entry.k===k?"sel":""}" data-cat="${k}"><i class="dot" style="background:${c}"></i>${k}</button>`).join("")}</div><div class="keys">${["1","2","3","4","5","6","7","8","9",",","0","⌫"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div><button class="save" data-save ${amtVal()&&entry.k?"":"disabled"}>Spremi</button></div></div>`;
+ const sug=t==="o"?["Kupiti namirnice","Nazvati","Platiti"]:["Teretana","Padel","Sastanak","Dogovor"];
+ return `<div class="sheet" data-close><div class="pane">${top}${ty}<input class="name" id="nm" placeholder="${t==="o"?"Što treba napraviti?":"Što i s kim?"}" value="${esc(entry.name||"")}" autocomplete="off"><div class="chips" style="padding-top:8px">${sug.map(x=>`<button class="chip" data-sug="${x}">${x}</button>`).join("")}</div>
+ <div class="lbl">Kada</div><div class="chips">${[[0,"Danas"],[1,"Sutra"],[2,dayDate(2).full.split(" ")[0]],[3,dayDate(3).full.split(" ")[0]]].map(([d,l])=>`<button class="chip ${entry.dan===d?"sel":""}" data-dan="${d}">${l}</button>`).join("")}</div>
+ ${t==="d"?`<div class="lbl">U koliko sati</div><div class="chips">${["07:30","10:00","13:00","18:00","19:30","20:00"].map(h=>`<button class="chip n ${entry.h===h?"sel":""}" data-h="${h}">${h}</button>`).join("")}</div>`:`<div class="s" style="margin:2px 0 4px">Vrijeme nije obavezno; obaveza ima kvačicu.</div>`}
+ <button class="save" data-save>Spremi</button></div></div>`;
 }
-const KW=[[/kav|pivo|kafi|bar|izlaz|kino/i,"Izlasci"],[/konzum|lidl|spar|kaufland|plodin|kruh|trgovin|pek|hran/i,"Hrana"],[/goriv|benz|dizel|ina|parking|cestar|auto/i,"Auto"],[/ljekarn|doktor|lijek/i,"Zdravlje"],[/majic|cipel|odje|hlače/i,"Odjeća"],[/netflix|spotify|pretpl/i,"Pretplate"]];
-function parse(t){const m=t.match(/(\d+(?:[.,]\d{1,2})?)/);if(!m)return null;const a=parseFloat(m[1].replace(",","."));let n=t.replace(m[0],"").replace(/€|eur/ig,"").trim();if(!n)n="Trošak";n=n[0].toUpperCase()+n.slice(1);const k=(KW.find(([r])=>r.test(n))||[0,"Razno"])[1];return {a,n,k}}
-function save(a,n,k){S.unosi.push({n,k,a,h:now()});S.tekuci=Math.round((S.tekuci-a)*100)/100;S.mjesec[k]=(S.mjesec[k]||0)+a;S.zadnjeTrajanje=entry?((Date.now()-entry.t0)/1000).toFixed(1):null;entry=null;toast(`Spremljeno: ${n} ${eur(a)}${S.zadnjeTrajanje?" · unos "+S.zadnjeTrajanje.replace(".",",")+" s":""}`);render()}
-let tt;function toast(m){clearTimeout(tt);const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);tt=setTimeout(()=>e.remove(),2600)}
+function saveEntry(){
+ const t=entry.type,dur=((Date.now()-entry.t0)/1000).toFixed(1).replace(".",",");
+ if(t==="t"){const a=amtVal();if(!a||!entry.k)return;S.unosi.push({n:entry.k,k:entry.k,a,h:now()});S.tekuci=Math.round((S.tekuci-a)*100)/100;toast(`Spremljeno: ${entry.k} ${eur(a)} · unos ${dur} s`)}
+ else{const nm=(document.getElementById("nm")||{}).value||entry.name;if(!nm||!nm.trim())return toast("Upiši naziv");if(t==="d"&&!entry.h)return toast("Odaberi vrijeme");S.plan.push({id:nextId++,dan:entry.dan,h:t==="d"?entry.h:undefined,n:nm.trim(),v:t});toast(`Spremljeno: ${nm.trim()} · unos ${dur} s`)}
+ S.zadnjeTrajanje=dur;entry=null;render();
+}
+let tt;function toast(m){clearTimeout(tt);document.querySelectorAll(".toast").forEach(e=>e.remove());const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);tt=setTimeout(()=>e.remove(),2600)}
 function render(){
- document.body.classList.toggle("b-mode",v==="b");
- document.getElementById("app").innerHTML=(v==="a"?viewA():v==="b"?viewB():viewC());
- const i=keys.indexOf(v);
- document.getElementById("layer").innerHTML=(entry?(v==="a"?entryA():entryB()):"")+`<div class="sw"><button data-sw="-1" aria-label="Prethodna">‹</button><span>${v.toUpperCase()} · ${V[v]}</span><button data-sw="1" aria-label="Sljedeća">›</button><button class="st" data-st>stanje</button></div>`+(showState?`<div class="state">${esc(JSON.stringify({varijanta:v,slobodno:slobodno(),novcanici:{Tekući:S.tekuci,Gotovina:S.gotovina,Štedni:S.stedni},racuniDoPlace:doPlace(),zadnjeTrajanjeUnosa_s:S.zadnjeTrajanje,unosiDanas:S.unosi,potrosnjaMjesec:S.mjesec},null,1))}</div>`:"");
- const ask=document.getElementById("ask");
- if(ask){const p=document.getElementById("parse"),b=document.getElementById("askb");let t0=null;
-  ask.addEventListener("input",()=>{if(!t0)t0=Date.now();const r=parse(ask.value);b.disabled=!r;p.innerHTML=r?`→ <b>${esc(r.n)}</b> · ${r.k} · <span class="n">${eur(r.a)}</span> · Tekući`:"Upiši što si platio i koliko."});
-  document.getElementById("askf").addEventListener("submit",e=>{e.preventDefault();const r=parse(ask.value);if(!r)return;entry={t0:t0||Date.now()};save(r.a,r.n,r.k)});}
+ document.getElementById("app").innerHTML=v==="d"?viewD():v==="e"?viewE():viewF();
+ document.getElementById("layer").innerHTML=(entry?entryView():"")+`<div class="sw"><button data-sw="-1" aria-label="Prethodna">‹</button><span>${v.toUpperCase()} · ${V[v]}</span><button data-sw="1" aria-label="Sljedeća">›</button><button class="st" data-st>stanje</button></div>`+(showState?`<div class="state">${esc(JSON.stringify({varijanta:v,slobodno:slobodno(),poDanu:poDanu(),novcanici:{Tekući:S.tekuci,Gotovina:S.gotovina},zadnjeTrajanjeUnosa_s:S.zadnjeTrajanje,gotovo:Object.keys(S.gotovo),planDanas:S.plan.filter(p=>p.dan===0).map(p=>(p.h||"--:--")+" "+p.n+(p.v==="o"?" [obaveza]":" [događaj]")),troskoviDanas:S.unosi},null,1))}</div>`:"");
+ const nm=document.getElementById("nm");if(nm)nm.addEventListener("input",()=>{entry.name=nm.value});
 }
 function go(d){v=keys[(keys.indexOf(v)+d+keys.length)%keys.length];entry=null;try{history.replaceState(null,"","#"+v)}catch(e){location.hash=v}render()}
 document.addEventListener("click",e=>{const t=e.target.closest("button,[data-close]");if(!t)return;const d=t.dataset;
  if(d.sw)return go(+d.sw);
  if("st" in d){showState=!showState;return render()}
- if("open" in d){entry={amt:"",k:null,t0:Date.now()};return render()}
+ if("open" in d){entry={type:"t",amt:"",k:null,dan:0,h:null,name:"",t0:Date.now()};return render()}
  if("x" in d||(("close" in d)&&e.target===t)){entry=null;return render()}
+ if(d.tick){S.gotovo[d.tick]=!S.gotovo[d.tick];if(!S.gotovo[d.tick])delete S.gotovo[d.tick];return render()}
+ if(d.etab){eTab=d.etab;return render()}
+ if(d.fday){fDay=+d.fday;return render()}
+ if(!entry)return;
+ if(d.type){entry.type=d.type;return render()}
  if(d.cat){entry.k=d.cat;return render()}
- if("back" in d){entry.k=null;return render()}
+ if(d.sug){entry.name=d.sug;return render()}
+ if(d.dan){entry.dan=+d.dan;return render()}
+ if(d.h){entry.h=d.h;return render()}
  if(d.k){let a=entry.amt||"";if(d.k==="⌫")a=a.slice(0,-1);else if(d.k===","){if(!a.includes(","))a=(a||"0")+","}else if(!/,\d\d$/.test(a)&&a.length<7)a=a==="0"?d.k:a+d.k;entry.amt=a;return render()}
- if("save" in d){const a=amtVal();if(a&&entry.k)save(a,entry.k==="Hrana"?"Hrana":entry.k,entry.k);return}
- if(d.fill){const i=document.getElementById("ask");i.value=d.fill;i.dispatchEvent(new Event("input"));i.focus()}
+ if("save" in d)return saveEntry();
 });
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea,[contenteditable]"))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(V[h]&&h!==v){v=h;entry=null;render()}});
