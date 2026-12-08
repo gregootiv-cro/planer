@@ -13,10 +13,11 @@ import {
   urediObavezu,
   vratiObavezu,
   dodajDogadaj,
-  urediDogadaj,
   obrisiDogadaj,
   vratiDogadaj,
   urediTermin,
+  urediSveTermine,
+  dogadaj,
   obrisiTermin,
   vratiTermin,
   type NoviDogadaj,
@@ -240,7 +241,7 @@ function Glavno({
           pocetno={
             unosPlana === 'novo' ? undefined : ({ vrsta: unosPlana.vrsta, ...unosPlana.stavka } as NovaStavkaPlana)
           }
-          terminSerije={unosPlana !== 'novo' && unosPlana.vrsta === 'Događaj' && !!unosPlana.stavka.ponavljanje}
+          terminPonavljajuceg={unosPlana !== 'novo' && unosPlana.vrsta === 'Događaj' && !!unosPlana.stavka.ponavljanje}
           onZatvori={() => setUnosPlana(null)}
           onSpremi={async (nova, samoOvaj) => {
             const u = unosPlana;
@@ -257,10 +258,7 @@ function Glavno({
               if (nova.vrsta !== 'Događaj') throw new Error('Vrsta se pri uređivanju ne mijenja.');
               const { vrsta: _, ...dogadaj } = nova;
               const { id, dan: termin } = u.stavka;
-              if (samoOvaj) return urediTermin(p, id, termin, dogadaj);
-              // Svi termini: prvi dan serije ostaje, osim ako je dan promijenjen.
-              const serija = p.dogadaji!.find((d) => d.id === id)!;
-              return urediDogadaj(p, id, { ...dogadaj, dan: dogadaj.dan === termin ? serija.dan : dogadaj.dan });
+              return samoOvaj ? urediTermin(p, id, termin, dogadaj) : urediSveTermine(p, id, termin, dogadaj);
             });
             setUnosPlana(null);
             javi(`Spremljeno: ${nova.naziv.trim()}`);
@@ -289,9 +287,9 @@ function Glavno({
                     return;
                   }
                   // Cijeli Događaj (sa svim terminima) vraća se točno kakav je bio.
-                  const serija = podaci.dogadaji!.find((d) => d.id === id)!;
+                  const spremljen = dogadaj(podaci, id)!;
                   await izvrsi((p) => obrisiDogadaj(p, id));
-                  setPoruka({ tekst: `Obrisano: ${naziv}`, ponisti: () => izvrsi((p) => vratiDogadaj(p, serija)) });
+                  setPoruka({ tekst: `Obrisano: ${naziv}`, ponisti: () => izvrsi((p) => vratiDogadaj(p, spremljen)) });
                 }
           }
         />

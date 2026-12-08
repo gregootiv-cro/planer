@@ -50,7 +50,7 @@ export function UnosPlana({
   danas,
   sada,
   pocetno,
-  terminSerije = false,
+  terminPonavljajuceg = false,
   onSpremi,
   onObrisi,
   onZatvori,
@@ -60,7 +60,7 @@ export function UnosPlana({
   sada: string;
   pocetno?: NovaStavkaPlana;
   /** Uređuje se jedan termin Ponavljajućeg Događaja: nudi „samo ovaj“ i „sve termine“. */
-  terminSerije?: boolean;
+  terminPonavljajuceg?: boolean;
   /** `samoOvaj`: promjena samo ovog termina Ponavljajućeg Događaja. */
   onSpremi: (nova: NovaStavkaPlana, samoOvaj: boolean) => Promise<void>;
   /** Samo pri uređivanju: briše Obavezu ili Događaj (nakon potvrde); `samoOvaj` kao kod spremanja. */
@@ -129,7 +129,7 @@ export function UnosPlana({
         autoFocus={!pocetno}
         enterKeyHint="done"
         onChange={(e) => setNaziv(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && !terminSerije && spremi()}
+        onKeyDown={(e) => e.key === 'Enter' && !terminPonavljajuceg && spremi()}
       />
 
       {dogadaj && (
@@ -191,7 +191,7 @@ export function UnosPlana({
           {greska}
         </p>
       )}
-      {terminSerije ? (
+      {terminPonavljajuceg ? (
         <>
           <button type="button" className="glavni" disabled={!spremno} onClick={() => spremi(true)}>
             Spremi samo ovaj termin
@@ -205,7 +205,7 @@ export function UnosPlana({
           Spremi
         </button>
       )}
-      {onObrisi && terminSerije && (
+      {onObrisi && terminPonavljajuceg && (
         <>
           <Brisanje
             sto="Obriši samo ovaj termin"
@@ -221,7 +221,7 @@ export function UnosPlana({
           />
         </>
       )}
-      {onObrisi && !terminSerije && (
+      {onObrisi && !terminPonavljajuceg && (
         <Brisanje
           sto={dogadaj ? 'Obriši Događaj' : 'Obriši Obavezu'}
           pitanje={dogadaj ? 'Obrisati ovaj Događaj?' : 'Obrisati ovu Obavezu?'}

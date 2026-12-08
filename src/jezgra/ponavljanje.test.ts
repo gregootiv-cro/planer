@@ -17,6 +17,9 @@ import {
   terminiOdDo,
   urediDogadaj,
   urediTermin,
+  urediSveTermine,
+  obrisiStavku,
+  urediObavezu,
   vratiTermin,
   zapocni,
   type PrvoPokretanje,
@@ -102,7 +105,7 @@ describe('Ponavljajući Događaj', () => {
 
     const { sljedeciDani, kasnije } = planoviDanas(p, '2026-12-08');
     expect(sljedeciDani.map((d) => d.dan)).toEqual(['2026-12-09', '2026-12-11']);
-    // Kasnije: samo sljedeći termin svake Ponavljajuće serije
+    // Kasnije: samo sljedeći termin svakog Ponavljajućeg Događaja
     expect(kasnije).toMatchObject([{ vrsta: 'Događaj', dogadaj: { naziv: 'Teretana', dan: '2026-12-14' } }]);
   });
 
@@ -116,6 +119,24 @@ describe('Ponavljajući Događaj', () => {
     expect(sat('2026-12-07')).toEqual(['07:00']);
     expect(sat('2026-12-09')).toEqual(['18:00']);
     expect(sat('2026-12-11')).toEqual(['07:00']);
+  });
+
+  it('uređivanje svih termina iz kasnijeg termina: početak i dan u mjesecu ostaju', () => {
+    const stanarina = { naziv: 'Sastanak', dan: '2026-01-31', ponavljanje: praviloZa('Mjesečno', '2026-01-31') };
+    let p = dodajDogadaj(podaci, stanarina);
+    const id = p.dogadaji![0].id;
+    // otvoren termin 28. 2.: obrazac gradi pravilo iz tog datuma
+    p = urediSveTermine(p, id, '2026-02-28', {
+      naziv: 'Sastanak tima',
+      dan: '2026-02-28',
+      ponavljanje: praviloZa('Mjesečno', '2026-02-28'),
+    });
+    expect(p.dogadaji![0]).toMatchObject({ dan: '2026-01-31', ponavljanje: { vrsta: 'Mjesečno', dan: 31 } });
+
+    // bez ponavljanja: ostaje jedan Događaj na otvorenom terminu
+    p = urediSveTermine(p, id, '2026-03-31', { naziv: 'Sastanak tima', dan: '2026-03-31' });
+    expect(p.dogadaji![0]).toMatchObject({ dan: '2026-03-31' });
+    expect(p.dogadaji![0].ponavljanje).toBeUndefined();
   });
 
   it('brisanje jednog termina, i Poništi', () => {
@@ -167,6 +188,15 @@ describe('Ponavljajuća Obaveza', () => {
     expect(p.obaveze).toEqual([{ id, ...zalij }]);
   });
 
+  it('Poništi kvačicu ne briše sljedeću ako je u međuvremenu promijenjena', () => {
+    let p = dodajObavezu(podaci, zalij);
+    const id = p.obaveze![0].id;
+    p = oznaciGotovom(p, id, '2026-12-08T10:00');
+    p = urediObavezu(p, p.obaveze![1].id, { ...zalij, naziv: 'Zaliti cvijeće i balkon', rok: '2026-12-16' });
+    p = ponistiGotovo(p, id);
+    expect(p.obaveze!.map((o) => o.naziv)).toEqual(['Zaliti cvijeće', 'Zaliti cvijeće i balkon']);
+  });
+
   it('Ponavljajuća Obaveza mora imati rok', () => {
     expect(() =>
       dodajObavezu(podaci, { naziv: 'Zaliti cvijeće', ponavljanje: praviloZa('Dnevno', '2026-12-08') }),
@@ -182,6 +212,15 @@ describe('Ponavljajući Račun', () => {
     const id = p.racuni![0].id;
     p = platiRacun(p, id, 4_730, '2026-12-10T09:00');
     expect(racuni(p, '2026-12-10').zaPlatiti).toMatchObject([{ naziv: 'Struja', iznos: 4_730, rok: '2027-01-12' }]);
+  });
+
+  it('ponovno plaćanje (nakon brisanja Troška) ne stvara drugi sljedeći Račun', () => {
+    let p = dodajRacun(podaci, struja);
+    const id = p.racuni![0].id;
+    p = platiRacun(p, id, 4_730, '2026-12-10T09:00');
+    p = obrisiStavku(p, p.stavke[0].id);
+    p = platiRacun(p, id, 4_800, '2026-12-11T09:00');
+    expect(racuni(p, '2026-12-11').zaPlatiti).toHaveLength(1);
   });
 
   it('poništeno plaćanje miče stvoreni sljedeći Račun', () => {
