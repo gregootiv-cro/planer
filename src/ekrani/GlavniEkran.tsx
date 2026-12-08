@@ -1,5 +1,5 @@
 import type { Dogadaj, PlanoviDanas, Slobodno } from '../jezgra';
-import { dana } from './datum';
+import { kadaStizePlaca } from './BlokSlobodno';
 import { prikaziIznos } from './iznos';
 
 /** Dio aplikacije koji se otvara preko cijelog ekrana (rječnik: Dio). */
@@ -24,7 +24,7 @@ export function GlavniEkran({
   /** `kartica`: gdje je kartica na ekranu, da se Dio otvori iz nje. */
   onOtvori: (dio: Dio, kartica: DOMRect) => void;
 }) {
-  const { iznos, poDanu, daniDoPlace } = slobodno;
+  const { iznos, poDanu } = slobodno;
   return (
     <main className="glavni-ekran">
       <header className="zaglavlje">
@@ -46,13 +46,7 @@ export function GlavniEkran({
         </span>
         <span className="red-kartice sitno">
           <span>danas potrošeno {prikaziIznos(potrosenoDanas)}</span>
-          <span>
-            {slobodno.placaKasni
-              ? 'plaća kasni'
-              : daniDoPlace === 0
-                ? 'plaća stiže danas'
-                : `plaća za ${dana(daniDoPlace)}`}
-          </span>
+          <span>{kadaStizePlaca(slobodno)}</span>
         </span>
       </button>
 

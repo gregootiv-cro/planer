@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dodajPretplatu,
   dodajStavku,
+  dodajRacun,
   noviPodaci,
   ocekivanaPlaca,
   ponistiPotvrduPlace,
@@ -100,6 +101,37 @@ describe('Potvrda plaće', () => {
     ]);
   });
 
+  it('godišnja Pretplata se upisuje točno jednom i kad plaća stigne ranije ili kasnije', () => {
+    const godisnja = (dan: number, mjesec: number) =>
+      dodajPretplatu(podaci, { naziv: 'Oblak', iznos: 9_999, ponavljanje: 'Godišnje', dan, mjesec });
+    const upisano = (p: typeof podaci, ...potvrde: string[]) =>
+      potvrde.reduce((x, kada) => potvrdiPlacu(x, 135_000, kada), p).stavke.filter((s) => s.vrsta === 'Trošak').length;
+    // dospijeva 15. 1., siječanjska plaća potvrđena kasno (16. 1.)
+    expect(upisano(godisnja(15, 1), '2026-12-15T09:00', '2027-01-16T09:00')).toBe(1);
+    // dospijeva 16. 12., plaća potvrđena 18. 12.
+    expect(upisano(godisnja(16, 12), '2026-12-18T09:00')).toBe(1);
+    // dospijeva 14. 12., studena potvrđena na vrijeme, prosinačka dan ranije (14. 12.)
+    const odStudenog = zapocni(noviPodaci(), pocetak, '2026-11-01');
+    const p = dodajPretplatu(odStudenog, {
+      naziv: 'Oblak',
+      iznos: 9_999,
+      ponavljanje: 'Godišnje',
+      dan: 14,
+      mjesec: 12,
+    });
+    expect(upisano(p, '2026-11-15T09:00', '2026-12-14T09:00')).toBe(1);
+  });
+
+  it('plaća potvrđena jako kasno ne preskače sljedeći mjesec', () => {
+    const p = potvrdiPlacu(podaci, 135_000, '2026-12-31T09:00');
+    expect(slobodno(p, '2026-12-31').datumPlace).toBe('2027-01-15');
+  });
+
+  it('dok plaća kasni, od Slobodnog se oduzimaju i Računi koji su u međuvremenu dospjeli', () => {
+    const p = dodajRacun(podaci, { naziv: 'Struja', iznos: 4_500, rok: '2026-12-16' });
+    expect(slobodno(p, '2026-12-17').iznos).toBe(85_000 - 4_500);
+  });
+
   it('Poništi potvrde miče Plaću i upisane Pretplate; plaća opet čeka', () => {
     const p = dodajPretplatu(podaci, { naziv: 'Mobitel', iznos: 1_599, ponavljanje: 'Mjesečno', dan: 5 });
     const potvrdeno = potvrdiPlacu(p, 135_000, '2026-12-15T09:00');
@@ -114,6 +146,15 @@ describe('Potvrda plaće', () => {
 });
 
 describe('Prijedlog Štednje', () => {
+  it('Poništi potvrde miče i Štednju prebačenu uz tu potvrdu', () => {
+    const p = uStednju(potvrdiPlacu(podaci, 135_000, '2026-12-15T09:00'), 20_000, '2026-12-15T09:00');
+    expect(ponistiPotvrduPlace(p, '2026-12-15T09:00').stavke).toEqual([]);
+  });
+
+  it('iznos Štednje je obavezan', () => {
+    expect(() => uStednju(podaci, 0, '2026-12-15T09:00')).toThrow('Upiši iznos.');
+  });
+
   it('nudi zadnji prebačeni iznos; prebačeno je Štednja (Prijenos Tekući → Štedni)', () => {
     expect(prijedlogStednje(podaci)).toBeUndefined();
     const p = uStednju(podaci, 20_000, '2026-12-15T09:05');

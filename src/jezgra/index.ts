@@ -784,9 +784,10 @@ export interface Slobodno {
 const EURO = 100;
 
 export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
-  const datumPlace = ocekivaniDatumPlace(podaci, danas);
-  const iznos = stanje(podaci, 'Tekući') + stanje(podaci, 'Gotovina') - zbroj(neplaceniDo(podaci, datumPlace));
-  const pocetak = pocetakPlacnogMjeseca(podaci, danas);
+  const { pocetak, ocekivana: datumPlace } = placniMjesec(podaci, danas);
+  // Dok plaća kasni, oduzimaju se i Računi dospjeli u međuvremenu.
+  const doPlace = danas > datumPlace ? danas : datumPlace;
+  const iznos = stanje(podaci, 'Tekući') + stanje(podaci, 'Gotovina') - zbroj(neplaceniDo(podaci, doPlace));
   // Dok plaća kasni, prethodni Plaćni mjesec traje dalje: 0 dana do plaće, traka puna.
   const daniDoPlace = Math.max(razlikaDana(danas, datumPlace), 0);
   const ukupnoDana = razlikaDana(pocetak, datumPlace);
@@ -811,7 +812,7 @@ export interface OcekivanaPlaca {
 
 /** Očekivana plaća, ako je danas njezin dan ili kasnije (inače još nije tu). */
 export function ocekivanaPlaca(podaci: PodaciJezgre, danas: Datum): OcekivanaPlaca | undefined {
-  const datum = ocekivaniDatumPlace(podaci, danas);
+  const datum = placniMjesec(podaci, danas).ocekivana;
   if (danas < datum) return undefined;
   return { datum, iznos: postavljeno(podaci).placa.iznos, kasni: danas > datum };
 }
@@ -827,6 +828,7 @@ const KATEGORIJA_PRETPLATA = 'pretplate';
  * s Tekućeg: mjesečne svaki put, godišnje samo ako dospijevaju prije sljedeće plaće.
  */
 export function potvrdiPlacu(podaci: PodaciJezgre, iznos: Iznos, kada: Trenutak): PodaciJezgre {
+  const zaPretplate = pretplateZaPotvrdu(podaci, datumTrenutka(kada));
   const sPlacom = dodajStavku(podaci, {
     vrsta: 'Prihod',
     iznos: provjereniIznos(iznos),
@@ -834,7 +836,7 @@ export function potvrdiPlacu(podaci: PodaciJezgre, iznos: Iznos, kada: Trenutak)
     novcanik: 'Tekući',
     kada,
   });
-  return pretplateZaPotvrdu(podaci, kada.slice(0, 10)).reduce(
+  return zaPretplate.reduce(
     (p, x) =>
       dodajStavku(p, {
         vrsta: 'Trošak',
@@ -848,23 +850,26 @@ export function potvrdiPlacu(podaci: PodaciJezgre, iznos: Iznos, kada: Trenutak)
   );
 }
 
-/** Pretplate koje će potvrda plaće na zadani dan upisati: mjesečne, i godišnje koje dospijevaju
- *  prije sljedeće plaće. */
-export function pretplateZaPotvrdu(podaci: PodaciJezgre, dan: Datum): readonly Pretplata[] {
-  const sljedeca = sljedecaNakonPotvrde(dan, postavljeno(podaci).placa.dan);
+/** Pretplate koje će sljedeća potvrda plaće upisati: mjesečne, i godišnje koje dospijevaju u
+ *  Plaćnom mjesecu te plaće (od njezina dana plaće do idućeg, bez obzira na dan potvrde, pa se
+ *  nijedna ne preskoči ni ne upiše dvaput). */
+export function pretplateZaPotvrdu(podaci: PodaciJezgre, danas: Datum): readonly Pretplata[] {
+  const od = placniMjesec(podaci, danas).ocekivana;
+  const do_ = danUMjesecu(od, 1, postavljeno(podaci).placa.dan);
   return pretplate(podaci).popis.filter(
     (x) =>
       x.ponavljanje === 'Mjesečno' ||
-      sljedeciTermin({ vrsta: 'Godišnje', dan: x.dan, mjesec: x.mjesec }, dodajDane(dan, -1)) < sljedeca,
+      sljedeciTermin({ vrsta: 'Godišnje', dan: x.dan, mjesec: x.mjesec }, dodajDane(od, -1)) < do_,
   );
 }
 
-/** Poništi potvrdu plaće iz trenutka `kada`: miče Plaću i Pretplate koje je ta potvrda upisala. */
+/** Poništi potvrdu plaće iz trenutka `kada`: miče Plaću, Pretplate i Štednju upisane tom potvrdom. */
 export function ponistiPotvrduPlace(podaci: PodaciJezgre, kada: Trenutak): PodaciJezgre {
   const izPotvrde = (s: Stavka) =>
     s.kada === kada &&
     ((s.vrsta === 'Prihod' && s.kategorija === KATEGORIJA_PLACE) ||
-      (s.vrsta === 'Trošak' && s.kategorija === KATEGORIJA_PRETPLATA));
+      (s.vrsta === 'Trošak' && s.kategorija === KATEGORIJA_PRETPLATA) ||
+      jeStednja(s));
   return { ...podaci, stavke: podaci.stavke.filter((s) => !izPotvrde(s)) };
 }
 
@@ -873,45 +878,43 @@ export function prijedlogStednje(podaci: PodaciJezgre): Iznos | undefined {
   return podaci.redovitaStednja;
 }
 
-/** Štednja: Prijenos s Tekućeg na Štedni; iznos se pamti kao prijedlog za sljedeći put. */
+/** Štednja: Prijenos s Tekućeg na Štedni; iznos se pamti kao prijedlog za sljedeći put.
+ *  Uz potvrdu plaće `kada` je trenutak potvrde, pa je Poništi potvrde miče zajedno s njom. */
 export function uStednju(podaci: PodaciJezgre, iznos: Iznos, kada: Trenutak): PodaciJezgre {
-  const p = dodajStavku(podaci, { vrsta: 'Prijenos', iznos, iz: 'Tekući', u: 'Štedni', kada });
+  const p = dodajStavku(podaci, { vrsta: 'Prijenos', iznos: provjereniIznos(iznos), iz: 'Tekući', u: 'Štedni', kada });
   return { ...p, redovitaStednja: iznos };
 }
 
-/** Dan zadnje potvrđene plaće (Prihod u Kategoriji Plaća). */
-function zadnjaPotvrda(podaci: PodaciJezgre): Datum | undefined {
-  return podaci.stavke
-    .filter((s) => s.vrsta === 'Prihod' && s.kategorija === KATEGORIJA_PLACE)
-    .map(datumStavke)
-    .sort()
-    .at(-1);
+interface PlacniMjesec {
+  /** Prvi dan: dan zadnje potvrde, a prije prve potvrde dan plaće prije Očekivane. */
+  readonly pocetak: Datum;
+  /** Dan plaće koja se čeka (prošao, ako plaća kasni). */
+  readonly ocekivana: Datum;
 }
 
 /**
- * Datum Očekivane plaće (može biti i prošao, ako plaća kasni). Nakon potvrde to je dan plaće
- * idući mjesec od dana plaće najbližeg potvrdi (plaća stigla dan ranije ili kasnije ne pomiče
- * ritam). Prije prve potvrde: prvi dan plaće od prvog pokretanja (ili najranije Stavke).
+ * Plaćni mjesec u kojem je `danas` (ADR 0001). Plaće se čekaju redom po danu plaće: prva je prvi
+ * dan plaće od prvog pokretanja (ili najranije Stavke), a svaka potvrda, ma kad stigla (ranije ili
+ * kasnije), potvrđuje plaću koja se čekala, pa se sljedeća čeka idući mjesec.
  */
-function ocekivaniDatumPlace(podaci: PodaciJezgre, danas: Datum): Datum {
+function placniMjesec(podaci: PodaciJezgre, danas: Datum): PlacniMjesec {
   const { dan } = postavljeno(podaci).placa;
-  const zadnja = zadnjaPotvrda(podaci);
-  if (zadnja) return sljedecaNakonPotvrde(zadnja, dan);
   const najranija = podaci.stavke.map(datumStavke).sort()[0];
-  return sljedeciDanPlace(podaci.zapoceto ?? najranija ?? danas, dan);
+  let ocekivana = sljedeciDanPlace(podaci.zapoceto ?? najranija ?? danas, dan);
+  let pocetak = danUMjesecu(ocekivana, -1, dan);
+  for (const potvrda of potvrdePlace(podaci)) {
+    pocetak = potvrda;
+    ocekivana = danUMjesecu(ocekivana, 1, dan);
+  }
+  return { pocetak, ocekivana };
 }
 
-/** Dan sljedeće plaće nakon potvrde: idući mjesec od dana plaće najbližeg potvrdi. */
-function sljedecaNakonPotvrde(potvrda: Datum, danPlace: number): Datum {
-  const najbliza = [-1, 0, 1]
-    .map((k) => danUMjesecu(potvrda, k, danPlace))
-    .sort((a, b) => Math.abs(razlikaDana(potvrda, a)) - Math.abs(razlikaDana(potvrda, b)))[0];
-  return danUMjesecu(najbliza, 1, danPlace);
-}
-
-/** Prvi dan Plaćnog mjeseca: dan zadnje potvrde, a prije prve potvrde dan plaće prije Očekivane. */
-function pocetakPlacnogMjeseca(podaci: PodaciJezgre, danas: Datum): Datum {
-  return zadnjaPotvrda(podaci) ?? danUMjesecu(ocekivaniDatumPlace(podaci, danas), -1, postavljeno(podaci).placa.dan);
+/** Dani potvrđenih plaća (Prihodi u Kategoriji Plaća), od najranije. */
+function potvrdePlace(podaci: PodaciJezgre): Datum[] {
+  return podaci.stavke
+    .filter((s) => s.vrsta === 'Prihod' && s.kategorija === KATEGORIJA_PLACE)
+    .map(datumStavke)
+    .sort();
 }
 
 /** Neplaćeni Računi s rokom do (uključivo) zadanog dana, i oni koji kasne. */
@@ -942,8 +945,9 @@ export interface RacuniDoPlace {
 }
 
 export function racuni(podaci: PodaciJezgre, danas: Datum): RacuniDoPlace {
-  const doPlace = neplaceniDo(podaci, ocekivaniDatumPlace(podaci, danas));
-  const odPlace = pocetakPlacnogMjeseca(podaci, danas);
+  const { ocekivana } = placniMjesec(podaci, danas);
+  const doPlace = neplaceniDo(podaci, danas > ocekivana ? danas : ocekivana);
+  const odPlace = placniMjesec(podaci, danas).pocetak;
   const sve = popis(podaci, 'racuni').map((r): RacunZaPrikaz => {
     const t = trosakPlacanja(podaci, r);
     return t ? { ...r, kasni: false, placeno: { iznos: t.iznos, kada: t.kada } } : { ...r, kasni: r.rok < danas };
@@ -1055,7 +1059,7 @@ function pocetakRazdoblja(
     case 'Tjedan':
       return dodajDane(danas, -((uUtc(danas).getUTCDay() + 6) % 7)); // od ponedjeljka
     case 'Mjesec':
-      return za === 'Financije' ? pocetakPlacnogMjeseca(podaci, danas) : `${danas.slice(0, 7)}-01`;
+      return za === 'Financije' ? placniMjesec(podaci, danas).pocetak : `${danas.slice(0, 7)}-01`;
     case 'Godina':
       return `${danas.slice(0, 4)}-01-01`;
   }
@@ -1179,7 +1183,11 @@ function datumGotove(o: Obaveza): Datum | undefined {
 
 /** Dan kad se Stavka dogodila. */
 function datumStavke(s: Stavka): Datum {
-  return s.kada.slice(0, 10);
+  return datumTrenutka(s.kada);
+}
+
+function datumTrenutka(t: Trenutak): Datum {
+  return t.slice(0, 10);
 }
 
 function razno(kategorije: readonly Kategorija[]): Kategorija {

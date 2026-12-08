@@ -5,7 +5,6 @@ import {
   potvrdiPlacu,
   pretplateZaPotvrdu,
   prijedlogStednje,
-  obrisiStavku,
   uStednju,
   ocekivanaPlaca,
   type Datum,
@@ -39,13 +38,10 @@ export function OcekivanaPlacaBlok({
   const [korak, setKorak] = useState<Korak | null>(null);
   const placa = ocekivanaPlaca(podaci, danas);
 
-  /** Kraj: poruka s Poništi koja miče potvrdu (i Štednju, ako je prebačena). */
-  const zavrsi = (potvrdeno: Trenutak, stednja?: string) => {
+  /** Kraj: poruka s Poništi koja miče potvrdu (i Štednju prebačenu uz nju). */
+  const zavrsi = (potvrdeno: Trenutak) => {
     setKorak(null);
-    onPoruka({
-      tekst: 'Plaća je potvrđena',
-      ponisti: () => izvrsi((p) => ponistiPotvrduPlace(stednja ? obrisiStavku(p, stednja) : p, potvrdeno)),
-    });
+    onPoruka({ tekst: 'Plaća je potvrđena', ponisti: () => izvrsi((p) => ponistiPotvrduPlace(p, potvrdeno)) });
   };
 
   return (
@@ -78,8 +74,8 @@ export function OcekivanaPlacaBlok({
           prijedlog={prijedlogStednje(podaci)}
           onPreskoci={() => zavrsi(korak.potvrdeno)}
           onPrebaci={async (iznos) => {
-            const novi = await izvrsi((p) => uStednju(p, iznos, trenutniTrenutak()));
-            zavrsi(korak.potvrdeno, String(novi.zadnjiId));
+            await izvrsi((p) => uStednju(p, iznos, korak.potvrdeno));
+            zavrsi(korak.potvrdeno);
           }}
         />
       )}
@@ -88,7 +84,7 @@ export function OcekivanaPlacaBlok({
 }
 
 function PotvrdaPlace({
-  iznos: ocekivani,
+  iznos,
   pretplate,
   onPotvrdi,
   onZatvori,
@@ -99,32 +95,17 @@ function PotvrdaPlace({
   onPotvrdi: (iznos: Iznos) => Promise<void>;
   onZatvori: () => void;
 }) {
-  const [tekst, setTekst] = useState(tekstIznosa(ocekivani));
-  const [greska, setGreska] = useState<string | null>(null);
-  const iznos = iznosIzTeksta(tekst);
-
-  async function potvrdi() {
-    if (iznos <= 0) return;
-    try {
-      await onPotvrdi(iznos);
-    } catch (e) {
-      setGreska(e instanceof GreskaJezgre ? e.message : 'Potvrda nije uspjela. Pokušaj ponovo.');
-    }
-  }
-
   return (
     <Prozor naslov="Potvrdi plaću" onZatvori={onZatvori}>
       <p className="napomena">Plaća ulazi na Tekući i od danas počinje novi Plaćni mjesec.</p>
-      <PoljeIznosa tekst={tekst} onChange={setTekst} onEnter={potvrdi} autoFocus />
-      {pretplate.length > 0 && <p className="napomena sitno">Upisat će se i Pretplate: {pretplate.join(', ')}.</p>}
-      {greska && (
-        <p role="alert" className="greska">
-          {greska}
-        </p>
-      )}
-      <button type="button" className="glavni" disabled={iznos <= 0} onClick={potvrdi}>
-        Potvrdi {iznos > 0 ? prikaziIznos(iznos) : ''}
-      </button>
+      <UnosIznosa
+        pocetni={iznos}
+        gumb="Potvrdi"
+        greskaNeuspjeha="Potvrda nije uspjela. Pokušaj ponovo."
+        onPotvrdi={onPotvrdi}
+      >
+        {pretplate.length > 0 && <p className="napomena sitno">Upisat će se i Pretplate: {pretplate.join(', ')}.</p>}
+      </UnosIznosa>
     </Prozor>
   );
 }
@@ -138,34 +119,64 @@ function PrijedlogStednje({
   onPrebaci: (iznos: Iznos) => Promise<void>;
   onPreskoci: () => void;
 }) {
-  const [tekst, setTekst] = useState(prijedlog ? tekstIznosa(prijedlog) : '');
+  return (
+    <Prozor naslov="Štednja" onZatvori={onPreskoci}>
+      <p className="napomena">Prebaciti dio plaće s Tekućeg na Štedni?</p>
+      <UnosIznosa
+        pocetni={prijedlog}
+        gumb="Prebaci"
+        greskaNeuspjeha="Prijenos nije uspio. Pokušaj ponovo."
+        onPotvrdi={onPrebaci}
+      />
+      <button type="button" className="glavni drugi" onClick={onPreskoci}>
+        Preskoči
+      </button>
+    </Prozor>
+  );
+}
+
+/** Polje iznosa i gumb „Potvrdi 1.350 €“; dok se sprema, gumb je ugašen (dvostruki dodir upisuje jednom). */
+function UnosIznosa({
+  pocetni,
+  gumb,
+  greskaNeuspjeha,
+  onPotvrdi,
+  children,
+}: {
+  pocetni?: Iznos;
+  gumb: string;
+  greskaNeuspjeha: string;
+  onPotvrdi: (iznos: Iznos) => Promise<void>;
+  children?: React.ReactNode;
+}) {
+  const [tekst, setTekst] = useState(pocetni ? tekstIznosa(pocetni) : '');
   const [greska, setGreska] = useState<string | null>(null);
+  const [salje, setSalje] = useState(false);
   const iznos = iznosIzTeksta(tekst);
 
-  async function prebaci() {
-    if (iznos <= 0) return;
+  async function potvrdi() {
+    if (iznos <= 0 || salje) return;
+    setSalje(true);
     try {
-      await onPrebaci(iznos);
+      await onPotvrdi(iznos);
     } catch (e) {
-      setGreska(e instanceof GreskaJezgre ? e.message : 'Prijenos nije uspio. Pokušaj ponovo.');
+      setSalje(false);
+      setGreska(e instanceof GreskaJezgre ? e.message : greskaNeuspjeha);
     }
   }
 
   return (
-    <Prozor naslov="Štednja" onZatvori={onPreskoci}>
-      <p className="napomena">Prebaciti dio plaće s Tekućeg na Štedni?</p>
-      <PoljeIznosa tekst={tekst} onChange={setTekst} onEnter={prebaci} autoFocus />
+    <>
+      <PoljeIznosa tekst={tekst} onChange={setTekst} onEnter={potvrdi} autoFocus />
+      {children}
       {greska && (
         <p role="alert" className="greska">
           {greska}
         </p>
       )}
-      <button type="button" className="glavni" disabled={iznos <= 0} onClick={prebaci}>
-        Prebaci {iznos > 0 ? prikaziIznos(iznos) : ''}
+      <button type="button" className="glavni" disabled={iznos <= 0 || salje} onClick={potvrdi}>
+        {gumb} {iznos > 0 ? prikaziIznos(iznos) : ''}
       </button>
-      <button type="button" className="glavni drugi" onClick={onPreskoci}>
-        Preskoči
-      </button>
-    </Prozor>
+    </>
   );
 }

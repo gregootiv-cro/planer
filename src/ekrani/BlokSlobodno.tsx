@@ -2,13 +2,15 @@ import type { Slobodno } from '../jezgra';
 import { dana, kratkiDatum } from './datum';
 import { prikaziIznos } from './iznos';
 
+/** „plaća kasni“, „plaća stiže danas“ ili „plaća za 7 dana“. */
+export function kadaStizePlaca({ placaKasni, daniDoPlace }: Slobodno): string {
+  if (placaKasni) return 'plaća kasni';
+  return daniDoPlace === 0 ? 'plaća stiže danas' : `plaća za ${dana(daniDoPlace)}`;
+}
+
 export function BlokSlobodno({ slobodno }: { slobodno: Slobodno }) {
-  const { iznos, poDanu, daniDoPlace, datumPlace, proteklo, placaKasni } = slobodno;
-  const kadaPlaca = placaKasni
-    ? `plaća kasni (${kratkiDatum(datumPlace)})`
-    : daniDoPlace === 0
-      ? 'plaća stiže danas'
-      : `plaća za ${dana(daniDoPlace)} (${kratkiDatum(datumPlace)})`;
+  const { iznos, poDanu, datumPlace, proteklo } = slobodno;
+  const kadaPlaca = `${kadaStizePlaca(slobodno)} (${kratkiDatum(datumPlace)})`;
 
   return (
     <section className="slobodno" aria-labelledby="slobodno-naslov">
