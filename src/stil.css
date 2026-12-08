@@ -1263,3 +1263,43 @@ html[data-otvoreno] body {
   font-size: 22px;
   color: var(--mut);
 }
+
+/* Ponavljanje u prozorima za unos */
+.novcanici.ponavljanje button {
+  font-size: 14px;
+  padding-inline: 0;
+}
+
+.dani-tjedna {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dani-tjedna button {
+  flex: 1;
+  aspect-ratio: 1;
+  max-width: 42px;
+  border-radius: 50%;
+  background: var(--card);
+  font-weight: 600;
+}
+
+.dani-tjedna [aria-pressed='true'] {
+  background: var(--acc);
+  color: var(--na-acc);
+}
+
+/* Oznaka Ponavljajuće stavke uz naziv */
+.ponavlja-se {
+  margin-left: 6px;
+  font-size: 0.85em;
+  color: var(--mut);
+}
+
+.glavni.drugi {
+  margin-top: 8px;
+  background: var(--card);
+  color: var(--ink);
+}

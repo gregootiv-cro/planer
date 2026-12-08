@@ -16,6 +16,10 @@ import {
   urediDogadaj,
   obrisiDogadaj,
   vratiDogadaj,
+  urediTermin,
+  obrisiTermin,
+  vratiTermin,
+  type NoviDogadaj,
   crtaDanas,
   sljedeciDogadajDanas,
   type Dogadaj,
@@ -230,22 +234,33 @@ function Glavno({
       )}
       {unosPlana && (
         <UnosPlana
-          key={unosPlana === 'novo' ? 'novo' : unosPlana.stavka.id}
+          key={unosPlana === 'novo' ? 'novo' : `${unosPlana.stavka.id}-${terminUredjivanja(unosPlana)}`}
           danas={danas}
           sada={sat(sada)}
           pocetno={
             unosPlana === 'novo' ? undefined : ({ vrsta: unosPlana.vrsta, ...unosPlana.stavka } as NovaStavkaPlana)
           }
+          terminSerije={unosPlana !== 'novo' && unosPlana.vrsta === 'Događaj' && !!unosPlana.stavka.ponavljanje}
           onZatvori={() => setUnosPlana(null)}
-          onSpremi={async (nova) => {
-            const id = unosPlana === 'novo' ? undefined : unosPlana.stavka.id;
+          onSpremi={async (nova, samoOvaj) => {
+            const u = unosPlana;
             await izvrsi((p) => {
-              if (nova.vrsta === 'Događaj') {
-                const { vrsta: _, ...dogadaj } = nova;
-                return id ? urediDogadaj(p, id, dogadaj) : dodajDogadaj(p, dogadaj);
+              if (u === 'novo') {
+                const { vrsta: _, ...novo } = nova;
+                return nova.vrsta === 'Događaj' ? dodajDogadaj(p, novo as NoviDogadaj) : dodajObavezu(p, novo);
               }
-              const { vrsta: _, ...obaveza } = nova;
-              return id ? urediObavezu(p, id, obaveza) : dodajObavezu(p, obaveza);
+              if (u.vrsta === 'Obaveza') {
+                if (nova.vrsta !== 'Obaveza') throw new Error('Vrsta se pri uređivanju ne mijenja.');
+                const { vrsta: _, ...obaveza } = nova;
+                return urediObavezu(p, u.stavka.id, obaveza);
+              }
+              if (nova.vrsta !== 'Događaj') throw new Error('Vrsta se pri uređivanju ne mijenja.');
+              const { vrsta: _, ...dogadaj } = nova;
+              const { id, dan: termin } = u.stavka;
+              if (samoOvaj) return urediTermin(p, id, termin, dogadaj);
+              // Svi termini: prvi dan serije ostaje, osim ako je dan promijenjen.
+              const serija = p.dogadaji!.find((d) => d.id === id)!;
+              return urediDogadaj(p, id, { ...dogadaj, dan: dogadaj.dan === termin ? serija.dan : dogadaj.dan });
             });
             setUnosPlana(null);
             javi(`Spremljeno: ${nova.naziv.trim()}`);
@@ -253,23 +268,30 @@ function Glavno({
           onObrisi={
             unosPlana === 'novo'
               ? undefined
-              : async () => {
+              : async (samoOvaj) => {
                   const obrisano = unosPlana;
-                  await izvrsi((p) =>
-                    obrisano.vrsta === 'Događaj'
-                      ? obrisiDogadaj(p, obrisano.stavka.id)
-                      : obrisiObavezu(p, obrisano.stavka.id),
-                  );
                   setUnosPlana(null);
-                  setPoruka({
-                    tekst: `Obrisano: ${obrisano.stavka.naziv}`,
-                    ponisti: () =>
-                      izvrsi((p) =>
-                        obrisano.vrsta === 'Događaj'
-                          ? vratiDogadaj(p, obrisano.stavka)
-                          : vratiObavezu(p, obrisano.stavka),
-                      ),
-                  });
+                  if (obrisano.vrsta === 'Obaveza') {
+                    await izvrsi((p) => obrisiObavezu(p, obrisano.stavka.id));
+                    setPoruka({
+                      tekst: `Obrisano: ${obrisano.stavka.naziv}`,
+                      ponisti: () => izvrsi((p) => vratiObavezu(p, obrisano.stavka)),
+                    });
+                    return;
+                  }
+                  const { id, dan: termin, naziv } = obrisano.stavka;
+                  if (samoOvaj) {
+                    await izvrsi((p) => obrisiTermin(p, id, termin));
+                    setPoruka({
+                      tekst: `Obrisano: ${naziv}`,
+                      ponisti: () => izvrsi((p) => vratiTermin(p, id, termin)),
+                    });
+                    return;
+                  }
+                  // Cijeli Događaj (sa svim terminima) vraća se točno kakav je bio.
+                  const serija = podaci.dogadaji!.find((d) => d.id === id)!;
+                  await izvrsi((p) => obrisiDogadaj(p, id));
+                  setPoruka({ tekst: `Obrisano: ${naziv}`, ponisti: () => izvrsi((p) => vratiDogadaj(p, serija)) });
                 }
           }
         />
@@ -369,4 +391,9 @@ function useOsvjeziSvakeMinute() {
       document.removeEventListener('visibilitychange', priPovratku);
     };
   }, []);
+}
+
+/** Dan Događaja (ili termina) koji se uređuje, da prozor za drugi termin iste serije bude nov. */
+function terminUredjivanja(u: UredjivanjePlana): string {
+  return u.vrsta === 'Događaj' ? u.stavka.dan : '';
 }

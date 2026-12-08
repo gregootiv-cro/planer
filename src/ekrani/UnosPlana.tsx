@@ -4,12 +4,14 @@ import {
   GreskaJezgre,
   NAJDULJI_NAZIV_DOGADAJA,
   NAJDULJI_NAZIV_OBAVEZE,
+  VRSTE_PONAVLJANJA,
   type Datum,
   type NoviDogadaj,
   type NovaObaveza,
 } from '../jezgra';
 import { Brisanje } from './Brisanje';
-import { usePovlacenje } from './povlacenje';
+import { IzborPonavljanja, praviloIzOdabira, usePonavljanje } from './IzborPonavljanja';
+import { Prozor } from './Prozor';
 
 /** Što se upisuje u Planove: Obaveza ili Događaj. */
 export type NovaStavkaPlana = ({ vrsta: 'Obaveza' } & NovaObaveza) | ({ vrsta: 'Događaj' } & NoviDogadaj);
@@ -40,13 +42,15 @@ function sljedeciPuniSat(sada: string): string {
 
 /**
  * Unos u Planove: Obaveza (naziv i rok: danas, sutra, datum ili bez roka) ili Događaj (naziv uz
- * prijedloge, dan i sat ili cijeli dan). S `pocetno` isti prozor služi za uređivanje i brisanje
- * (vrsta se tada ne mijenja). Zatvara se povlačenjem vrha prema dolje.
+ * prijedloge, dan i sat ili cijeli dan); oboje može biti Ponavljajuće. S `pocetno` isti prozor
+ * služi za uređivanje i brisanje (vrsta se tada ne mijenja). Termin Ponavljajućeg Događaja može
+ * se promijeniti ili obrisati sam ili zajedno sa svim terminima.
  */
 export function UnosPlana({
   danas,
   sada,
   pocetno,
+  terminSerije = false,
   onSpremi,
   onObrisi,
   onZatvori,
@@ -55,9 +59,12 @@ export function UnosPlana({
   /** Trenutni sat 'HH:MM', za prijedlog sata Događaja. */
   sada: string;
   pocetno?: NovaStavkaPlana;
-  onSpremi: (nova: NovaStavkaPlana) => Promise<void>;
-  /** Samo pri uređivanju: briše Obavezu ili Događaj (nakon potvrde). */
-  onObrisi?: () => Promise<void>;
+  /** Uređuje se jedan termin Ponavljajućeg Događaja: nudi „samo ovaj“ i „sve termine“. */
+  terminSerije?: boolean;
+  /** `samoOvaj`: promjena samo ovog termina Ponavljajućeg Događaja. */
+  onSpremi: (nova: NovaStavkaPlana, samoOvaj: boolean) => Promise<void>;
+  /** Samo pri uređivanju: briše Obavezu ili Događaj (nakon potvrde); `samoOvaj` kao kod spremanja. */
+  onObrisi?: (samoOvaj: boolean) => Promise<void>;
   onZatvori: () => void;
 }) {
   const [vrsta, setVrsta] = useState<VrstaPlana>(pocetno?.vrsta ?? 'Obaveza');
@@ -67,8 +74,8 @@ export function UnosPlana({
   const [datum, setDatum] = useState<Datum>(pocetniDan ?? dodajDane(danas, 7));
   const [sat, setSat] = useState(pocetno?.vrsta === 'Događaj' ? (pocetno.sat ?? '') : sljedeciPuniSat(sada));
   const [cijeliDan, setCijeliDan] = useState(pocetno?.vrsta === 'Događaj' && pocetno.sat === undefined);
+  const [ponavljanje, setPonavljanje] = usePonavljanje(pocetno?.ponavljanje);
   const [greska, setGreska] = useState<string | null>(null);
-  const { pomak, hvatiste } = usePovlacenje('dolje', onZatvori);
 
   const dogadaj = vrsta === 'Događaj';
   // Događaj uvijek ima dan, pa „Bez roka“ ima samo Obaveza.
@@ -83,13 +90,17 @@ export function UnosPlana({
   const spremno =
     naziv.trim() !== '' && (odabraniIzbor !== 'Datum' || datum !== '') && (!dogadaj || cijeliDan || sat !== '');
 
-  async function spremi() {
+  const odabraniDan = dan[odabraniIzbor];
+  const pravilo = odabraniDan ? praviloIzOdabira(ponavljanje, odabraniDan) : undefined;
+
+  async function spremi(samoOvaj = false) {
     if (!spremno) return;
     try {
       await onSpremi(
         dogadaj
-          ? { vrsta, naziv, dan: dan[odabraniIzbor]!, sat: cijeliDan ? undefined : sat }
-          : { vrsta, naziv, rok: dan[odabraniIzbor] },
+          ? { vrsta, naziv, dan: odabraniDan!, sat: cijeliDan ? undefined : sat, ponavljanje: pravilo }
+          : { vrsta, naziv, rok: odabraniDan, ponavljanje: pravilo },
+        samoOvaj,
       );
     } catch (e) {
       setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
@@ -97,107 +108,127 @@ export function UnosPlana({
   }
 
   return (
-    <div className="pozadina">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="unos-plana-naslov"
-        className="list"
-        style={pomak ? { transform: `translateY(${pomak}px)`, transition: 'none' } : undefined}
-        onKeyDown={(e) => e.key === 'Escape' && onZatvori()}
-      >
-        <div className="vrh" {...hvatiste}>
-          <span className="rucica" aria-hidden="true" />
-          <span id="unos-plana-naslov" className="naslov-lista">
-            {pocetno ? NASLOV[vrsta].uredi : NASLOV[vrsta].novo}
-          </span>
-        </div>
-
-        {!pocetno && (
-          <div role="radiogroup" aria-label="Vrsta" className="novcanici vrste vrste-plana">
-            {VRSTE_PLANA.map((v) => (
-              <button key={v} type="button" role="radio" aria-checked={v === vrsta} onClick={() => setVrsta(v)}>
-                {v}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <input
-          className="polje-opis polje-naziv"
-          aria-label="Naziv"
-          placeholder={dogadaj ? 'Što se događa?' : 'Što treba napraviti?'}
-          value={naziv}
-          maxLength={dogadaj ? NAJDULJI_NAZIV_DOGADAJA : NAJDULJI_NAZIV_OBAVEZE}
-          autoComplete="off"
-          autoFocus={!pocetno}
-          enterKeyHint="done"
-          onChange={(e) => setNaziv(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && spremi()}
-        />
-
-        {dogadaj && (
-          <div className="cipovi" aria-label="Prijedlozi">
-            {PRIJEDLOZI_DOGADAJA.map((p) => (
-              <button key={p} type="button" className="cip" onClick={() => setNaziv(p)}>
-                {p}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div role="radiogroup" aria-label={dogadaj ? 'Dan' : 'Rok'} className={`novcanici dani-${izbori.length}`}>
-          {izbori.map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={r === odabraniIzbor} onClick={() => setIzbor(r)}>
-              {r}
+    <Prozor naslov={pocetno ? NASLOV[vrsta].uredi : NASLOV[vrsta].novo} onZatvori={onZatvori}>
+      {!pocetno && (
+        <div role="radiogroup" aria-label="Vrsta" className="novcanici vrste vrste-plana">
+          {VRSTE_PLANA.map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={v === vrsta} onClick={() => setVrsta(v)}>
+              {v}
             </button>
           ))}
         </div>
-        {odabraniIzbor === 'Datum' && (
+      )}
+
+      <input
+        className="polje-opis polje-naziv"
+        aria-label="Naziv"
+        placeholder={dogadaj ? 'Što se događa?' : 'Što treba napraviti?'}
+        value={naziv}
+        maxLength={dogadaj ? NAJDULJI_NAZIV_DOGADAJA : NAJDULJI_NAZIV_OBAVEZE}
+        autoComplete="off"
+        autoFocus={!pocetno}
+        enterKeyHint="done"
+        onChange={(e) => setNaziv(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && !terminSerije && spremi()}
+      />
+
+      {dogadaj && (
+        <div className="cipovi" aria-label="Prijedlozi">
+          {PRIJEDLOZI_DOGADAJA.map((p) => (
+            <button key={p} type="button" className="cip" onClick={() => setNaziv(p)}>
+              {p}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div role="radiogroup" aria-label={dogadaj ? 'Dan' : 'Rok'} className={`novcanici dani-${izbori.length}`}>
+        {izbori.map((r) => (
+          <button key={r} type="button" role="radio" aria-checked={r === odabraniIzbor} onClick={() => setIzbor(r)}>
+            {r}
+          </button>
+        ))}
+      </div>
+      {odabraniIzbor === 'Datum' && (
+        <input
+          type="date"
+          className="polje-opis polje-datum"
+          aria-label={dogadaj ? 'Datum Događaja' : 'Datum roka'}
+          min={pocetno ? undefined : danas}
+          value={datum}
+          onChange={(e) => setDatum(e.target.value)}
+        />
+      )}
+
+      {dogadaj && (
+        <div className="sat-unosa">
           <input
-            type="date"
-            className="polje-opis polje-datum"
-            aria-label={dogadaj ? 'Datum Događaja' : 'Datum roka'}
-            min={pocetno ? undefined : danas}
-            value={datum}
-            onChange={(e) => setDatum(e.target.value)}
+            type="time"
+            className="polje-opis"
+            aria-label="Sat"
+            value={sat}
+            disabled={cijeliDan}
+            onChange={(e) => setSat(e.target.value)}
           />
-        )}
+          <label className="cijeli-dan-izbor">
+            <input type="checkbox" checked={cijeliDan} onChange={(e) => setCijeliDan(e.target.checked)} />
+            Cijeli dan
+          </label>
+        </div>
+      )}
 
-        {dogadaj && (
-          <div className="sat-unosa">
-            <input
-              type="time"
-              className="polje-opis"
-              aria-label="Sat"
-              value={sat}
-              disabled={cijeliDan}
-              onChange={(e) => setSat(e.target.value)}
-            />
-            <label className="cijeli-dan-izbor">
-              <input type="checkbox" checked={cijeliDan} onChange={(e) => setCijeliDan(e.target.checked)} />
-              Cijeli dan
-            </label>
-          </div>
-        )}
+      {odabraniDan && (
+        <IzborPonavljanja
+          odabrano={ponavljanje}
+          onChange={setPonavljanje}
+          vrste={VRSTE_PONAVLJANJA}
+          prvi={odabraniDan}
+        />
+      )}
 
-        {greska && (
-          <p role="alert" className="greska">
-            {greska}
-          </p>
-        )}
-        <button type="button" className="glavni" disabled={!spremno} onClick={spremi}>
+      {greska && (
+        <p role="alert" className="greska">
+          {greska}
+        </p>
+      )}
+      {terminSerije ? (
+        <>
+          <button type="button" className="glavni" disabled={!spremno} onClick={() => spremi(true)}>
+            Spremi samo ovaj termin
+          </button>
+          <button type="button" className="glavni drugi" disabled={!spremno} onClick={() => spremi(false)}>
+            Spremi za sve termine
+          </button>
+        </>
+      ) : (
+        <button type="button" className="glavni" disabled={!spremno} onClick={() => spremi()}>
           Spremi
         </button>
-        {onObrisi && (
+      )}
+      {onObrisi && terminSerije && (
+        <>
           <Brisanje
-            sto={dogadaj ? 'Obriši Događaj' : 'Obriši Obavezu'}
-            pitanje={dogadaj ? 'Obrisati ovaj Događaj?' : 'Obrisati ovu Obavezu?'}
-            onObrisi={onObrisi}
+            sto="Obriši samo ovaj termin"
+            pitanje="Obrisati samo ovaj termin?"
+            onObrisi={() => onObrisi(true)}
             onGreska={setGreska}
           />
-        )}
-      </div>
-    </div>
+          <Brisanje
+            sto="Obriši sve termine"
+            pitanje="Obrisati sve termine ovog Događaja?"
+            onObrisi={() => onObrisi(false)}
+            onGreska={setGreska}
+          />
+        </>
+      )}
+      {onObrisi && !terminSerije && (
+        <Brisanje
+          sto={dogadaj ? 'Obriši Događaj' : 'Obriši Obavezu'}
+          pitanje={dogadaj ? 'Obrisati ovaj Događaj?' : 'Obrisati ovu Obavezu?'}
+          onObrisi={() => onObrisi(false)}
+          onGreska={setGreska}
+        />
+      )}
+    </Prozor>
   );
 }

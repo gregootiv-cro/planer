@@ -1,5 +1,6 @@
 import type { DanPlana, Dogadaj, ObavezaZaPrikaz, PlanoviDanas, StavkaCrte, StavkaPlana } from '../jezgra';
 import { danUTjednu, kratkiDatum } from './datum';
+import { OznakaPonavljanja } from './IzborPonavljanja';
 
 /** Poruka kad u Planovima nema ni Obaveza ni Događaja. */
 const PORUKA_PRAZNI_PLANOVI = 'Još nema Obaveza ni Događaja.';
@@ -62,7 +63,10 @@ function Crta({ crta, onUredi }: { crta: readonly StavkaCrte[]; onUredi: (d: Dog
             <li key={s.dogadaj.id}>
               <button type="button" className="red-crte" onClick={() => onUredi(s.dogadaj)}>
                 <span className={s.dogadaj.sat ? 'sat broj' : 'sat cijeli-dan'}>{satDogadaja(s.dogadaj)}</span>
-                <span className="kategorija-naziv">{s.dogadaj.naziv}</span>
+                <span className="kategorija-naziv">
+                  {s.dogadaj.naziv}
+                  <OznakaPonavljanja stavka={s.dogadaj} />
+                </span>
               </button>
             </li>
           ),
@@ -78,7 +82,10 @@ function RedDogadaja({ dogadaj, datum, onUredi }: { dogadaj: Dogadaj; datum?: st
       {/* Događaj nema kvačicu: na njenom mjestu je sat. */}
       <span className="sat-dogadaja broj">{satDogadaja(dogadaj)}</span>
       <button type="button" className="obaveza-red" onClick={() => onUredi(dogadaj)}>
-        <span className="naziv-obaveze">{dogadaj.naziv}</span>
+        <span className="naziv-obaveze">
+          {dogadaj.naziv}
+          <OznakaPonavljanja stavka={dogadaj} />
+        </span>
         {datum && <span className="rok broj">{datum}</span>}
       </button>
     </li>
@@ -105,7 +112,10 @@ function RedObaveze({
         <span className="kvacica" aria-hidden="true" />
       </button>
       <button type="button" className="obaveza-red" onClick={() => onUrediObavezu(o)}>
-        <span className="naziv-obaveze">{o.naziv}</span>
+        <span className="naziv-obaveze">
+          {o.naziv}
+          <OznakaPonavljanja stavka={o} />
+        </span>
         {o.kasni && <span className="kasni">kasni · {kratkiDatum(o.rok!)}</span>}
         {datum && <span className="rok broj">{datum}</span>}
       </button>

@@ -10,6 +10,7 @@ import {
   type RacuniDoPlace,
 } from '../jezgra';
 import { Brisanje } from './Brisanje';
+import { IzborPonavljanja, OznakaPonavljanja, praviloIzOdabira, usePonavljanje } from './IzborPonavljanja';
 import { kratkiDatum } from './datum';
 import { prikaziIznos, tekstIznosa } from './iznos';
 import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
@@ -44,6 +45,7 @@ export function PopisRacuna({
                 <button type="button" className="obaveza-red" onClick={() => onUredi(r)}>
                   <span className="naziv-obaveze">
                     {r.naziv}
+                    <OznakaPonavljanja stavka={r} />
                     <span className={r.kasni ? 'kasni' : 'opis-stavke'}>
                       {r.kasni ? `kasni · ${kratkiDatum(r.rok)}` : `do ${kratkiDatum(r.rok)}`}
                     </span>
@@ -108,6 +110,7 @@ export function UnosRacuna({
   const [naziv, setNaziv] = useState(pocetno?.naziv ?? '');
   const [tekst, setTekst] = useState(pocetno ? tekstIznosa(pocetno.iznos) : '');
   const [rok, setRok] = useState<Datum>(pocetno?.rok ?? dodajDane(danas, 7));
+  const [ponavljanje, setPonavljanje] = usePonavljanje(pocetno?.ponavljanje);
   const [greska, setGreska] = useState<string | null>(null);
   const iznos = iznosIzTeksta(tekst);
   const spremno = naziv.trim() !== '' && iznos > 0 && rok !== '';
@@ -115,7 +118,7 @@ export function UnosRacuna({
   async function spremi() {
     if (!spremno) return;
     try {
-      await onSpremi({ naziv, iznos, rok });
+      await onSpremi({ naziv, iznos, rok, ponavljanje: praviloIzOdabira(ponavljanje, rok) });
     } catch (e) {
       setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
     }
@@ -144,6 +147,7 @@ export function UnosRacuna({
           onChange={(e) => setRok(e.target.value)}
         />
       </label>
+      <IzborPonavljanja odabrano={ponavljanje} onChange={setPonavljanje} vrste={['Mjesečno', 'Godišnje']} />
       {greska && (
         <p role="alert" className="greska">
           {greska}

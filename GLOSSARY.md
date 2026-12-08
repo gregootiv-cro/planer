@@ -53,7 +53,7 @@ Današnji **Događaji** u otvorenim **Planovima**, poredani po satu (cijeli dan 
 _Izbjegavati_: raspored, kalendar
 
 **Ponavljajući**:
-Svojstvo **Obaveze** ili **Događaja** koji se redovito ponavlja (npr. teretana pon/sri/pet); samo takve stavke ulaze u **Konstantnost**.
+Svojstvo **Obaveze**, **Događaja** ili **Računa** koji se redovito ponavlja (dnevno, tjedno na odabrane dane, mjesečno ili godišnje; npr. teretana pon/sri/pet). Svako pojavljivanje je jedan termin. Ponavljajuća Obaveza dobiva sljedeću kad se označi gotovom, a Račun kad se plati (sa zadnjim plaćenim iznosom). Jedan termin Događaja može se promijeniti ili obrisati bez ostalih. Samo Obaveze i Događaji ulaze u **Konstantnost**.
 _Izbjegavati_: navika (kao naziv stavke), rutina
 
 **Ishod**:

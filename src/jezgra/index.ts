@@ -94,11 +94,27 @@ export type Prijenos = SaIdom<NoviPrijenos>;
 /** Stavke s novcem. Obaveze su također Stavke, ali se drže zasebno (`obaveze`). */
 export type Stavka = Trosak | Prihod | Prijenos;
 
+/** Dan u tjednu: 1 je ponedjeljak, 7 nedjelja. */
+export type DanUTjednu = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export const VRSTE_PONAVLJANJA = ['Dnevno', 'Tjedno', 'Mjesečno', 'Godišnje'] as const;
+export type VrstaPonavljanja = (typeof VRSTE_PONAVLJANJA)[number];
+
+/** Pravilo po kojem se računaju termini Ponavljajuće stavke. Mjesečno i godišnje pamte dan
+ *  (i mjesec) prvog termina; dan kojeg u mjesecu nema postaje zadnji dan tog mjeseca. */
+export type Ponavljanje =
+  | { readonly vrsta: 'Dnevno' }
+  | { readonly vrsta: 'Tjedno'; readonly dani: readonly DanUTjednu[] }
+  | { readonly vrsta: 'Mjesečno'; readonly dan: number }
+  | { readonly vrsta: 'Godišnje'; readonly dan: number; readonly mjesec: number };
+
 /** Obaveza: nešto što treba napraviti, po želji do roka. */
 export interface NovaObaveza {
   readonly naziv: string;
   /** Bez roka Obaveza nije vezana uz dan. */
   readonly rok?: Datum;
+  /** Ponavljajuća Obaveza (mora imati rok): kad se označi gotovom, stvara se sljedeća. */
+  readonly ponavljanje?: Ponavljanje;
 }
 
 /** Događaj: nešto što se dogodi u određeno vrijeme (dan i sat, ili cijeli dan); nema kvačicu. */
@@ -107,10 +123,14 @@ export interface NoviDogadaj {
   readonly dan: Datum;
   /** 'HH:MM'; bez sata Događaj traje cijeli dan. */
   readonly sat?: string;
+  /** Ponavljajući Događaj: `dan` je prvi termin, ostali se računaju iz pravila. */
+  readonly ponavljanje?: Ponavljanje;
 }
 
 export interface Dogadaj extends NoviDogadaj {
   readonly id: string;
+  /** Termini Ponavljajućeg Događaja koji su obrisani ili zamijenjeni zasebnim Događajem. */
+  readonly iznimke?: readonly Datum[];
 }
 
 /** Račun: iznos za platiti do roka. Živi samo u Financijama; plaćen postaje Trošak u Kategoriji Računi. */
@@ -118,10 +138,14 @@ export interface NoviRacun {
   readonly naziv: string;
   readonly iznos: Iznos;
   readonly rok: Datum;
+  /** Ponavljajući Račun: kad se plati, stvara se sljedeći sa zadnjim plaćenim iznosom. */
+  readonly ponavljanje?: Ponavljanje;
 }
 
 export interface Racun extends NoviRacun {
   readonly id: string;
+  /** Ponavljajući: sljedeći Račun stvoren plaćanjem ovoga (Poništi ga miče). */
+  readonly sljedeci?: string;
   /** id Troška kojim je plaćen; bez toga (ili ako je taj Trošak obrisan) još nije plaćen. */
   readonly placenTroskom?: string;
 }
@@ -149,6 +173,8 @@ export interface Obaveza extends NovaObaveza {
   readonly id: string;
   /** Kad je označena kao gotova; bez toga još nije gotova. */
   readonly gotova?: Trenutak;
+  /** Ponavljajuća: sljedeća Obaveza stvorena kvačicom na ovoj (Poništi je miče). */
+  readonly sljedeca?: string;
 }
 
 type BezVremena<T> = T extends unknown ? Omit<T, 'kada'> : never;
@@ -280,7 +306,7 @@ export function dodajObavezu(podaci: PodaciJezgre, nova: NovaObaveza): PodaciJez
 /** Novi naziv i rok (bez roka: `rok` izostavljen); gotovost ostaje kakva je bila. */
 export function urediObavezu(podaci: PodaciJezgre, id: string, promjena: NovaObaveza): PodaciJezgre {
   const nova = provjerenaObaveza(promjena);
-  return promijeniObavezu(podaci, id, ({ rok: _, ...o }) => ({ ...o, ...nova }));
+  return promijeniObavezu(podaci, id, ({ rok: _, ponavljanje: __, ...o }) => ({ ...o, ...nova }));
 }
 
 export function obrisiObavezu(podaci: PodaciJezgre, id: string): PodaciJezgre {
@@ -301,7 +327,12 @@ function provjerenaObaveza(nova: NovaObaveza): NovaObaveza {
   if (naziv.length > NAJDULJI_NAZIV_OBAVEZE) {
     throw new GreskaJezgre(`Naziv Obaveze može imati najviše ${NAJDULJI_NAZIV_OBAVEZE} znakova.`);
   }
-  return { naziv, ...(nova.rok ? { rok: nova.rok } : {}) };
+  if (nova.ponavljanje && !nova.rok) throw new GreskaJezgre('Ponavljajuća Obaveza treba rok.');
+  return {
+    naziv,
+    ...(nova.rok ? { rok: nova.rok } : {}),
+    ...(nova.ponavljanje ? { ponavljanje: provjerenoPravilo(nova.ponavljanje) } : {}),
+  };
 }
 
 export function dodajDogadaj(podaci: PodaciJezgre, novi: NoviDogadaj): PodaciJezgre {
@@ -312,9 +343,36 @@ export function dodajDogadaj(podaci: PodaciJezgre, novi: NoviDogadaj): PodaciJez
 
 /** Novi naziv, dan i sat (bez sata: cijeli dan). */
 export function urediDogadaj(podaci: PodaciJezgre, id: string, promjena: NoviDogadaj): PodaciJezgre {
-  if (!dogadaji(podaci).some((d) => d.id === id)) throw new Error(`Događaj ${id} ne postoji.`);
   const novi = provjereniDogadaj(promjena);
-  return { ...podaci, dogadaji: dogadaji(podaci).map((d) => (d.id === id ? { id, ...novi } : d)) };
+  // Izuzeti termini ostaju izuzeti i kad se promijene svi ostali.
+  return promijeniDogadaj(podaci, id, (d) => ({ id, ...novi, ...(d.iznimke ? { iznimke: d.iznimke } : {}) }));
+}
+
+/** Jedan termin Ponavljajućeg Događaja postaje zaseban Događaj; ostali termini ostaju isti. */
+export function urediTermin(podaci: PodaciJezgre, id: string, termin: Datum, promjena: NoviDogadaj): PodaciJezgre {
+  const { ponavljanje: _, ...samoOvaj } = promjena;
+  return dodajDogadaj(obrisiTermin(podaci, id, termin), samoOvaj);
+}
+
+/** Briše samo jedan termin Ponavljajućeg Događaja. */
+export function obrisiTermin(podaci: PodaciJezgre, id: string, termin: Datum): PodaciJezgre {
+  return promijeniDogadaj(podaci, id, (d) => {
+    if (!d.ponavljanje) throw new Error(`Događaj ${id} nije Ponavljajući.`);
+    return { ...d, iznimke: [...(d.iznimke ?? []), termin] };
+  });
+}
+
+/** Vraća obrisani termin (Poništi). */
+export function vratiTermin(podaci: PodaciJezgre, id: string, termin: Datum): PodaciJezgre {
+  return promijeniDogadaj(podaci, id, ({ iznimke = [], ...d }) => {
+    const ostale = iznimke.filter((x) => x !== termin);
+    return ostale.length ? { ...d, iznimke: ostale } : d;
+  });
+}
+
+function promijeniDogadaj(podaci: PodaciJezgre, id: string, promjena: (d: Dogadaj) => Dogadaj): PodaciJezgre {
+  if (!dogadaji(podaci).some((d) => d.id === id)) throw new Error(`Događaj ${id} ne postoji.`);
+  return { ...podaci, dogadaji: dogadaji(podaci).map((d) => (d.id === id ? promjena(d) : d)) };
 }
 
 export function obrisiDogadaj(podaci: PodaciJezgre, id: string): PodaciJezgre {
@@ -339,7 +397,12 @@ function provjereniDogadaj(novi: NoviDogadaj): NoviDogadaj {
   }
   if (novi.sat !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(novi.sat))
     throw new GreskaJezgre('Upiši sat kao 18:30.');
-  return { naziv, dan: novi.dan, ...(novi.sat ? { sat: novi.sat } : {}) };
+  return {
+    naziv,
+    dan: novi.dan,
+    ...(novi.sat ? { sat: novi.sat } : {}),
+    ...(novi.ponavljanje ? { ponavljanje: provjerenoPravilo(novi.ponavljanje) } : {}),
+  };
 }
 
 function dogadaji(podaci: PodaciJezgre): readonly Dogadaj[] {
@@ -400,7 +463,7 @@ export function dodajRacun(podaci: PodaciJezgre, novi: NoviRacun): PodaciJezgre 
 /** Novi naziv, iznos i rok; plaćenost ostaje kakva je bila. */
 export function urediRacun(podaci: PodaciJezgre, id: string, promjena: NoviRacun): PodaciJezgre {
   const novi = provjereniRacun(promjena);
-  return promijeniUPopisu(podaci, 'racuni', id, (r) => ({ ...r, ...novi }));
+  return promijeniUPopisu(podaci, 'racuni', id, ({ ponavljanje: _, ...r }) => ({ ...r, ...novi }));
 }
 
 export function obrisiRacun(podaci: PodaciJezgre, id: string): PodaciJezgre {
@@ -424,7 +487,12 @@ export function platiRacun(podaci: PodaciJezgre, id: string, iznos: Iznos, kada:
     novcanik: 'Tekući',
     opis: racun.naziv,
   });
-  return promijeniUPopisu(sTroskom, 'racuni', id, (r) => ({ ...r, placenTroskom: String(sTroskom.zadnjiId) }));
+  const placen = promijeniUPopisu(sTroskom, 'racuni', id, (r) => ({ ...r, placenTroskom: String(sTroskom.zadnjiId) }));
+  if (!racun.ponavljanje) return placen;
+  // Ponavljajući: odmah sljedeći, s upravo plaćenim iznosom.
+  const { naziv, ponavljanje } = racun;
+  const saSljedecim = dodajRacun(placen, { naziv, iznos, rok: sljedeciTermin(ponavljanje, racun.rok), ponavljanje });
+  return promijeniUPopisu(saSljedecim, 'racuni', id, (r) => ({ ...r, sljedeci: String(saSljedecim.zadnjiId) }));
 }
 
 /** Račun opet nije plaćen: Trošak plaćanja se briše. */
@@ -433,7 +501,11 @@ export function ponistiPlacanje(podaci: PodaciJezgre, id: string): PodaciJezgre 
   if (!racun) throw new Error(`Račun ${id} ne postoji.`);
   const trosak = trosakPlacanja(podaci, racun);
   const bezTroska = trosak ? obrisiStavku(podaci, trosak.id) : podaci;
-  return promijeniUPopisu(bezTroska, 'racuni', id, ({ placenTroskom: _, ...r }) => r);
+  // Sljedeći Račun stvoren ovim plaćanjem miče se, ako još nije plaćen.
+  const sljedeci = popis(bezTroska, 'racuni').find((x) => x.id === racun.sljedeci);
+  const bezSljedeceg =
+    sljedeci && !trosakPlacanja(bezTroska, sljedeci) ? obrisiIzPopisa(bezTroska, 'racuni', sljedeci.id) : bezTroska;
+  return promijeniUPopisu(bezSljedeceg, 'racuni', id, ({ placenTroskom: _, sljedeci: __, ...r }) => r);
 }
 
 /** Kategorija troškova u koju ide plaćeni Račun. */
@@ -443,7 +515,12 @@ function provjereniRacun(novi: NoviRacun): NoviRacun {
   const naziv = provjereniNaziv(novi.naziv, 'Računa', NAJDULJI_NAZIV_RACUNA);
   const iznos = provjereniIznos(novi.iznos);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(novi.rok)) throw new GreskaJezgre('Odaberi rok.');
-  return { naziv, iznos, rok: novi.rok };
+  return {
+    naziv,
+    iznos,
+    rok: novi.rok,
+    ...(novi.ponavljanje ? { ponavljanje: provjerenoPravilo(novi.ponavljanje) } : {}),
+  };
 }
 
 export const NAJDULJI_NAZIV_PRETPLATE = 40;
@@ -491,12 +568,106 @@ function provjereniIznos(iznos: Iznos): Iznos {
 
 /** Kvačica: Obaveza je gotova u trenutku `kada`. */
 export function oznaciGotovom(podaci: PodaciJezgre, id: string, kada: Trenutak): PodaciJezgre {
-  return promijeniObavezu(podaci, id, (o) => ({ ...o, gotova: kada }));
+  const o = obaveze(podaci).find((x) => x.id === id);
+  if (!o?.ponavljanje || !o.rok || o.gotova) return promijeniObavezu(podaci, id, (x) => ({ ...x, gotova: kada }));
+  // Ponavljajuća: odmah sljedeća, iza roka i iza dana kad je napravljena.
+  const napravljena = kada.slice(0, 10);
+  const rok = sljedeciTermin(o.ponavljanje, napravljena > o.rok ? napravljena : o.rok);
+  const saSljedecom = dodajObavezu(podaci, { naziv: o.naziv, rok, ponavljanje: o.ponavljanje });
+  return promijeniObavezu(saSljedecom, id, (x) => ({ ...x, gotova: kada, sljedeca: String(saSljedecom.zadnjiId) }));
 }
 
 /** Kvačica još jednom: Obaveza opet nije gotova. */
 export function ponistiGotovo(podaci: PodaciJezgre, id: string): PodaciJezgre {
-  return promijeniObavezu(podaci, id, ({ gotova: _, ...o }) => o);
+  const o = obaveze(podaci).find((x) => x.id === id);
+  // Sljedeća stvorena kvačicom miče se, ako još nije gotova.
+  const sljedeca = obaveze(podaci).find((x) => x.id === o?.sljedeca);
+  const bezSljedece = sljedeca && !sljedeca.gotova ? obrisiObavezu(podaci, sljedeca.id) : podaci;
+  return promijeniObavezu(bezSljedece, id, ({ gotova: _, sljedeca: __, ...x }) => x);
+}
+
+// ── Ponavljanje ──
+
+/** Pravilo iz datuma prvog termina; tjedno bez odabranih dana ponavlja se na dan u tjednu tog datuma. */
+export function praviloZa(vrsta: VrstaPonavljanja, prvi: Datum, dani?: readonly DanUTjednu[]): Ponavljanje {
+  const [, m, d] = prvi.split('-').map(Number);
+  switch (vrsta) {
+    case 'Dnevno':
+      return { vrsta };
+    case 'Tjedno':
+      return { vrsta, dani: dani?.length ? [...dani].sort() : [danUTjednu(prvi)] };
+    case 'Mjesečno':
+      return { vrsta, dan: d };
+    case 'Godišnje':
+      return { vrsta, dan: d, mjesec: m };
+  }
+}
+
+/** Prvi termin pravila poslije zadanog dana. */
+export function sljedeciTermin(p: Ponavljanje, poslije: Datum): Datum {
+  switch (p.vrsta) {
+    case 'Dnevno':
+      return dodajDane(poslije, 1);
+    case 'Tjedno': {
+      for (let i = 1; i <= 7; i++) {
+        const dan = dodajDane(poslije, i);
+        if (p.dani.includes(danUTjednu(dan))) return dan;
+      }
+      throw new Error('Tjedno ponavljanje bez dana.');
+    }
+    case 'Mjesečno': {
+      const ovaj = danUMjesecu(poslije, 0, p.dan);
+      return ovaj > poslije ? ovaj : danUMjesecu(poslije, 1, p.dan);
+    }
+    case 'Godišnje': {
+      const ove = danUMjesecu(`${poslije.slice(0, 4)}-01-01`, p.mjesec - 1, p.dan);
+      return ove > poslije ? ove : danUMjesecu(`${poslije.slice(0, 4)}-01-01`, p.mjesec + 11, p.dan);
+    }
+  }
+}
+
+/** Svi termini pravila od..do (uključivo). */
+export function terminiOdDo(p: Ponavljanje, od: Datum, do_: Datum): Datum[] {
+  const termini: Datum[] = [];
+  for (let t = sljedeciTermin(p, dodajDane(od, -1)); t <= do_; t = sljedeciTermin(p, t)) termini.push(t);
+  return termini;
+}
+
+function provjerenoPravilo(p: Ponavljanje): Ponavljanje {
+  const dobarDan = (d: number) => Number.isInteger(d) && d >= 1 && d <= 31;
+  switch (p.vrsta) {
+    case 'Dnevno':
+      return { vrsta: 'Dnevno' };
+    case 'Tjedno': {
+      const dani = [...new Set(p.dani)].sort();
+      if (dani.length === 0 || dani.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) {
+        throw new GreskaJezgre('Odaberi barem jedan dan u tjednu.');
+      }
+      return { vrsta: 'Tjedno', dani };
+    }
+    case 'Mjesečno':
+      if (!dobarDan(p.dan)) throw new Error('Dan mjesečnog ponavljanja mora biti od 1 do 31.');
+      return { vrsta: 'Mjesečno', dan: p.dan };
+    case 'Godišnje':
+      if (!dobarDan(p.dan) || !(p.mjesec >= 1 && p.mjesec <= 12)) throw new Error('Neispravan datum ponavljanja.');
+      return { vrsta: 'Godišnje', dan: p.dan, mjesec: p.mjesec };
+  }
+}
+
+/** Termini Događaja od..do (uključivo), svaki kao Događaj na svoj dan. Ponavljajući: termini
+ *  pravila od `dan` nadalje (sam `dan` samo ako odgovara pravilu), osim izuzetih. */
+function terminiDogadaja(d: Dogadaj, od: Datum, do_: Datum): Dogadaj[] {
+  if (!d.ponavljanje) return d.dan >= od && d.dan <= do_ ? [d] : [];
+  return terminiOdDo(d.ponavljanje, od > d.dan ? od : d.dan, do_)
+    .filter((dan) => !d.iznimke?.includes(dan))
+    .map((dan) => ({ ...d, dan }));
+}
+
+/** Prvi neizuzeti termin Ponavljajućeg Događaja poslije zadanog dana. */
+function sljedeciTerminDogadaja(d: Dogadaj & { ponavljanje: Ponavljanje }, poslije: Datum): Dogadaj | undefined {
+  let dan = sljedeciTermin(d.ponavljanje, d.dan > poslije ? dodajDane(d.dan, -1) : poslije);
+  for (let i = 0; i < 1000 && d.iznimke?.includes(dan); i++) dan = sljedeciTermin(d.ponavljanje, dan);
+  return d.iznimke?.includes(dan) ? undefined : { ...d, dan };
 }
 
 function promijeniObavezu(podaci: PodaciJezgre, id: string, promjena: (o: Obaveza) => Obaveza): PodaciJezgre {
@@ -771,8 +942,15 @@ export function planoviDanas(podaci: PodaciJezgre, danas: Datum): PlanoviDanas {
     .sort((a, b) => (a.rok ?? '').localeCompare(b.rok ?? ''));
   const zaNapraviti = vidljive.filter((o) => o.rok !== undefined && o.rok <= danas);
   // Buduće Stavke po datumu: na isti dan prvo Događaji (po satu), pa Obaveze.
+  const zadnjiBlizi = dodajDane(danas, SLJEDECIH_DANA);
+  // Ponavljajući Događaj: svi termini u sljedećim danima, a u Kasnije samo prvi idući.
+  const buduciDogadaji = dogadaji(podaci).flatMap((d) => {
+    if (!d.ponavljanje) return d.dan > danas ? [d] : [];
+    const kasniji = sljedeciTerminDogadaja({ ...d, ponavljanje: d.ponavljanje }, zadnjiBlizi);
+    return [...terminiDogadaja(d, dodajDane(danas, 1), zadnjiBlizi), ...(kasniji ? [kasniji] : [])];
+  });
   const buduce: { dan: Datum; stavka: StavkaPlana }[] = [
-    ...poVremenu(dogadaji(podaci).filter((d) => d.dan > danas)).map((dogadaj) => ({
+    ...poVremenu(buduciDogadaji).map((dogadaj) => ({
       dan: dogadaj.dan,
       stavka: { vrsta: 'Događaj', dogadaj } as const,
     })),
@@ -780,7 +958,6 @@ export function planoviDanas(podaci: PodaciJezgre, danas: Datum): PlanoviDanas {
       .filter((o) => o.rok !== undefined && o.rok > danas)
       .map((obaveza) => ({ dan: obaveza.rok!, stavka: { vrsta: 'Obaveza', obaveza } as const })),
   ].sort((a, b) => a.dan.localeCompare(b.dan)); // stabilno: unutar dana ostaje redoslijed gore
-  const zadnjiBlizi = dodajDane(danas, SLJEDECIH_DANA);
   const sljedeciDani = Array.from({ length: SLJEDECIH_DANA }, (_, i) => dodajDane(danas, i + 1))
     .map((dan) => ({ dan, stavke: buduce.filter((b) => b.dan === dan).map((b) => b.stavka) }))
     .filter((d) => d.stavke.length > 0);
@@ -802,7 +979,7 @@ export type StavkaCrte = { readonly vrsta: 'Događaj'; readonly dogadaj: Dogadaj
 export function crtaDanas(podaci: PodaciJezgre, sada: Trenutak): readonly StavkaCrte[] {
   const danas = sada.slice(0, 10);
   const sat = sada.slice(11, 16);
-  const danasnji = poVremenu(dogadaji(podaci).filter((d) => d.dan === danas));
+  const danasnji = poVremenu(dogadaji(podaci).flatMap((d) => terminiDogadaja(d, danas, danas)));
   if (danasnji.length === 0) return [];
   const prosli = danasnji.filter((d) => d.sat === undefined || d.sat <= sat);
   const buduci = danasnji.filter((d) => d.sat !== undefined && d.sat > sat);
@@ -870,6 +1047,10 @@ function uUtc(datum: Datum): Date {
   return new Date(Date.UTC(g, m - 1, d));
 }
 
+function danUTjednu(datum: Datum): DanUTjednu {
+  return (((uUtc(datum).getUTCDay() + 6) % 7) + 1) as DanUTjednu;
+}
+
 function razlikaDana(od: Datum, do_: Datum): number {
   return (uUtc(do_).getTime() - uUtc(od).getTime()) / DAN_MS;
 }
@@ -881,17 +1062,17 @@ export function dodajDane(datum: Datum, dana: number): Datum {
 
 /** Dan plaće prije sljedeće (PRIVREMENO do #10: iz kalendara, kao sljedeciDanPlace). */
 function proslaPlaca(danas: Datum, danPlace: number): Datum {
-  return danPlaceUMjesecu(sljedeciDanPlace(danas, danPlace), -1, danPlace);
+  return danUMjesecu(sljedeciDanPlace(danas, danPlace), -1, danPlace);
 }
 
 function sljedeciDanPlace(danas: Datum, danPlace: number): Datum {
-  const ovajMjesec = danPlaceUMjesecu(danas, 0, danPlace);
-  return danas <= ovajMjesec ? ovajMjesec : danPlaceUMjesecu(danas, 1, danPlace);
+  const ovajMjesec = danUMjesecu(danas, 0, danPlace);
+  return danas <= ovajMjesec ? ovajMjesec : danUMjesecu(danas, 1, danPlace);
 }
 
 /** Dan plaće u mjesecu pomaknutom za `pomak` od mjeseca zadanog datuma.
  *  Plaća 31. u kraćem mjesecu stiže zadnji dan tog mjeseca. */
-function danPlaceUMjesecu(datum: Datum, pomak: number, danPlace: number): Datum {
+function danUMjesecu(datum: Datum, pomak: number, danPlace: number): Datum {
   const t = uUtc(datum);
   const godina = t.getUTCFullYear();
   const mjesec = t.getUTCMonth() + pomak;
