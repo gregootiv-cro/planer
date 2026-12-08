@@ -19,7 +19,8 @@ export function GlavniEkran({
 }: {
   slobodno: Slobodno;
   potrosenoDanas: number;
-  onOtvori: (dio: Dio) => void;
+  /** `kartica`: gdje je kartica na ekranu, da se Dio otvori iz nje. */
+  onOtvori: (dio: Dio, kartica: DOMRect) => void;
 }) {
   const { iznos, poDanu, daniDoPlace } = slobodno;
   return (
@@ -29,7 +30,11 @@ export function GlavniEkran({
         <h1 className="ime-aplikacije">otiv</h1>
       </header>
 
-      <button type="button" className="kartica kartica-financije" onClick={() => onOtvori('Financije')}>
+      <button
+        type="button"
+        className="kartica kartica-financije"
+        onClick={(e) => onOtvori('Financije', e.currentTarget.getBoundingClientRect())}
+      >
         <h2>Financije</h2>
         <span className="sredina">
           <span className="velik broj">{prikaziIznos(iznos)}</span>
@@ -43,7 +48,11 @@ export function GlavniEkran({
         </span>
       </button>
 
-      <button type="button" className="kartica kartica-planovi" onClick={() => onOtvori('Planovi')}>
+      <button
+        type="button"
+        className="kartica kartica-planovi"
+        onClick={(e) => onOtvori('Planovi', e.currentTarget.getBoundingClientRect())}
+      >
         <h2>Planovi</h2>
         <span className="sredina">
           <span className="sitno">{PLANOVI_PRAZNI}</span>
@@ -53,18 +62,30 @@ export function GlavniEkran({
   );
 }
 
+/** CSS inset (gore desno dolje lijevo) koji obrubljuje karticu na ekranu. */
+export function insetKartice(k: DOMRect): string {
+  return `${k.top}px ${innerWidth - k.right}px ${innerHeight - k.bottom}px ${k.left}px`;
+}
+
 /** Otvoreni Dio preko cijelog ekrana, u svojoj boji. „otiv“ vraća na Glavni ekran. */
 export function OtvoreniDio({
   dio,
+  odKartice,
   onNatrag,
   children,
 }: {
   dio: Dio;
+  /** Mjesto kartice (CSS inset) iz koje se Dio širi. */
+  odKartice?: string;
   onNatrag: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <section className="otvoreni-dio" aria-labelledby="naslov-dijela">
+    <section
+      className="otvoreni-dio"
+      aria-labelledby="naslov-dijela"
+      style={odKartice ? ({ '--od-kartice': odKartice } as React.CSSProperties) : undefined}
+    >
       <header className="zaglavlje">
         <h1 id="naslov-dijela">{dio}</h1>
         <button type="button" className="ime-aplikacije" onClick={onNatrag}>

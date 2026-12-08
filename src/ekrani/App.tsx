@@ -21,8 +21,8 @@ import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
 import { BrziUnos } from './BrziUnos';
 import { DanasFinancije, nazivStavke } from './DanasFinancije';
-import { GlavniEkran, OtvoreniDio, PLANOVI_PRAZNI, type Dio } from './GlavniEkran';
-import { useBojaStranice } from './bojaStranice';
+import { GlavniEkran, insetKartice, OtvoreniDio, PLANOVI_PRAZNI, type Dio } from './GlavniEkran';
+import { imeBoje, useBojaStranice } from './bojaStranice';
 import { danasnjiDatum, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
@@ -72,6 +72,10 @@ function Glavno({
   /** Pregled preko Glavnog ekrana. */
   const [pregled, setPregled] = useState(false);
   useBojaStranice(pregled ? 'Pregled' : otvoreno);
+  /** Dio koji se upravo zatvara: njegova boja se skuplja natrag u karticu. */
+  const [zatvaranje, setZatvaranje] = useState<Dio | null>(null);
+  /** Gdje je kartica otvorenog Dijela: iz nje se Dio otvara i u nju se zatvara. */
+  const [odKartice, setOdKartice] = useState<string>();
   const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
@@ -106,8 +110,9 @@ function Glavno({
           <GlavniEkran
             slobodno={slobodno(podaci, danas)}
             potrosenoDanas={danasFinancije(podaci, danas).potroseno}
-            onOtvori={(dio) => {
+            onOtvori={(dio, kartica) => {
               zatvoriPorukuBezPonisti();
+              setOdKartice(insetKartice(kartica));
               setOtvoreno(dio);
             }}
           />
@@ -122,11 +127,27 @@ function Glavno({
           />
         </>
       )}
+      {zatvaranje && (
+        <div
+          className="zastor"
+          aria-hidden="true"
+          style={
+            {
+              background: `var(--${imeBoje(zatvaranje)})`,
+              ...(odKartice && { '--od-kartice': odKartice }),
+            } as React.CSSProperties
+          }
+          data-dio={imeBoje(zatvaranje)}
+          onAnimationEnd={() => setZatvaranje(null)}
+        />
+      )}
       {otvoreno !== null && (
         <OtvoreniDio
           dio={otvoreno}
+          odKartice={odKartice}
           onNatrag={() => {
             zatvoriPorukuBezPonisti();
+            setZatvaranje(otvoreno);
             setOtvoreno(null);
           }}
         >

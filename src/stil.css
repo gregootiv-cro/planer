@@ -858,12 +858,34 @@ html[data-otvoreno] .cip i {
   }
 }
 
-html[data-otvoreno='financije'] .otvoreni-dio {
+html[data-otvoreno='financije'] .otvoreni-dio,
+.zastor[data-dio='financije'] {
   --od-kartice: calc(70px + env(safe-area-inset-top, 0px)) 16px 45% 16px;
 }
 
-html[data-otvoreno='planovi'] .otvoreni-dio {
+html[data-otvoreno='planovi'] .otvoreni-dio,
+.zastor[data-dio='planovi'] {
   --od-kartice: 45% 16px calc(96px + env(safe-area-inset-bottom, 0px)) 16px;
+}
+
+/* Zatvaranje traje jednako kao otvaranje: boja Dijela skuplja se natrag u njegovu karticu,
+   a ispod se pojavljuje Glavni ekran. */
+.zastor {
+  position: fixed;
+  inset: 0;
+  z-index: 6; /* i iznad trake Pregled, koja se pojavljuje ispod */
+  pointer-events: none;
+  animation: zatvaranje-dijela var(--prijelaz) both;
+}
+
+/* Isti put kao otvaranje, unatrag, s istim usporavanjem na kraju. */
+@keyframes zatvaranje-dijela {
+  from {
+    clip-path: inset(0 round 0);
+  }
+  to {
+    clip-path: inset(var(--od-kartice) round 22px);
+  }
 }
 
 /* Pozadina iza stranice dobiva boju Dijela tek kad se Dio raširi; natrag na Glavni ekran odmah. */
@@ -876,7 +898,7 @@ html[data-otvoreno] body {
 .otvoreni-dio > *,
 .glavni-ekran,
 .plus {
-  animation: pojavljivanje 0.45s ease-out both;
+  animation: pojavljivanje 0.55s ease-out both;
 }
 
 .otvoreni-dio > *,
@@ -900,6 +922,10 @@ html[data-otvoreno] body {
   .glavni-ekran,
   .plus {
     animation: none;
+  }
+
+  .zastor {
+    display: none;
   }
 
   html[data-otvoreno],
