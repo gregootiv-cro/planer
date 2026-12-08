@@ -48,8 +48,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .traka::before{content:"";position:absolute;left:0;right:0;top:-11px;height:12px;background:linear-gradient(-45deg,var(--traka) 8px,transparent 0) 0 100%/16px 16px repeat-x,linear-gradient(45deg,var(--traka) 8px,transparent 0) 0 100%/16px 16px repeat-x}
 .rucka{display:flex;align-items:center;justify-content:center;width:100%;height:64px;flex:none;font:600 17px/1 Outfit,sans-serif}
 .traka.otvorena .rucka{display:none}
-/* „otiv“ je crn; samo na crnom pregledu (s glavnog ekrana) mora biti svijetao da se vidi. */
-body:not(.obojeno) .traka .ime{color:var(--bijela)}
+/* „otiv“ je crn samo na bijelom glavnom ekranu; na Financijama, Planovima i Pregledu je bijel. */
+.puni .ime,.traka .ime{color:var(--bijela)}
 .traka:not(.otvorena) .vrh{display:none}
 .traka:not(.otvorena):not(.vuce) .sadrzaj-trake{visibility:hidden}
 .sadrzaj-trake{flex:1;overflow:auto;padding-top:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
