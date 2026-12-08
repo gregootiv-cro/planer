@@ -41,7 +41,7 @@ _Izbjegavati_: raspon, period
 _Izbjegavati_: zadatak, task, to-do
 
 **Račun**:
-**Obaveza** s iznosom koju se ispunjava plaćanjem; kad je plaćena, ista stavka postaje **Trošak**.
+Iznos za platiti do roka (npr. struja). Živi u **Financijama**, u prozorčiću Računi, a ne u **Planovima** (nije **Obaveza**). Plaćanjem postaje **Trošak** u **Kategoriji** Računi s Tekućeg; plaćanje se može poništiti.
 _Izbjegavati_: režija, uplatnica
 
 **Događaj**:

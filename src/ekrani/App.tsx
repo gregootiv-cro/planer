@@ -45,6 +45,8 @@ import { danasnjiDatum, sat, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
+import { RacuniIPretplate } from './RacuniIPretplate';
+import type { Poruka } from './poruka';
 
 export function App({ spremiste }: { spremiste: Spremiste }) {
   const [podaci, setPodaci] = useState<PodaciJezgre | null>(null);
@@ -179,6 +181,12 @@ function Glavno({
           {otvoreno === 'Financije' ? (
             <>
               <BlokSlobodno slobodno={slobodno(podaci, danas)} />
+              <RacuniIPretplate
+                podaci={podaci}
+                danas={danas}
+                izvrsi={izvrsi}
+                onPoruka={(p) => (p.ponisti ? setPoruka(p) : javi(p.tekst))}
+              />
               <DanasFinancije
                 danas={danasFinancije(podaci, danas)}
                 onUredi={(id) => {
@@ -322,11 +330,6 @@ function Glavno({
 }
 
 /** Kratka poruka na dnu ekrana; uz brisanje ima i Poništi (5 sekundi). */
-interface Poruka {
-  readonly tekst: string;
-  readonly ponisti?: () => Promise<unknown>;
-}
-
 /** Brzi unos je otvoren za novu Stavku ili za uređivanje postojeće (po id-u). */
 type OtvoreniBrziUnos = { readonly novi: true } | { readonly id: string };
 

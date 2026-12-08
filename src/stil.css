@@ -1144,3 +1144,122 @@ html[data-otvoreno] body {
 .list .polje-datum {
   margin-top: 10px;
 }
+
+/* Financije: prozorčići Računi i Pretplate ispod bloka Slobodno */
+.prozorcici {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.prozorcic {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  transition: transform 0.1s;
+}
+
+.prozorcic:active {
+  transform: scale(0.97);
+}
+
+.naslov-prozorcica {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.iznos-prozorcica {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.prozorcic .sitno {
+  font-size: 13px;
+  color: var(--mut);
+}
+
+/* Redovi Računa i Pretplata: naziv s opisom ispod, iznos desno */
+.obaveza.racun .naziv-obaveze {
+  flex: 1;
+  min-width: 0;
+}
+
+.obaveza.racun .kasni {
+  display: block;
+  font-size: 14px;
+}
+
+.obaveze-popis {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.mali-gumb {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: var(--acc);
+  color: var(--na-acc);
+  font-size: 15px;
+  font-weight: 600;
+  margin-left: 10px;
+}
+
+.mali-gumb.tihi {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.zbroj-pretplata {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 4px;
+  color: var(--mut);
+}
+
+.zbroj-pretplata b {
+  color: var(--ink);
+}
+
+.napomena.sitno {
+  font-size: 13px;
+}
+
+.oznaka-polja {
+  display: block;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.oznaka-polja .polje-opis {
+  margin-top: 4px;
+}
+
+.polje-iznosa {
+  position: relative;
+}
+
+.polje-iznosa .polje-opis {
+  font-size: 22px;
+  font-weight: 600;
+  padding-right: 34px;
+}
+
+.polje-iznosa span {
+  position: absolute;
+  right: 14px;
+  top: 10px;
+  font-size: 22px;
+  color: var(--mut);
+}

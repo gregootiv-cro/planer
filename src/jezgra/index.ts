@@ -113,6 +113,38 @@ export interface Dogadaj extends NoviDogadaj {
   readonly id: string;
 }
 
+/** Račun: iznos za platiti do roka. Živi samo u Financijama; plaćen postaje Trošak u Kategoriji Računi. */
+export interface NoviRacun {
+  readonly naziv: string;
+  readonly iznos: Iznos;
+  readonly rok: Datum;
+}
+
+export interface Racun extends NoviRacun {
+  readonly id: string;
+  /** id Troška kojim je plaćen; bez toga (ili ako je taj Trošak obrisan) još nije plaćen. */
+  readonly placen?: string;
+}
+
+export const PONAVLJANJA_PRETPLATE = ['Mjesečno', 'Godišnje'] as const;
+
+/** Pretplata: redoviti Trošak koji se plaća sam; upisuje ga potvrda plaće (#10). */
+export type NovaPretplata = {
+  readonly naziv: string;
+  readonly iznos: Iznos;
+  /** Dan u mjesecu (1–31). */
+  readonly dan: number;
+} & (
+  | { readonly ponavljanje: 'Mjesečno' }
+  | {
+      readonly ponavljanje: 'Godišnje';
+      /** Mjesec u godini (1–12). */
+      readonly mjesec: number;
+    }
+);
+
+export type Pretplata = NovaPretplata & { readonly id: string };
+
 export interface Obaveza extends NovaObaveza {
   readonly id: string;
   /** Kad je označena kao gotova; bez toga još nije gotova. */
@@ -137,6 +169,8 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly dodaneKategorije?: readonly Kategorija[];
   readonly obaveze?: readonly Obaveza[];
   readonly dogadaji?: readonly Dogadaj[];
+  readonly racuni?: readonly Racun[];
+  readonly pretplate?: readonly Pretplata[];
 }
 
 export function noviPodaci(): PodaciJezgre {
@@ -312,6 +346,149 @@ function dogadaji(podaci: PodaciJezgre): readonly Dogadaj[] {
   return podaci.dogadaji ?? [];
 }
 
+// Računi i Pretplate: popisi sa stalnim id-om (isti obrazac dodaj, uredi, obriši, vrati).
+
+/** Popisi u podacima koji se uređuju po id-u. */
+interface Popisi {
+  readonly racuni: Racun;
+  readonly pretplate: Pretplata;
+}
+const IME_POPISA = { racuni: 'Račun', pretplate: 'Pretplata' } as const;
+
+function popis<K extends keyof Popisi>(podaci: PodaciJezgre, kljuc: K): readonly Popisi[K][] {
+  return (podaci[kljuc] ?? []) as readonly Popisi[K][];
+}
+
+function dodajUPopis<K extends keyof Popisi>(
+  podaci: PodaciJezgre,
+  kljuc: K,
+  novo: Omit<Popisi[K], 'id'>,
+): PodaciJezgre {
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  return { ...podaci, [kljuc]: [...popis(podaci, kljuc), { id: String(id), ...novo }], zadnjiId: id };
+}
+
+function promijeniUPopisu<K extends keyof Popisi>(
+  podaci: PodaciJezgre,
+  kljuc: K,
+  id: string,
+  promjena: (stari: Popisi[K]) => Popisi[K],
+): PodaciJezgre {
+  if (!popis(podaci, kljuc).some((x) => x.id === id)) throw new Error(`${IME_POPISA[kljuc]} ${id} ne postoji.`);
+  return { ...podaci, [kljuc]: popis(podaci, kljuc).map((x) => (x.id === id ? promjena(x) : x)) };
+}
+
+function obrisiIzPopisa<K extends keyof Popisi>(podaci: PodaciJezgre, kljuc: K, id: string): PodaciJezgre {
+  if (!popis(podaci, kljuc).some((x) => x.id === id)) throw new Error(`${IME_POPISA[kljuc]} ${id} ne postoji.`);
+  return { ...podaci, [kljuc]: popis(podaci, kljuc).filter((x) => x.id !== id) };
+}
+
+/** Vraća obrisano točno kakvo je bilo (Poništi). */
+function vratiUPopis<K extends keyof Popisi>(podaci: PodaciJezgre, kljuc: K, obrisano: Popisi[K]): PodaciJezgre {
+  if (popis(podaci, kljuc).some((x) => x.id === obrisano.id)) {
+    throw new Error(`${IME_POPISA[kljuc]} ${obrisano.id} već postoji.`);
+  }
+  return { ...podaci, [kljuc]: [...popis(podaci, kljuc), obrisano] };
+}
+
+export const NAJDULJI_NAZIV_RACUNA = 40;
+
+export function dodajRacun(podaci: PodaciJezgre, novi: NoviRacun): PodaciJezgre {
+  return dodajUPopis(podaci, 'racuni', provjereniRacun(novi));
+}
+
+/** Novi naziv, iznos i rok; plaćenost ostaje kakva je bila. */
+export function urediRacun(podaci: PodaciJezgre, id: string, promjena: NoviRacun): PodaciJezgre {
+  const novi = provjereniRacun(promjena);
+  return promijeniUPopisu(podaci, 'racuni', id, (r) => ({ ...r, ...novi }));
+}
+
+export function obrisiRacun(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  return obrisiIzPopisa(podaci, 'racuni', id);
+}
+
+export function vratiRacun(podaci: PodaciJezgre, obrisan: Racun): PodaciJezgre {
+  return vratiUPopis(podaci, 'racuni', obrisan);
+}
+
+/** Plaćanje: upisuje Trošak (iznos se može razlikovati od Računa) u Kategoriji Računi s Tekućeg. */
+export function platiRacun(podaci: PodaciJezgre, id: string, iznos: Iznos, kada: Trenutak): PodaciJezgre {
+  const racun = popis(podaci, 'racuni').find((r) => r.id === id);
+  if (!racun) throw new Error(`Račun ${id} ne postoji.`);
+  if (trosakPlacanja(podaci, racun)) throw new Error(`Račun ${id} je već plaćen.`);
+  const sTroskom = dodajStavku(podaci, {
+    vrsta: 'Trošak',
+    iznos,
+    kada,
+    kategorija: KATEGORIJA_RACUNA,
+    novcanik: 'Tekući',
+    opis: racun.naziv,
+  });
+  return promijeniUPopisu(sTroskom, 'racuni', id, (r) => ({ ...r, placen: String(sTroskom.zadnjiId) }));
+}
+
+/** Račun opet nije plaćen: Trošak plaćanja se briše. */
+export function ponistiPlacanje(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  const racun = popis(podaci, 'racuni').find((r) => r.id === id);
+  if (!racun) throw new Error(`Račun ${id} ne postoji.`);
+  const trosak = trosakPlacanja(podaci, racun);
+  const bezTroska = trosak ? obrisiStavku(podaci, trosak.id) : podaci;
+  return promijeniUPopisu(bezTroska, 'racuni', id, ({ placen: _, ...r }) => r);
+}
+
+/** Kategorija troškova u koju ide plaćeni Račun. */
+const KATEGORIJA_RACUNA = 'racuni';
+
+function provjereniRacun(novi: NoviRacun): NoviRacun {
+  const naziv = provjereniNaziv(novi.naziv, 'Računa', NAJDULJI_NAZIV_RACUNA);
+  const iznos = provjereniIznos(novi.iznos);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(novi.rok)) throw new GreskaJezgre('Odaberi rok.');
+  return { naziv, iznos, rok: novi.rok };
+}
+
+export const NAJDULJI_NAZIV_PRETPLATE = 40;
+
+export function dodajPretplatu(podaci: PodaciJezgre, nova: NovaPretplata): PodaciJezgre {
+  return dodajUPopis(podaci, 'pretplate', provjerenaPretplata(nova));
+}
+
+export function urediPretplatu(podaci: PodaciJezgre, id: string, promjena: NovaPretplata): PodaciJezgre {
+  const nova = provjerenaPretplata(promjena);
+  return promijeniUPopisu(podaci, 'pretplate', id, () => ({ id, ...nova }));
+}
+
+export function obrisiPretplatu(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  return obrisiIzPopisa(podaci, 'pretplate', id);
+}
+
+export function vratiPretplatu(podaci: PodaciJezgre, obrisana: Pretplata): PodaciJezgre {
+  return vratiUPopis(podaci, 'pretplate', obrisana);
+}
+
+function provjerenaPretplata(nova: NovaPretplata): NovaPretplata {
+  const naziv = provjereniNaziv(nova.naziv, 'Pretplate', NAJDULJI_NAZIV_PRETPLATE);
+  const iznos = provjereniIznos(nova.iznos);
+  const { dan } = nova;
+  if (!Number.isInteger(dan) || dan < 1 || dan > 31) throw new GreskaJezgre('Dan mora biti od 1 do 31.');
+  if (nova.ponavljanje === 'Mjesečno') return { naziv, iznos, ponavljanje: 'Mjesečno', dan };
+  const { mjesec } = nova;
+  if (!Number.isInteger(mjesec) || mjesec < 1 || mjesec > 12) throw new GreskaJezgre('Odaberi mjesec.');
+  return { naziv, iznos, ponavljanje: 'Godišnje', dan, mjesec };
+}
+
+/** Sređeni naziv; prazan ili predug je greška („Upiši naziv Računa.“). */
+function provjereniNaziv(naziv: string, cega: string, najdulji: number): string {
+  const sredeni = srediNaziv(naziv);
+  if (!sredeni) throw new GreskaJezgre(`Upiši naziv ${cega}.`);
+  if (sredeni.length > najdulji) throw new GreskaJezgre(`Naziv ${cega} može imati najviše ${najdulji} znakova.`);
+  return sredeni;
+}
+
+function provjereniIznos(iznos: Iznos): Iznos {
+  if (!Number.isInteger(iznos) || iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
+  return iznos;
+}
+
 /** Kvačica: Obaveza je gotova u trenutku `kada`. */
 export function oznaciGotovom(podaci: PodaciJezgre, id: string, kada: Trenutak): PodaciJezgre {
   return promijeniObavezu(podaci, id, (o) => ({ ...o, gotova: kada }));
@@ -371,7 +548,7 @@ function ucinak(s: Stavka, novcanik: Novcanik): Iznos {
 }
 
 export interface Slobodno {
-  /** Stanje Tekućeg i Gotovine (Štedni se ne dira). */
+  /** Stanje Tekućeg i Gotovine (Štedni se ne dira) minus neplaćeni Računi do plaće. */
   readonly iznos: Iznos;
   /** Datum sljedeće Očekivane plaće (danas ili kasnije). */
   readonly datumPlace: Datum;
@@ -390,8 +567,8 @@ const EURO = 100;
 // traje dalje i plaća je „kasni“. #10 to mora zamijeniti.
 export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
   const { placa } = postavljeno(podaci);
-  const iznos = stanje(podaci, 'Tekući') + stanje(podaci, 'Gotovina');
   const datumPlace = sljedeciDanPlace(danas, placa.dan);
+  const iznos = stanje(podaci, 'Tekući') + stanje(podaci, 'Gotovina') - zbroj(neplaceniDo(podaci, datumPlace));
   const prosla = proslaPlaca(danas, placa.dan);
   const daniDoPlace = razlikaDana(danas, datumPlace);
   return {
@@ -400,6 +577,70 @@ export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
     daniDoPlace,
     poDanu: Math.floor(iznos / Math.max(daniDoPlace, 1) / EURO) * EURO,
     proteklo: razlikaDana(prosla, danas) / razlikaDana(prosla, datumPlace),
+  };
+}
+
+/** Neplaćeni Računi s rokom do (uključivo) zadanog dana, i oni koji kasne. */
+function neplaceniDo(podaci: PodaciJezgre, dan: Datum): readonly Racun[] {
+  return popis(podaci, 'racuni').filter((r) => !trosakPlacanja(podaci, r) && r.rok <= dan);
+}
+
+/** Trošak kojim je Račun plaćen, ako postoji. */
+function trosakPlacanja(podaci: PodaciJezgre, r: Racun): Stavka | undefined {
+  return r.placen === undefined ? undefined : stavka(podaci, r.placen);
+}
+
+export type RacunZaPrikaz = Racun & {
+  /** Rok je prošao, a Račun nije plaćen. */
+  readonly kasni: boolean;
+  /** Plaćeni: koliko je plaćeno i kada. */
+  readonly placeno?: { readonly iznos: Iznos; readonly kada: Trenutak };
+};
+
+export interface RacuniDoPlace {
+  /** Svi neplaćeni Računi, po roku. */
+  readonly zaPlatiti: readonly RacunZaPrikaz[];
+  /** Zbroj neplaćenih Računa s rokom do plaće (oduzima se od Slobodnog). */
+  readonly doPlace: Iznos;
+  readonly brojDoPlace: number;
+  /** Računi plaćeni od prošle plaće, zadnji plaćeni prvi. */
+  readonly placeni: readonly RacunZaPrikaz[];
+}
+
+export function racuni(podaci: PodaciJezgre, danas: Datum): RacuniDoPlace {
+  const { placa } = postavljeno(podaci);
+  const doPlace = neplaceniDo(podaci, sljedeciDanPlace(danas, placa.dan));
+  const odPlace = proslaPlaca(danas, placa.dan);
+  const sve = popis(podaci, 'racuni').map((r): RacunZaPrikaz => {
+    const t = trosakPlacanja(podaci, r);
+    return t ? { ...r, kasni: false, placeno: { iznos: t.iznos, kada: t.kada } } : { ...r, kasni: r.rok < danas };
+  });
+  return {
+    zaPlatiti: sve.filter((r) => !r.placeno).sort((a, b) => a.rok.localeCompare(b.rok)),
+    doPlace: zbroj(doPlace),
+    brojDoPlace: doPlace.length,
+    placeni: sve
+      .filter((r) => r.placeno && r.placeno.kada.slice(0, 10) >= odPlace)
+      .sort((a, b) => b.placeno!.kada.localeCompare(a.placeno!.kada)),
+  };
+}
+
+export interface PretplatePopis {
+  /** Prvo mjesečne, pa godišnje; unutar toga po danu u godini. */
+  readonly popis: readonly Pretplata[];
+  /** Zbroj mjesečnih Pretplata. */
+  readonly mjesecno: Iznos;
+  /** Zbroj godišnjih Pretplata. */
+  readonly godisnje: Iznos;
+}
+
+export function pretplate(podaci: PodaciJezgre): PretplatePopis {
+  const kljuc = (x: Pretplata) => (x.ponavljanje === 'Mjesečno' ? 0 : x.mjesec * 100) + x.dan;
+  const sve = [...popis(podaci, 'pretplate')].sort((a, b) => kljuc(a) - kljuc(b));
+  return {
+    popis: sve,
+    mjesecno: zbroj(sve.filter((x) => x.ponavljanje === 'Mjesečno')),
+    godisnje: zbroj(sve.filter((x) => x.ponavljanje === 'Godišnje')),
   };
 }
 
