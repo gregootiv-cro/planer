@@ -1,4 +1,4 @@
-import type { DanasNovac as Upit, StavkaZaPrikaz } from '../jezgra';
+import type { DanasNovac as Upit, NoviPrijenos, StavkaZaPrikaz } from '../jezgra';
 import { sat } from './datum';
 import { prikaziIznos } from './iznos';
 
@@ -23,6 +23,11 @@ export function DanasNovac({ danas, onUredi }: { danas: Upit; onUredi: (id: stri
   );
 }
 
+/** „Tekući → Štedni“ */
+export function smjerPrijenosa({ iz, u }: Pick<NoviPrijenos, 'iz' | 'u'>): string {
+  return `${iz} → ${u}`;
+}
+
 /** Predznak iznosa i CSS klasa reda za svaku vrstu Stavke. */
 const IZGLED = {
   Trošak: { predznak: '−', klasa: 'vrsta-trosak' },
@@ -32,7 +37,7 @@ const IZGLED = {
 
 /** Jedan red: Trošak s −iznosom, Prihod s +iznosom, Prijenos „Tekući → Štedni“ bez predznaka. */
 function RedCrte({ stavka: s, onUredi }: { stavka: StavkaZaPrikaz; onUredi: () => void }) {
-  const naziv = s.vrsta === 'Prijenos' ? `${s.iz} → ${s.u}` : s.kategorija.naziv;
+  const naziv = s.vrsta === 'Prijenos' ? smjerPrijenosa(s) : s.kategorija.naziv;
   const boja = s.vrsta === 'Prijenos' ? undefined : s.kategorija.boja;
   const podnaslov = [s.vrsta === 'Prijenos' && s.stednja && 'Štednja', s.opis].filter(Boolean).join(' · ');
   const { predznak, klasa } = IZGLED[s.vrsta];

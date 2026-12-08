@@ -10,7 +10,7 @@ import {
   slobodno,
   stanje,
   zapocni,
-  kategorijePrihoda,
+  kategorijeVrste,
   obrisiStavku,
   stavka,
   urediStavku,
@@ -291,7 +291,7 @@ describe('Jezgra', () => {
     const podaci = zapocni(noviPodaci(), pocetak); // Tekući 800 €, Gotovina 50 €, Štedni 2.000 €
 
     it('Kategorije prihoda su Plaća i Razno', () => {
-      expect(kategorijePrihoda().map((k) => k.naziv)).toEqual(['Plaća', 'Razno']);
+      expect(kategorijeVrste(podaci, 'Prihod').map((k) => k.naziv)).toEqual(['Plaća', 'Razno']);
     });
 
     it('povećava Stanje odabranog Novčanika i Slobodno', () => {

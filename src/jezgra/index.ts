@@ -77,10 +77,15 @@ export interface NoviPrijenos extends NovacUStavci {
 
 export type NovaStavka = NoviTrosak | NoviPrihod | NoviPrijenos;
 
-type SId<T> = T & { readonly id: string };
-export type Trosak = SId<NoviTrosak>;
-export type Prihod = SId<NoviPrihod>;
-export type Prijenos = SId<NoviPrijenos>;
+/** Vrste Stavki s novcem, redom kojim se nude u brzom unosu. */
+export const VRSTE_NOVCA = ['Trošak', 'Prihod', 'Prijenos'] as const satisfies readonly NovaStavka['vrsta'][];
+/** Vrste Stavki koje imaju Kategoriju. */
+export type VrstaSKategorijom = 'Trošak' | 'Prihod';
+
+type SaIdom<T> = T & { readonly id: string };
+export type Trosak = SaIdom<NoviTrosak>;
+export type Prihod = SaIdom<NoviPrihod>;
+export type Prijenos = SaIdom<NoviPrijenos>;
 
 /** Za sada Stavke postoje samo za novac; Obaveze i Događaji stižu u sljedećim zadacima. */
 export type Stavka = Trosak | Prihod | Prijenos;
@@ -124,7 +129,7 @@ export const NAJDULJI_OPIS = 80;
 
 export function dodajStavku(podaci: PodaciJezgre, nova: NovaStavka): PodaciJezgre {
   const id = (podaci.zadnjiId ?? 0) + 1;
-  const dodana = { ...provjerenaPromjena(podaci, nova), id: String(id), kada: nova.kada } as Stavka;
+  const dodana = provjerenaStavka(podaci, nova, String(id), nova.kada);
   return { ...podaci, stavke: [...podaci.stavke, dodana], zadnjiId: id };
 }
 
@@ -132,7 +137,7 @@ export function urediStavku(podaci: PodaciJezgre, id: string, promjena: Promjena
   const stara = stavka(podaci, id);
   if (!stara) throw new Error(`Stavka ${id} ne postoji.`);
   if (stara.vrsta !== promjena.vrsta) throw new Error(`Stavka ${id} je ${stara.vrsta}, ne ${promjena.vrsta}.`);
-  const nova = { ...provjerenaPromjena(podaci, promjena), id, kada: stara.kada } as Stavka;
+  const nova = provjerenaStavka(podaci, promjena, id, stara.kada);
   return { ...podaci, stavke: podaci.stavke.map((s) => (s.id === id ? nova : s)) };
 }
 
@@ -144,8 +149,13 @@ export function obrisiStavku(podaci: PodaciJezgre, id: string): PodaciJezgre {
 /** Vraća obrisanu Stavku točno kakva je bila (Poništi). */
 export function vratiStavku(podaci: PodaciJezgre, obrisana: Stavka): PodaciJezgre {
   if (stavka(podaci, obrisana.id)) throw new Error(`Stavka ${obrisana.id} već postoji.`);
-  const vracena = { ...provjerenaPromjena(podaci, obrisana), id: obrisana.id, kada: obrisana.kada } as Stavka;
+  const vracena = provjerenaStavka(podaci, obrisana, obrisana.id, obrisana.kada);
   return { ...podaci, stavke: [...podaci.stavke, vracena] };
+}
+
+function provjerenaStavka(podaci: PodaciJezgre, promjena: PromjenaStavke, id: string, kada: Trenutak): Stavka {
+  // Sigurno: provjerenaPromjena vraća istu vrstu koju je primila, a id i kada su zajednički svim vrstama.
+  return { ...provjerenaPromjena(podaci, promjena), id, kada } as Stavka;
 }
 
 /** Pravila za iznos, Kategoriju, Novčanike i Opis, ista pri dodavanju, uređivanju i vraćanju.
@@ -166,8 +176,7 @@ function provjerenaPromjena(podaci: PodaciJezgre, promjena: PromjenaStavke): Pro
     return { vrsta: 'Prijenos', iz, u, ...zajednicko };
   }
   const { vrsta, kategorija, novcanik } = promjena;
-  const kategorije = vrsta === 'Trošak' ? kategorijeTroskova(podaci) : KATEGORIJE_PRIHODA;
-  if (!kategorije.some((k) => k.id === kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
+  if (!kategorijeVrste(podaci, vrsta).some((k) => k.id === kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
   return { vrsta, kategorija, novcanik, ...zajednicko };
 }
 
@@ -201,8 +210,9 @@ export function kategorijeTroskova(podaci: PodaciJezgre): readonly Kategorija[] 
   return [...POCETNE_KATEGORIJE_TROSKOVA, ...(podaci.dodaneKategorije ?? [])];
 }
 
-export function kategorijePrihoda(): readonly Kategorija[] {
-  return KATEGORIJE_PRIHODA;
+/** Kategorije koje se nude za Trošak (početne i dodane) ili Prihod (Plaća i Razno). */
+export function kategorijeVrste(podaci: PodaciJezgre, vrsta: VrstaSKategorijom): readonly Kategorija[] {
+  return vrsta === 'Trošak' ? kategorijeTroskova(podaci) : KATEGORIJE_PRIHODA;
 }
 
 /** Kategorija troškova s tim nazivom, bez obzira na velika i mala slova i višak razmaka. */
@@ -290,18 +300,14 @@ export function danasNovac(podaci: PodaciJezgre, danas: Datum): DanasNovac {
 }
 
 function zaPrikaz(podaci: PodaciJezgre, s: Stavka): StavkaZaPrikaz {
-  switch (s.vrsta) {
-    case 'Trošak':
-      return { ...s, kategorija: kategorijaIliRazno(kategorijeTroskova(podaci), s.kategorija, 'razno') };
-    case 'Prihod':
-      return { ...s, kategorija: kategorijaIliRazno(KATEGORIJE_PRIHODA, s.kategorija, 'prihod-razno') };
-    case 'Prijenos':
-      return { ...s, stednja: s.u === 'Štedni' };
-  }
+  if (s.vrsta === 'Prijenos') return { ...s, stednja: s.u === 'Štedni' };
+  // Nepoznata Kategorija (ne bi se smjelo dogoditi) prikazuje se kao Razno, koje je zadnje u popisu.
+  const kategorije = kategorijeVrste(podaci, s.vrsta);
+  return { ...s, kategorija: kategorije.find((k) => k.id === s.kategorija) ?? razno(kategorije) };
 }
 
-function kategorijaIliRazno(kategorije: readonly Kategorija[], id: string, razno: string): Kategorija {
-  return kategorije.find((k) => k.id === id) ?? kategorije.find((k) => k.id === razno)!;
+function razno(kategorije: readonly Kategorija[]): Kategorija {
+  return kategorije.find((k) => k.naziv === 'Razno')!;
 }
 
 export function stavka(podaci: PodaciJezgre, id: string): Stavka | undefined {

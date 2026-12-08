@@ -5,8 +5,7 @@ import {
   dodajStavku,
   jePostavljeno,
   kategorijaPoNazivu,
-  kategorijePrihoda,
-  kategorijeTroskova,
+  kategorijeVrste,
   noviPodaci,
   obrisiStavku,
   slobodno,
@@ -20,7 +19,7 @@ import {
 import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
 import { BrziUnos } from './BrziUnos';
-import { DanasNovac } from './DanasNovac';
+import { DanasNovac, smjerPrijenosa } from './DanasNovac';
 import { danasnjiDatum, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
@@ -73,11 +72,9 @@ function Glavno({
   const [ekran, setEkran] = useState<Ekran>('Danas');
   // Odabrana strana ostaje ista kad se promijeni ekran.
   const [strana, setStrana] = useState<Strana>('Plan');
-  /** Brzi unos: zatvoren, za novu Stavku ili za uređivanje postojeće (po id-u). */
-  const [brziUnos, setBrziUnos] = useState<null | { novi: true } | { id: string }>(null);
+  const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
-  const kategorije = kategorijeTroskova(podaci);
   const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
 
   /** Obična poruka se makne čim se nešto otvori; poruka s Poništi ostaje svojih 5 sekundi. */
@@ -85,11 +82,11 @@ function Glavno({
   /** Nova poruka ne istiskuje poruku s Poništi. */
   const javi = (tekst: string) => setPoruka((p) => (p?.ponisti ? p : { tekst }));
   /** „Hrana 14,50 €“, „Plaća 1.350 €“ ili „Tekući → Štedni 200 €“, za poruke. */
-  const kratko = (s: PromjenaStavke) => {
+  const opisZaPoruku = (s: PromjenaStavke) => {
     const sto =
       s.vrsta === 'Prijenos'
-        ? `${s.iz} → ${s.u}`
-        : (s.vrsta === 'Trošak' ? kategorije : kategorijePrihoda()).find((k) => k.id === s.kategorija)?.naziv;
+        ? smjerPrijenosa(s)
+        : kategorijeVrste(podaci, s.vrsta).find((k) => k.id === s.kategorija)?.naziv;
     return `${sto} ${prikaziIznos(s.iznos)}`;
   };
 
@@ -140,7 +137,7 @@ function Glavno({
         <BrziUnos
           key={nacin.key}
           pocetno={nacin.spremljena}
-          kategorijeTroskova={kategorije}
+          podaci={podaci}
           onZatvori={() => setBrziUnos(null)}
           onDodajKategoriju={async (nova) => {
             const novi = await izvrsi((p) => dodajKategoriju(p, nova));
@@ -149,7 +146,7 @@ function Glavno({
           onSpremi={async (promjena) => {
             await izvrsi(nacin.naredba(promjena));
             setBrziUnos(null);
-            javi(`Spremljeno: ${kratko(promjena)}`);
+            javi(`Spremljeno: ${opisZaPoruku(promjena)}`);
           }}
           onObrisi={
             nacin.spremljena &&
@@ -158,7 +155,7 @@ function Glavno({
               await izvrsi((p) => obrisiStavku(p, obrisana.id));
               setBrziUnos(null);
               setPoruka({
-                tekst: `Obrisano: ${kratko(obrisana)}`,
+                tekst: `Obrisano: ${opisZaPoruku(obrisana)}`,
                 ponisti: () => izvrsi((p) => vratiStavku(p, obrisana)),
               });
             })
@@ -197,8 +194,11 @@ interface Poruka {
   readonly ponisti?: () => Promise<unknown>;
 }
 
+/** Brzi unos je otvoren za novu Stavku ili za uređivanje postojeće (po id-u). */
+type OtvoreniBrziUnos = { readonly novi: true } | { readonly id: string };
+
 /** Nova Stavka ili uređivanje postojeće: početne vrijednosti i naredba koju Spremi šalje. */
-function nacinBrzogUnosa(brziUnos: { novi: true } | { id: string }, podaci: PodaciJezgre) {
+function nacinBrzogUnosa(brziUnos: OtvoreniBrziUnos, podaci: PodaciJezgre) {
   if ('novi' in brziUnos) {
     return {
       key: 'novi',

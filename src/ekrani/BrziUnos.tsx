@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import {
   GreskaJezgre,
-  kategorijePrihoda,
+  kategorijeVrste,
   NAJDULJI_OPIS,
   NOVCANICI,
-  type Kategorija,
+  VRSTE_NOVCA,
   type NovaKategorija,
   type Novcanik,
+  type PodaciJezgre,
   type PromjenaStavke,
 } from '../jezgra';
 import { procitajIznos, tekstIznosa } from './iznos';
@@ -15,8 +16,7 @@ import { pritisni, TIPKE, type Tipka } from './tipkovnica';
 
 const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši zadnji znak' };
 
-const VRSTE = ['Trošak', 'Prihod', 'Prijenos'] as const;
-type Vrsta = (typeof VRSTE)[number];
+type Vrsta = (typeof VRSTE_NOVCA)[number];
 
 /**
  * Brzi unos u Novac: Trošak (zadano), Prihod ili Prijenos. Iznos, dodir na Kategoriju, Spremi.
@@ -25,14 +25,15 @@ type Vrsta = (typeof VRSTE)[number];
  */
 export function BrziUnos({
   pocetno,
-  kategorijeTroskova,
+  podaci,
   onSpremi,
   onObrisi,
   onDodajKategoriju,
   onZatvori,
 }: {
   pocetno?: PromjenaStavke;
-  kategorijeTroskova: readonly Kategorija[];
+  /** Za ponudu Kategorija (i onih koje je korisnik dodao). */
+  podaci: PodaciJezgre;
   onSpremi: (promjena: PromjenaStavke) => Promise<void>;
   /** Samo pri uređivanju: briše Stavku (nakon potvrde). */
   onObrisi?: () => Promise<void>;
@@ -96,7 +97,7 @@ export function BrziUnos({
         ? null
         : { vrsta, iznos, kategorija, novcanik, opis };
   const spremno = iznos > 0 && promjena !== null;
-  const kategorije = vrsta === 'Trošak' ? kategorijeTroskova : kategorijePrihoda();
+  const kategorije = vrsta === 'Prijenos' ? [] : kategorijeVrste(podaci, vrsta);
   const naslov = `${pocetno ? 'Uredi' : 'Novi'} ${vrsta}`;
 
   async function spremi() {
@@ -124,7 +125,7 @@ export function BrziUnos({
 
         {!pocetno && (
           <div role="radiogroup" aria-label="Vrsta" className="novcanici vrste">
-            {VRSTE.map((v) => (
+            {VRSTE_NOVCA.map((v) => (
               <button
                 key={v}
                 type="button"
