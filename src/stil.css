@@ -347,6 +347,12 @@ html[data-otvoreno] .slobodno {
   box-shadow: 0 0 0 3px var(--bg);
 }
 
+html[data-otvoreno] .crta li::before {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 4px var(--bg);
+}
+
 .crta .sat {
   position: absolute;
   left: -64px;
@@ -499,6 +505,11 @@ html[data-otvoreno] .list {
   width: 10px;
   height: 10px;
   border-radius: 50%;
+}
+
+/* Na zelenoj i crvenoj pozadini točkica dobiva obrub u boji teksta, da se vidi i kad je slične boje. */
+html[data-otvoreno] .cip i {
+  box-shadow: 0 0 0 1.5px currentColor;
 }
 
 .cip[aria-checked='true'] {
