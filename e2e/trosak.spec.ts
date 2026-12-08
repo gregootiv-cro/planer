@@ -153,6 +153,17 @@ test.describe('brisanje Troška', () => {
     await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('835,50 €');
   });
 
+  test('Poništi ostaje i kad se u međuvremenu otvori brzi unos', async ({ page }) => {
+    const uredi = page.getByRole('dialog', { name: 'Uredi Trošak' });
+    await uredi.getByRole('button', { name: 'Obriši Trošak' }).tap();
+    await uredi.getByRole('button', { name: 'Da, obriši' }).tap();
+
+    await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+    await page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('button', { name: 'Odustani' }).tap();
+    await page.getByRole('status').getByRole('button', { name: 'Poništi' }).tap();
+    await expect(page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem')).toHaveCount(1);
+  });
+
   test('brisanje traži potvrdu; odustajanje ništa ne mijenja', async ({ page }) => {
     const uredi = page.getByRole('dialog', { name: 'Uredi Trošak' });
     await uredi.getByRole('button', { name: 'Obriši Trošak' }).tap();

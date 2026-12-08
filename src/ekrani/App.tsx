@@ -80,6 +80,12 @@ function Glavno({
   const kategorije = kategorijeTroskova(podaci);
   const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
 
+  /** Obična poruka se makne čim se nešto otvori; poruka s Poništi ostaje svojih 5 sekundi. */
+  const zatvoriPorukuBezPonisti = () => setPoruka((p) => (p?.ponisti ? p : null));
+  /** Nova poruka ne istiskuje poruku s Poništi. */
+  const javi = (tekst: string) => setPoruka((p) => (p?.ponisti ? p : { tekst }));
+  const nazivKategorije = (id: string) => kategorije.find((k) => k.id === id)?.naziv;
+
   useEffect(() => {
     if (!poruka) return;
     const t = setTimeout(() => setPoruka(null), poruka.ponisti ? 5000 : 2500);
@@ -102,7 +108,7 @@ function Glavno({
             <DanasNovac
               danas={danasNovac(podaci, danas)}
               onUredi={(t) => {
-                setPoruka(null);
+                zatvoriPorukuBezPonisti();
                 setBrziUnos(t);
               }}
             />
@@ -115,7 +121,7 @@ function Glavno({
           className="plus"
           aria-label="Dodaj Trošak"
           onClick={() => {
-            setPoruka(null);
+            zatvoriPorukuBezPonisti();
             setBrziUnos('novi');
           }}
         >
@@ -137,18 +143,16 @@ function Glavno({
           onSpremi={async (promjena) => {
             await izvrsi(nacin.naredba(promjena));
             setBrziUnos(null);
-            const naziv = kategorije.find((k) => k.id === promjena.kategorija)?.naziv;
-            setPoruka({ tekst: `Spremljeno: ${naziv} ${prikaziIznos(promjena.iznos)}` });
+            javi(`Spremljeno: ${nazivKategorije(promjena.kategorija)} ${prikaziIznos(promjena.iznos)}`);
           }}
           onObrisi={
-            nacin.obrisani &&
+            nacin.spremljeni &&
             (async () => {
-              const obrisani = nacin.obrisani!;
+              const obrisani = nacin.spremljeni!;
               await izvrsi((p) => obrisiTrosak(p, obrisani.id));
               setBrziUnos(null);
-              const naziv = kategorije.find((k) => k.id === obrisani.kategorija)?.naziv;
               setPoruka({
-                tekst: `Obrisano: ${naziv} ${prikaziIznos(obrisani.iznos)}`,
+                tekst: `Obrisano: ${nazivKategorije(obrisani.kategorija)} ${prikaziIznos(obrisani.iznos)}`,
                 ponisti: () => izvrsi((p) => vratiTrosak(p, obrisani)),
               });
             })
@@ -165,7 +169,11 @@ function Glavno({
               onClick={async () => {
                 const ponisti = poruka.ponisti!;
                 setPoruka(null);
-                await ponisti();
+                try {
+                  await ponisti();
+                } catch {
+                  setPoruka({ tekst: 'Vraćanje nije uspjelo.' });
+                }
               }}
             >
               Poništi
@@ -190,7 +198,7 @@ function nacinBrzogUnosa(brziUnos: 'novi' | TrosakZaPrikaz, podaci: PodaciJezgre
       key: 'novi',
       naslov: 'Novi Trošak',
       pocetno: undefined,
-      obrisani: undefined,
+      spremljeni: undefined,
       naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) =>
         dodajTrosak(p, { ...promjena, kada: trenutniTrenutak() }),
     };
@@ -201,7 +209,7 @@ function nacinBrzogUnosa(brziUnos: 'novi' | TrosakZaPrikaz, podaci: PodaciJezgre
     naslov: 'Uredi Trošak',
     pocetno: { iznos, kategorija: kategorija.id, novcanik, opis },
     /** Trošak točno kakav je spremljen, za brisanje i Poništi. */
-    obrisani: trosak(podaci, id),
+    spremljeni: trosak(podaci, id),
     naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) => urediTrosak(p, id, promjena),
   };
 }

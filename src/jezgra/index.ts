@@ -91,9 +91,9 @@ export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgr
 
 export const NAJDULJI_OPIS = 80;
 
-export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJezgre {
+export function dodajTrosak(podaci: PodaciJezgre, novi: NoviTrosak): PodaciJezgre {
   const id = (podaci.zadnjiId ?? 0) + 1;
-  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', kada: trosak.kada, ...provjerenaPromjena(podaci, trosak) };
+  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', kada: novi.kada, ...provjerenaPromjena(podaci, novi) };
   return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
 }
 
@@ -115,7 +115,9 @@ export function obrisiTrosak(podaci: PodaciJezgre, id: string): PodaciJezgre {
 /** Vraća obrisani Trošak točno kakav je bio (Poništi). */
 export function vratiTrosak(podaci: PodaciJezgre, obrisani: Trosak): PodaciJezgre {
   if (podaci.stavke.some((s) => s.id === obrisani.id)) throw new Error(`Stavka ${obrisani.id} već postoji.`);
-  return { ...podaci, stavke: [...podaci.stavke, obrisani] };
+  const { id, kada } = obrisani;
+  const vraceni: Trosak = { id, vrsta: 'Trošak', kada, ...provjerenaPromjena(podaci, obrisani) };
+  return { ...podaci, stavke: [...podaci.stavke, vraceni] };
 }
 
 /** Pravila za iznos, Kategoriju i Opis, ista pri dodavanju i uređivanju. Prazan Opis se izostavlja. */

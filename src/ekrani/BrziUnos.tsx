@@ -51,6 +51,18 @@ export function BrziUnos({
   const [greska, setGreska] = useState<string | null>(null);
   const [novaOtvorena, setNovaOtvorena] = useState(false);
   const [potvrdaBrisanja, setPotvrdaBrisanja] = useState(false);
+  const [brise, setBrise] = useState(false);
+
+  async function obrisi() {
+    if (!onObrisi || brise) return; // dvostruki dodir briše samo jednom
+    setBrise(true);
+    try {
+      await onObrisi();
+    } catch {
+      setBrise(false);
+      setGreska('Brisanje nije uspjelo. Pokušaj ponovo.');
+    }
+  }
 
   async function dodajKategoriju(nova: NovaKategorija) {
     setKategorija(await onDodajKategoriju(nova)); // greške prikazuje obrazac
@@ -162,7 +174,7 @@ export function BrziUnos({
               <button type="button" className="poveznica" onClick={() => setPotvrdaBrisanja(false)}>
                 Ne briši
               </button>
-              <button type="button" className="opasno" onClick={onObrisi}>
+              <button type="button" className="opasno" disabled={brise} onClick={obrisi}>
                 Da, obriši
               </button>
             </div>

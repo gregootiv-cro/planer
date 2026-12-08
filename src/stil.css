@@ -7,6 +7,8 @@
   --line: light-dark(#e3e5ea, #262932);
   --acc: light-dark(#1d45e0, #6f8cff);
   --crvena: light-dark(#d6262b, #ff6b6b);
+  /* Naglasak na tamnoj poruci (poruka ima obrnute boje od ekrana) */
+  --acc-na-poruci: light-dark(#8fa8ff, #1d45e0);
 }
 
 * {
@@ -457,6 +459,9 @@ h1 {
   border-radius: 20px;
   font-size: 14px;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 /* Nova Kategorija u brzom unosu */
@@ -545,13 +550,7 @@ h1 {
   padding: 8px 14px;
 }
 
-.poruka {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
 .ponisti {
-  color: light-dark(#8fa8ff, #1d45e0);
+  color: var(--acc-na-poruci);
   font-weight: 700;
 }

@@ -273,5 +273,10 @@ describe('Jezgra', () => {
       expect(() => obrisiTrosak(sTroskom, 'nema')).toThrow();
       expect(() => vratiTrosak(sTroskom, trosak(sTroskom, id)!)).toThrow();
     });
+
+    it('i vraćeni Trošak mora poštovati pravila', () => {
+      const p = obrisiTrosak(sTroskom, id);
+      expect(() => vratiTrosak(p, { ...trosak(sTroskom, id)!, iznos: 0 })).toThrow('Upiši iznos.');
+    });
   });
 });
