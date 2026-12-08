@@ -93,5 +93,5 @@ Skupina kojoj pripada **Trošak** ili **Prihod** (npr. Hrana, Auto, Pretplate, R
 _Izbjegavati_: tag, oznaka, Ostalo
 
 **Opis**:
-Neobavezan kratki tekst uz **Trošak** koji pobliže kaže na što je novac otišao (npr. **Kategorija** Hrana, Opis „Ručak s kolegama“). Ne zamjenjuje **Kategoriju**.
+Neobavezan kratki tekst uz **Trošak**, **Prihod** ili **Prijenos** koji pobliže kaže o kojem je novcu riječ (npr. **Kategorija** Hrana, Opis „Ručak s kolegama“). Ne zamjenjuje **Kategoriju**.
 _Izbjegavati_: bilješka, napomena, komentar

@@ -1,0 +1,109 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { strana, zapocni } from './pomoc';
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-07T10:00:00'));
+  await page.goto('./');
+  await zapocni(page, { tekuci: '800', gotovina: '50', stedni: '2000' }); // Slobodno 850 €
+  await strana(page, 'Novac');
+});
+
+async function upisi(dijalog: Locator, tipke: string) {
+  for (const t of tipke) await dijalog.getByRole('button', { name: t === ',' ? 'Zarez' : t, exact: true }).tap();
+}
+
+const slobodno = (page: Page) => page.getByRole('region', { name: 'Slobodno do plaće' });
+const stavke = (page: Page) => page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem');
+
+test('Prihod od 100 € u Gotovinu: Kategorije prihoda su Plaća i Razno, Slobodno raste', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prihod' }).tap();
+  const prihod = page.getByRole('dialog', { name: 'Novi Prihod' });
+
+  await expect(prihod.getByRole('radiogroup', { name: 'Kategorija' }).getByRole('radio')).toHaveText(['Plaća', 'Razno']);
+  await expect(prihod.getByRole('button', { name: '+ Nova' })).toHaveCount(0);
+  await upisi(prihod, '100');
+  await prihod.getByRole('radio', { name: 'Razno' }).tap();
+  await prihod.getByRole('radio', { name: 'Gotovina' }).tap();
+  await prihod.getByRole('button', { name: 'Spremi' }).tap();
+
+  await expect(prihod).toBeHidden();
+  await expect(stavke(page)).toHaveText(['10:00Razno+100 €']);
+  await expect(slobodno(page)).toContainText('950 €');
+  await expect(page.getByText('potrošeno 0 €')).toBeVisible();
+});
+
+test('Prijenos 200 € s Tekućeg u Štedni je Štednja i smanjuje Slobodno', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prijenos' }).tap();
+  const prijenos = page.getByRole('dialog', { name: 'Novi Prijenos' });
+
+  await expect(prijenos.getByRole('radiogroup', { name: 'Iz' }).getByRole('radio', { name: 'Tekući' })).toBeChecked();
+  await expect(prijenos.getByRole('radiogroup', { name: 'U' }).getByRole('radio', { name: 'Štedni' })).toBeChecked();
+  await expect(prijenos.getByText('Ovo je Štednja.')).toBeVisible();
+  await upisi(prijenos, '200');
+  await prijenos.getByRole('button', { name: 'Spremi' }).tap();
+
+  await expect(stavke(page)).toHaveText(['10:00Tekući → ŠtedniŠtednja200 €']);
+  await expect(slobodno(page)).toContainText('650 €');
+  await expect(page.getByText('potrošeno 0 €')).toBeVisible();
+});
+
+test('Prijenos ne može u isti Novčanik; podizanje gotovine ne mijenja Slobodno', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prijenos' }).tap();
+  const prijenos = page.getByRole('dialog', { name: 'Novi Prijenos' });
+  await upisi(prijenos, '50');
+
+  await prijenos.getByRole('radiogroup', { name: 'U' }).getByRole('radio', { name: 'Tekući' }).tap();
+  await expect(prijenos.getByRole('button', { name: 'Spremi' })).toBeDisabled();
+
+  await prijenos.getByRole('radiogroup', { name: 'U' }).getByRole('radio', { name: 'Gotovina' }).tap();
+  await expect(prijenos.getByText('Ovo je Štednja.')).toHaveCount(0);
+  await prijenos.getByRole('button', { name: 'Spremi' }).tap();
+
+  await expect(stavke(page)).toHaveText(['10:00Tekući → Gotovina50 €']);
+  await expect(slobodno(page)).toContainText('850 €');
+});
+
+test('dodir na Prijenos otvara uređivanje bez izbora vrste; može se obrisati i vratiti', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prijenos' }).tap();
+  const novi = page.getByRole('dialog', { name: 'Novi Prijenos' });
+  await upisi(novi, '200');
+  await novi.getByRole('button', { name: 'Spremi' }).tap();
+
+  await page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('button', { name: /Štedni/ }).tap();
+  const uredi = page.getByRole('dialog', { name: 'Uredi Prijenos' });
+  await expect(uredi.getByRole('radiogroup', { name: 'Vrsta' })).toHaveCount(0);
+  await expect(uredi.getByLabel('Iznos')).toHaveText('200 €');
+  await upisi(uredi, '150');
+  await uredi.getByRole('button', { name: 'Spremi' }).tap();
+  await expect(slobodno(page)).toContainText('700 €');
+
+  await page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('button', { name: /Štedni/ }).tap();
+  await uredi.getByRole('button', { name: 'Obriši Prijenos' }).tap();
+  await uredi.getByRole('button', { name: 'Da, obriši' }).tap();
+  await expect(slobodno(page)).toContainText('850 €');
+  await page.getByRole('status').getByRole('button', { name: 'Poništi' }).tap();
+  await expect(slobodno(page)).toContainText('700 €');
+});
+
+test('Trošak, Prihod i Prijenos zajedno na vremenskoj crti', async ({ page }) => {
+  const dodaj = async (vrsta: 'Trošak' | 'Prihod' | 'Prijenos', iznos: string, kategorija?: string) => {
+    await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+    await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: vrsta }).tap();
+    const d = page.getByRole('dialog', { name: `Novi ${vrsta}` });
+    await upisi(d, iznos);
+    if (kategorija) await d.getByRole('radio', { name: kategorija }).tap();
+    await d.getByRole('button', { name: 'Spremi' }).tap();
+    await expect(d).toBeHidden();
+  };
+  await dodaj('Trošak', '12', 'Hrana');
+  await dodaj('Prihod', '1350', 'Plaća');
+  await dodaj('Prijenos', '100');
+
+  await expect(stavke(page)).toHaveText(['10:00Hrana−12 €', '10:00Plaća+1.350 €', '10:00Tekući → ŠtedniŠtednja100 €']);
+  await expect(page.getByText('potrošeno 12 €')).toBeVisible();
+  await expect(slobodno(page)).toContainText('2.088 €');
+});

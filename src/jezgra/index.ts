@@ -40,23 +40,54 @@ const POCETNE_KATEGORIJE_TROSKOVA: readonly Kategorija[] = [
   { id: 'razno', naziv: 'Razno', boja: '#868e96' },
 ];
 
-export interface NoviTrosak {
+/** Kategorije prihoda su stalne (korisnik ih ne dodaje). */
+const KATEGORIJE_PRIHODA: readonly Kategorija[] = [
+  { id: 'prihod-placa', naziv: 'Plaća', boja: '#2b8a3e' },
+  { id: 'prihod-razno', naziv: 'Razno', boja: '#868e96' },
+];
+
+/** Ono što imaju sve Stavke s novcem. */
+interface NovacUStavci {
   readonly iznos: Iznos;
-  /** id Kategorije */
-  readonly kategorija: string;
-  readonly novcanik: Novcanik;
   readonly kada: Trenutak;
   /** Neobavezno, npr. „Ručak s kolegama“. */
   readonly opis?: string;
 }
 
-export interface Trosak extends NoviTrosak {
-  readonly id: string;
+export interface NoviTrosak extends NovacUStavci {
   readonly vrsta: 'Trošak';
+  /** id Kategorije troškova */
+  readonly kategorija: string;
+  readonly novcanik: Novcanik;
 }
 
-/** Za sada je jedina vrsta Stavke Trošak; ostale stižu u sljedećim zadacima. */
-export type Stavka = Trosak;
+export interface NoviPrihod extends NovacUStavci {
+  readonly vrsta: 'Prihod';
+  /** id Kategorije prihoda */
+  readonly kategorija: string;
+  readonly novcanik: Novcanik;
+}
+
+/** Prijenos nije ni Trošak ni Prihod; Prijenos u Štedni je Štednja. */
+export interface NoviPrijenos extends NovacUStavci {
+  readonly vrsta: 'Prijenos';
+  readonly iz: Novcanik;
+  readonly u: Novcanik;
+}
+
+export type NovaStavka = NoviTrosak | NoviPrihod | NoviPrijenos;
+
+type SId<T> = T & { readonly id: string };
+export type Trosak = SId<NoviTrosak>;
+export type Prihod = SId<NoviPrihod>;
+export type Prijenos = SId<NoviPrijenos>;
+
+/** Za sada Stavke postoje samo za novac; Obaveze i Događaji stižu u sljedećim zadacima. */
+export type Stavka = Trosak | Prihod | Prijenos;
+
+type BezVremena<T> = T extends unknown ? Omit<T, 'kada'> : never;
+/** Što se kod Stavke može promijeniti; id, vrsta i vrijeme ostaju. */
+export type PromjenaStavke = BezVremena<NovaStavka>;
 
 /** Ono što korisnik upiše pri prvom pokretanju. */
 export interface PrvoPokretanje {
@@ -91,46 +122,53 @@ export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgr
 
 export const NAJDULJI_OPIS = 80;
 
-export function dodajTrosak(podaci: PodaciJezgre, novi: NoviTrosak): PodaciJezgre {
+export function dodajStavku(podaci: PodaciJezgre, nova: NovaStavka): PodaciJezgre {
   const id = (podaci.zadnjiId ?? 0) + 1;
-  const stavka: Trosak = { id: String(id), vrsta: 'Trošak', kada: novi.kada, ...provjerenaPromjena(podaci, novi) };
-  return { ...podaci, stavke: [...podaci.stavke, stavka], zadnjiId: id };
+  const dodana = { ...provjerenaPromjena(podaci, nova), id: String(id), kada: nova.kada } as Stavka;
+  return { ...podaci, stavke: [...podaci.stavke, dodana], zadnjiId: id };
 }
 
-/** Što se kod Troška može promijeniti; id i vrijeme ostaju. */
-export type PromjenaTroska = Omit<NoviTrosak, 'kada'>;
-
-export function urediTrosak(podaci: PodaciJezgre, id: string, promjena: PromjenaTroska): PodaciJezgre {
-  const stari = trosak(podaci, id);
-  if (!stari) throw new Error(`Trošak ${id} ne postoji.`);
-  const novi: Trosak = { id, vrsta: 'Trošak', kada: stari.kada, ...provjerenaPromjena(podaci, promjena) };
-  return { ...podaci, stavke: podaci.stavke.map((s) => (s.id === id ? novi : s)) };
+export function urediStavku(podaci: PodaciJezgre, id: string, promjena: PromjenaStavke): PodaciJezgre {
+  const stara = stavka(podaci, id);
+  if (!stara) throw new Error(`Stavka ${id} ne postoji.`);
+  if (stara.vrsta !== promjena.vrsta) throw new Error(`Stavka ${id} je ${stara.vrsta}, ne ${promjena.vrsta}.`);
+  const nova = { ...provjerenaPromjena(podaci, promjena), id, kada: stara.kada } as Stavka;
+  return { ...podaci, stavke: podaci.stavke.map((s) => (s.id === id ? nova : s)) };
 }
 
-export function obrisiTrosak(podaci: PodaciJezgre, id: string): PodaciJezgre {
-  if (!trosak(podaci, id)) throw new Error(`Trošak ${id} ne postoji.`);
+export function obrisiStavku(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  if (!stavka(podaci, id)) throw new Error(`Stavka ${id} ne postoji.`);
   return { ...podaci, stavke: podaci.stavke.filter((s) => s.id !== id) };
 }
 
-/** Vraća obrisani Trošak točno kakav je bio (Poništi). */
-export function vratiTrosak(podaci: PodaciJezgre, obrisani: Trosak): PodaciJezgre {
-  if (podaci.stavke.some((s) => s.id === obrisani.id)) throw new Error(`Stavka ${obrisani.id} već postoji.`);
-  const { id, kada } = obrisani;
-  const vraceni: Trosak = { id, vrsta: 'Trošak', kada, ...provjerenaPromjena(podaci, obrisani) };
-  return { ...podaci, stavke: [...podaci.stavke, vraceni] };
+/** Vraća obrisanu Stavku točno kakva je bila (Poništi). */
+export function vratiStavku(podaci: PodaciJezgre, obrisana: Stavka): PodaciJezgre {
+  if (stavka(podaci, obrisana.id)) throw new Error(`Stavka ${obrisana.id} već postoji.`);
+  const vracena = { ...provjerenaPromjena(podaci, obrisana), id: obrisana.id, kada: obrisana.kada } as Stavka;
+  return { ...podaci, stavke: [...podaci.stavke, vracena] };
 }
 
-/** Pravila za iznos, Kategoriju i Opis, ista pri dodavanju i uređivanju. Prazan Opis se izostavlja. */
-function provjerenaPromjena(podaci: PodaciJezgre, promjena: PromjenaTroska): PromjenaTroska {
+/** Pravila za iznos, Kategoriju, Novčanike i Opis, ista pri dodavanju, uređivanju i vraćanju.
+ *  Vraća samo poznata polja; prazan Opis se izostavlja. */
+function provjerenaPromjena(podaci: PodaciJezgre, promjena: PromjenaStavke): PromjenaStavke {
   postavljeno(podaci);
-  const { iznos, kategorija, novcanik } = promjena;
+  const { iznos } = promjena;
   if (!Number.isInteger(iznos) || iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
-  if (!kategorijeTroskova(podaci).some((k) => k.id === kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
   const opis = promjena.opis?.trim();
   if (opis && opis.length > NAJDULJI_OPIS) {
     throw new GreskaJezgre(`Opis može imati najviše ${NAJDULJI_OPIS} znakova.`);
   }
-  return { iznos, kategorija, novcanik, ...(opis ? { opis } : {}) };
+  const zajednicko = { iznos, ...(opis ? { opis } : {}) };
+
+  if (promjena.vrsta === 'Prijenos') {
+    const { iz, u } = promjena;
+    if (iz === u) throw new GreskaJezgre('Odaberi dva različita Novčanika.');
+    return { vrsta: 'Prijenos', iz, u, ...zajednicko };
+  }
+  const { vrsta, kategorija, novcanik } = promjena;
+  const kategorije = vrsta === 'Trošak' ? kategorijeTroskova(podaci) : KATEGORIJE_PRIHODA;
+  if (!kategorije.some((k) => k.id === kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
+  return { vrsta, kategorija, novcanik, ...zajednicko };
 }
 
 export const NAJDULJI_NAZIV_KATEGORIJE = 20;
@@ -163,6 +201,10 @@ export function kategorijeTroskova(podaci: PodaciJezgre): readonly Kategorija[] 
   return [...POCETNE_KATEGORIJE_TROSKOVA, ...(podaci.dodaneKategorije ?? [])];
 }
 
+export function kategorijePrihoda(): readonly Kategorija[] {
+  return KATEGORIJE_PRIHODA;
+}
+
 /** Kategorija troškova s tim nazivom, bez obzira na velika i mala slova i višak razmaka. */
 export function kategorijaPoNazivu(podaci: PodaciJezgre, naziv: string): Kategorija | undefined {
   const trazeni = srediNaziv(naziv).toLocaleLowerCase('hr');
@@ -173,9 +215,22 @@ export function jePostavljeno(podaci: PodaciJezgre): podaci is PodaciJezgre & Pr
   return podaci.pocetnaStanja !== undefined && podaci.placa !== undefined;
 }
 
+/** Početno stanje uvećano i umanjeno za sve Stavke koje diraju taj Novčanik. */
 export function stanje(podaci: PodaciJezgre, novcanik: Novcanik): Iznos {
-  const sNovcanika = troskovi(podaci).filter((t) => t.novcanik === novcanik);
-  return postavljeno(podaci).pocetnaStanja[novcanik] - zbroj(sNovcanika);
+  const pocetno = postavljeno(podaci).pocetnaStanja[novcanik];
+  return podaci.stavke.reduce((ukupno, s) => ukupno + ucinak(s, novcanik), pocetno);
+}
+
+/** Koliko Stavka mijenja Stanje Novčanika. */
+function ucinak(s: Stavka, novcanik: Novcanik): Iznos {
+  switch (s.vrsta) {
+    case 'Trošak':
+      return s.novcanik === novcanik ? -s.iznos : 0;
+    case 'Prihod':
+      return s.novcanik === novcanik ? s.iznos : 0;
+    case 'Prijenos':
+      return (s.u === novcanik ? s.iznos : 0) - (s.iz === novcanik ? s.iznos : 0);
+  }
 }
 
 export interface Slobodno {
@@ -211,34 +266,46 @@ export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
   };
 }
 
-export interface TrosakZaPrikaz extends Omit<Trosak, 'kategorija'> {
-  readonly kategorija: Kategorija;
-}
+/** Trošak ili Prihod s cijelom Kategorijom umjesto id-a. */
+export type TrosakZaPrikaz = Omit<Trosak, 'kategorija'> & { readonly kategorija: Kategorija };
+export type PrihodZaPrikaz = Omit<Prihod, 'kategorija'> & { readonly kategorija: Kategorija };
+export type PrijenosZaPrikaz = Prijenos & { readonly stednja: boolean };
+export type StavkaZaPrikaz = TrosakZaPrikaz | PrihodZaPrikaz | PrijenosZaPrikaz;
 
 export interface DanasNovac {
-  /** Današnji Troškovi, od najranijeg. */
-  readonly troskovi: readonly TrosakZaPrikaz[];
+  /** Današnji Troškovi, Prihodi i Prijenosi, od najranijeg. */
+  readonly stavke: readonly StavkaZaPrikaz[];
+  /** Zbroj današnjih Troškova (Prijenosi se ne broje). */
   readonly potroseno: Iznos;
 }
 
 export function danasNovac(podaci: PodaciJezgre, danas: Datum): DanasNovac {
-  const kategorije = kategorijeTroskova(podaci);
-  const razno = kategorije.find((k) => k.id === 'razno')!;
-  const danasnji = troskovi(podaci)
-    .filter((t) => t.kada.startsWith(`${danas}T`))
+  const danasnje = podaci.stavke
+    .filter((s) => s.kada.startsWith(`${danas}T`))
     .sort((a, b) => a.kada.localeCompare(b.kada));
   return {
-    troskovi: danasnji.map((t) => ({ ...t, kategorija: kategorije.find((k) => k.id === t.kategorija) ?? razno })),
-    potroseno: zbroj(danasnji),
+    stavke: danasnje.map((s) => zaPrikaz(podaci, s)),
+    potroseno: zbroj(danasnje.filter((s) => s.vrsta === 'Trošak')),
   };
 }
 
-export function trosak(podaci: PodaciJezgre, id: string): Trosak | undefined {
-  return troskovi(podaci).find((t) => t.id === id);
+function zaPrikaz(podaci: PodaciJezgre, s: Stavka): StavkaZaPrikaz {
+  switch (s.vrsta) {
+    case 'Trošak':
+      return { ...s, kategorija: kategorijaIliRazno(kategorijeTroskova(podaci), s.kategorija, 'razno') };
+    case 'Prihod':
+      return { ...s, kategorija: kategorijaIliRazno(KATEGORIJE_PRIHODA, s.kategorija, 'prihod-razno') };
+    case 'Prijenos':
+      return { ...s, stednja: s.u === 'Štedni' };
+  }
 }
 
-function troskovi(podaci: PodaciJezgre): readonly Trosak[] {
-  return podaci.stavke.filter((s): s is Trosak => s.vrsta === 'Trošak');
+function kategorijaIliRazno(kategorije: readonly Kategorija[], id: string, razno: string): Kategorija {
+  return kategorije.find((k) => k.id === id) ?? kategorije.find((k) => k.id === razno)!;
+}
+
+export function stavka(podaci: PodaciJezgre, id: string): Stavka | undefined {
+  return podaci.stavke.find((s) => s.id === id);
 }
 
 function zbroj(stavke: readonly { iznos: Iznos }[]): Iznos {

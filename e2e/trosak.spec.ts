@@ -14,7 +14,7 @@ async function upisi(page: Page, tipke: string) {
 }
 
 test('unos Troška od 2,50 € u Izlasci kroz +', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
   const brziUnos = page.getByRole('dialog', { name: 'Novi Trošak' });
 
   await upisi(page, '2,50');
@@ -23,14 +23,14 @@ test('unos Troška od 2,50 € u Izlasci kroz +', async ({ page }) => {
   await brziUnos.getByRole('button', { name: 'Spremi' }).tap();
 
   await expect(brziUnos).toBeHidden();
-  const troskovi = page.getByRole('list', { name: 'Današnji Troškovi' });
+  const troskovi = page.getByRole('list', { name: 'Današnje Stavke' });
   await expect(troskovi.getByRole('listitem')).toHaveText(['10:00Izlasci−2,50 €']);
   await expect(page.getByText('potrošeno 2,50 €')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('847,50 €');
 });
 
 test('Novčanik je Tekući, a može se promijeniti; Trošak ostaje nakon ponovnog otvaranja', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
   const brziUnos = page.getByRole('dialog', { name: 'Novi Trošak' });
   await expect(brziUnos.getByRole('radio', { name: 'Tekući' })).toBeChecked();
 
@@ -42,11 +42,11 @@ test('Novčanik je Tekući, a može se promijeniti; Trošak ostaje nakon ponovno
 
   await page.reload();
   await strana(page, 'Novac');
-  await expect(page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem')).toHaveText(['10:00Hrana−12 €']);
+  await expect(page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem')).toHaveText(['10:00Hrana−12 €']);
 });
 
 test('Spremi čeka iznos i Kategoriju; dodir izvan ne zatvara; Odustani ništa ne sprema', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
   const brziUnos = page.getByRole('dialog', { name: 'Novi Trošak' });
   const spremi = brziUnos.getByRole('button', { name: 'Spremi' });
 
@@ -64,30 +64,30 @@ test('Spremi čeka iznos i Kategoriju; dodir izvan ne zatvara; Odustani ništa n
   await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('850 €');
 });
 
-test('+ za Trošak je samo u Novcu', async ({ page }) => {
+test('+ je samo u Novcu', async ({ page }) => {
   await strana(page, 'Plan');
-  await expect(page.getByRole('button', { name: 'Dodaj Trošak' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Dodaj u Novac' })).toHaveCount(0);
 });
 
 test('Trošak u Hrana s Opisom „Ručak s kolegama“ vidi se na vremenskoj crti', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
   const brziUnos = page.getByRole('dialog', { name: 'Novi Trošak' });
   await upisi(page, '14,50');
   await brziUnos.getByRole('radio', { name: 'Hrana' }).tap();
   await brziUnos.getByLabel('Opis (nije obavezno)').fill('Ručak s kolegama');
   await brziUnos.getByRole('button', { name: 'Spremi' }).tap();
 
-  const stavka = page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem');
+  const stavka = page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem');
   await expect(stavka).toHaveText(['10:00HranaRučak s kolegama−14,50 €']);
 });
 
 test('dodir na Trošak na vremenskoj crti: dopiši Opis i Spremi', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
   await upisi(page, '14,50');
   await page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('radio', { name: 'Hrana' }).tap();
   await page.getByRole('button', { name: 'Spremi' }).tap();
 
-  const troskovi = page.getByRole('list', { name: 'Današnji Troškovi' });
+  const troskovi = page.getByRole('list', { name: 'Današnje Stavke' });
   await troskovi.getByRole('button', { name: /Hrana/ }).tap();
 
   const uredi = page.getByRole('dialog', { name: 'Uredi Trošak' });
@@ -106,12 +106,12 @@ test('dodir na Trošak na vremenskoj crti: dopiši Opis i Spremi', async ({ page
 });
 
 test('pri uređivanju prva tipka zamjenjuje stari iznos, a ⌫ ga briše znak po znak', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
   await upisi(page, '14,50');
   await page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('radio', { name: 'Hrana' }).tap();
   await page.getByRole('button', { name: 'Spremi' }).tap();
 
-  const troskovi = page.getByRole('list', { name: 'Današnji Troškovi' });
+  const troskovi = page.getByRole('list', { name: 'Današnje Stavke' });
   await troskovi.getByRole('button', { name: /Hrana/ }).tap();
   const uredi = page.getByRole('dialog', { name: 'Uredi Trošak' });
   await uredi.getByRole('button', { name: '2', exact: true }).tap();
@@ -127,14 +127,14 @@ test('pri uređivanju prva tipka zamjenjuje stari iznos, a ⌫ ga briše znak po
 
 test.describe('brisanje Troška', () => {
   test.beforeEach(async ({ page }) => {
-    await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+    await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
     await upisi(page, '14,50');
     const novi = page.getByRole('dialog', { name: 'Novi Trošak' });
     await novi.getByRole('radio', { name: 'Hrana' }).tap();
     await novi.getByLabel('Opis (nije obavezno)').fill('Ručak s kolegama');
     await novi.getByRole('button', { name: 'Spremi' }).tap();
     await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('835,50 €');
-    await page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('button', { name: /Hrana/ }).tap();
+    await page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('button', { name: /Hrana/ }).tap();
   });
 
   test('obriši Trošak, Poništi ga vraća', async ({ page }) => {
@@ -143,11 +143,11 @@ test.describe('brisanje Troška', () => {
     await uredi.getByRole('button', { name: 'Da, obriši' }).tap();
 
     await expect(uredi).toBeHidden();
-    await expect(page.getByRole('list', { name: 'Današnji Troškovi' })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Današnje Stavke' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('850 €');
 
     await page.getByRole('status').getByRole('button', { name: 'Poništi' }).tap();
-    await expect(page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem')).toHaveText([
+    await expect(page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem')).toHaveText([
       '10:00HranaRučak s kolegama−14,50 €',
     ]);
     await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('835,50 €');
@@ -158,10 +158,10 @@ test.describe('brisanje Troška', () => {
     await uredi.getByRole('button', { name: 'Obriši Trošak' }).tap();
     await uredi.getByRole('button', { name: 'Da, obriši' }).tap();
 
-    await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+    await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
     await page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('button', { name: 'Odustani' }).tap();
     await page.getByRole('status').getByRole('button', { name: 'Poništi' }).tap();
-    await expect(page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem')).toHaveCount(1);
+    await expect(page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem')).toHaveCount(1);
   });
 
   test('brisanje traži potvrdu; odustajanje ništa ne mijenja', async ({ page }) => {
@@ -171,13 +171,13 @@ test.describe('brisanje Troška', () => {
     await expect(uredi.getByRole('button', { name: 'Da, obriši' })).toHaveCount(0);
 
     await uredi.getByRole('button', { name: 'Odustani' }).tap();
-    await expect(page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem')).toHaveCount(1);
+    await expect(page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem')).toHaveCount(1);
     await expect(page.getByRole('region', { name: 'Slobodno do plaće' })).toContainText('835,50 €');
   });
 
   test('novi Trošak nema gumb za brisanje', async ({ page }) => {
     await page.getByRole('dialog', { name: 'Uredi Trošak' }).getByRole('button', { name: 'Odustani' }).tap();
-    await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+    await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
     await expect(page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('button', { name: 'Obriši Trošak' })).toHaveCount(0);
   });
 });

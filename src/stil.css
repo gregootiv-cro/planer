@@ -7,6 +7,7 @@
   --line: light-dark(#e3e5ea, #262932);
   --acc: light-dark(#1d45e0, #6f8cff);
   --crvena: light-dark(#d6262b, #ff6b6b);
+  --zelena: light-dark(#2b8a3e, #51cf66);
   /* Naglasak na tamnoj poruci (poruka ima obrnute boje od ekrana) */
   --acc-na-poruci: light-dark(#8fa8ff, #1d45e0);
 }
@@ -296,6 +297,22 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+/* Prihod je zelen; Prijenos nije ni trošak ni prihod, pa je siv i bez predznaka. */
+.crta .vrsta-prihod b {
+  color: var(--zelena);
+}
+
+.crta .vrsta-prijenos b {
+  color: var(--mut);
+}
+
+.crta li.vrsta-prijenos::before {
+  background: var(--bg);
+  box-shadow:
+    0 0 0 2px var(--mut) inset,
+    0 0 0 3px var(--bg);
+}
+
 /* Okrugli gumb + dolje desno */
 .plus {
   position: fixed;
@@ -437,6 +454,31 @@ h1 {
   background: var(--bg);
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Trošak | Prihod | Prijenos na vrhu brzog unosa */
+.novcanici.vrste {
+  margin: 0 0 4px;
+}
+
+/* Prijenos: „Iz“ i „U“ ispred Novčanika */
+.novcanici.s-nazivom {
+  grid-template-columns: 2.2em repeat(3, 1fr);
+  align-items: center;
+}
+
+.naziv-izbora {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mut);
+  text-align: center;
+}
+
+.napomena-prijenosa {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--mut);
+  text-align: center;
 }
 
 .glavni:disabled {

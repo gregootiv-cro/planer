@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import {
   danasNovac,
   dodajKategoriju,
-  dodajTrosak,
+  dodajStavku,
   jePostavljeno,
   kategorijaPoNazivu,
+  kategorijePrihoda,
   kategorijeTroskova,
   noviPodaci,
+  obrisiStavku,
   slobodno,
+  stavka,
+  urediStavku,
+  vratiStavku,
   zapocni,
-  obrisiTrosak,
-  trosak,
-  urediTrosak,
-  vratiTrosak,
   type PodaciJezgre,
-  type PromjenaTroska,
-  type TrosakZaPrikaz,
+  type PromjenaStavke,
 } from '../jezgra';
 import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
@@ -73,8 +73,8 @@ function Glavno({
   const [ekran, setEkran] = useState<Ekran>('Danas');
   // Odabrana strana ostaje ista kad se promijeni ekran.
   const [strana, setStrana] = useState<Strana>('Plan');
-  /** Brzi unos: zatvoren, za novi Trošak ili za uređivanje postojećeg. */
-  const [brziUnos, setBrziUnos] = useState<null | 'novi' | TrosakZaPrikaz>(null);
+  /** Brzi unos: zatvoren, za novu Stavku ili za uređivanje postojeće (po id-u). */
+  const [brziUnos, setBrziUnos] = useState<null | { novi: true } | { id: string }>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
   const kategorije = kategorijeTroskova(podaci);
@@ -84,7 +84,14 @@ function Glavno({
   const zatvoriPorukuBezPonisti = () => setPoruka((p) => (p?.ponisti ? p : null));
   /** Nova poruka ne istiskuje poruku s Poništi. */
   const javi = (tekst: string) => setPoruka((p) => (p?.ponisti ? p : { tekst }));
-  const nazivKategorije = (id: string) => kategorije.find((k) => k.id === id)?.naziv;
+  /** „Hrana 14,50 €“, „Plaća 1.350 €“ ili „Tekući → Štedni 200 €“, za poruke. */
+  const kratko = (s: PromjenaStavke) => {
+    const sto =
+      s.vrsta === 'Prijenos'
+        ? `${s.iz} → ${s.u}`
+        : (s.vrsta === 'Trošak' ? kategorije : kategorijePrihoda()).find((k) => k.id === s.kategorija)?.naziv;
+    return `${sto} ${prikaziIznos(s.iznos)}`;
+  };
 
   useEffect(() => {
     if (!poruka) return;
@@ -107,9 +114,9 @@ function Glavno({
           {ekran === 'Danas' && strana === 'Novac' && (
             <DanasNovac
               danas={danasNovac(podaci, danas)}
-              onUredi={(t) => {
+              onUredi={(id) => {
                 zatvoriPorukuBezPonisti();
-                setBrziUnos(t);
+                setBrziUnos({ id });
               }}
             />
           )}
@@ -119,10 +126,10 @@ function Glavno({
         <button
           type="button"
           className="plus"
-          aria-label="Dodaj Trošak"
+          aria-label="Dodaj u Novac"
           onClick={() => {
             zatvoriPorukuBezPonisti();
-            setBrziUnos('novi');
+            setBrziUnos({ novi: true });
           }}
         >
           +
@@ -132,9 +139,8 @@ function Glavno({
       {nacin && (
         <BrziUnos
           key={nacin.key}
-          naslov={nacin.naslov}
-          pocetno={nacin.pocetno}
-          kategorije={kategorije}
+          pocetno={nacin.spremljena}
+          kategorijeTroskova={kategorije}
           onZatvori={() => setBrziUnos(null)}
           onDodajKategoriju={async (nova) => {
             const novi = await izvrsi((p) => dodajKategoriju(p, nova));
@@ -143,17 +149,17 @@ function Glavno({
           onSpremi={async (promjena) => {
             await izvrsi(nacin.naredba(promjena));
             setBrziUnos(null);
-            javi(`Spremljeno: ${nazivKategorije(promjena.kategorija)} ${prikaziIznos(promjena.iznos)}`);
+            javi(`Spremljeno: ${kratko(promjena)}`);
           }}
           onObrisi={
-            nacin.spremljeni &&
+            nacin.spremljena &&
             (async () => {
-              const obrisani = nacin.spremljeni!;
-              await izvrsi((p) => obrisiTrosak(p, obrisani.id));
+              const obrisana = nacin.spremljena!;
+              await izvrsi((p) => obrisiStavku(p, obrisana.id));
               setBrziUnos(null);
               setPoruka({
-                tekst: `Obrisano: ${nazivKategorije(obrisani.kategorija)} ${prikaziIznos(obrisani.iznos)}`,
-                ponisti: () => izvrsi((p) => vratiTrosak(p, obrisani)),
+                tekst: `Obrisano: ${kratko(obrisana)}`,
+                ponisti: () => izvrsi((p) => vratiStavku(p, obrisana)),
               });
             })
           }
@@ -191,26 +197,24 @@ interface Poruka {
   readonly ponisti?: () => Promise<unknown>;
 }
 
-/** Novi Trošak ili uređivanje postojećeg: naslov, početne vrijednosti i naredba koju Spremi šalje. */
-function nacinBrzogUnosa(brziUnos: 'novi' | TrosakZaPrikaz, podaci: PodaciJezgre) {
-  if (brziUnos === 'novi') {
+/** Nova Stavka ili uređivanje postojeće: početne vrijednosti i naredba koju Spremi šalje. */
+function nacinBrzogUnosa(brziUnos: { novi: true } | { id: string }, podaci: PodaciJezgre) {
+  if ('novi' in brziUnos) {
     return {
       key: 'novi',
-      naslov: 'Novi Trošak',
-      pocetno: undefined,
-      spremljeni: undefined,
-      naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) =>
-        dodajTrosak(p, { ...promjena, kada: trenutniTrenutak() }),
+      spremljena: undefined,
+      naredba: (promjena: PromjenaStavke) => (p: PodaciJezgre) =>
+        dodajStavku(p, { ...promjena, kada: trenutniTrenutak() }),
     };
   }
-  const { id, iznos, kategorija, novcanik, opis } = brziUnos;
+  const { id } = brziUnos;
+  // Stavka točno kakva je spremljena: početne vrijednosti, brisanje i Poništi.
+  const spremljena = stavka(podaci, id);
+  if (!spremljena) return null; // u međuvremenu obrisana
   return {
     key: id,
-    naslov: 'Uredi Trošak',
-    pocetno: { iznos, kategorija: kategorija.id, novcanik, opis },
-    /** Trošak točno kakav je spremljen, za brisanje i Poništi. */
-    spremljeni: trosak(podaci, id),
-    naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) => urediTrosak(p, id, promjena),
+    spremljena,
+    naredba: (promjena: PromjenaStavke) => (p: PodaciJezgre) => urediStavku(p, id, promjena),
   };
 }
 

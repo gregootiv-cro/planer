@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await zapocni(page);
   await strana(page, 'Novac');
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
 });
 
 test('dodaj Kategoriju kroz „+ Nova“ i upiši Trošak u nju', async ({ page }) => {
@@ -21,12 +21,12 @@ test('dodaj Kategoriju kroz „+ Nova“ i upiši Trošak u nju', async ({ page 
 
   await brziUnos.getByRole('button', { name: '9', exact: true }).tap();
   await brziUnos.getByRole('button', { name: 'Spremi' }).tap();
-  await expect(page.getByRole('list', { name: 'Današnji Troškovi' }).getByRole('listitem')).toHaveText(['18:00Hobi−9 €']);
+  await expect(page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem')).toHaveText(['18:00Hobi−9 €']);
 
   // Nova Kategorija ostaje i nakon ponovnog otvaranja aplikacije.
   await page.reload();
   await strana(page, 'Novac');
-  await page.getByRole('button', { name: 'Dodaj Trošak' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
   await expect(page.getByRole('radiogroup', { name: 'Kategorija' }).getByRole('radio', { name: 'Hobi' })).toBeVisible();
 });
 
