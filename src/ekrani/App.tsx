@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 import {
   danasFinancije,
   dodajKategoriju,
@@ -15,16 +15,21 @@ import {
   zapocni,
   type PodaciJezgre,
   type PromjenaStavke,
-} from '../jezgra';
-import type { Spremiste } from '../spremiste';
-import { BlokSlobodno } from './BlokSlobodno';
-import { BrziUnos } from './BrziUnos';
-import { DanasFinancije, smjerPrijenosa } from './DanasFinancije';
-import { GlavniEkran, OtvoreniDio, PLANOVI_PRAZNI, type Dio } from './GlavniEkran';
-import { useBojaStranice } from './bojaStranice';
-import { danasnjiDatum, trenutniTrenutak } from './datum';
-import { prikaziIznos } from './iznos';
-import { Pocetak } from './Pocetak';
+} from "../jezgra";
+import type { Spremiste } from "../spremiste";
+import { BlokSlobodno } from "./BlokSlobodno";
+import { BrziUnos } from "./BrziUnos";
+import { DanasFinancije, nazivStavke } from "./DanasFinancije";
+import {
+  GlavniEkran,
+  OtvoreniDio,
+  PLANOVI_PRAZNI,
+  type Dio,
+} from "./GlavniEkran";
+import { useBojaStranice } from "./bojaStranice";
+import { danasnjiDatum, trenutniTrenutak } from "./datum";
+import { prikaziIznos } from "./iznos";
+import { Pocetak } from "./Pocetak";
 
 export function App({ spremiste }: { spremiste: Spremiste }) {
   const [podaci, setPodaci] = useState<PodaciJezgre | null>(null);
@@ -34,7 +39,9 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
 
   useEffect(() => {
     let aktivno = true;
-    spremiste.ucitaj().then((ucitano) => aktivno && setPodaci(ucitano ?? noviPodaci()));
+    spremiste
+      .ucitaj()
+      .then((ucitano) => aktivno && setPodaci(ucitano ?? noviPodaci()));
     return () => {
       aktivno = false;
     };
@@ -74,15 +81,22 @@ function Glavno({
   const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
 
   /** Obična poruka se makne čim se nešto otvori; poruka s Poništi ostaje svojih 5 sekundi. */
-  const zatvoriPorukuBezPonisti = () => setPoruka((p) => (p?.ponisti ? p : null));
+  const zatvoriPorukuBezPonisti = () =>
+    setPoruka((p) => (p?.ponisti ? p : null));
   /** Nova poruka ne istiskuje poruku s Poništi. */
-  const javi = (tekst: string) => setPoruka((p) => (p?.ponisti ? p : { tekst }));
-  /** „Hrana 14,50 €“, „Plaća 1.350 €“ ili „Tekući → Štedni 200 €“, za poruke. */
+  const javi = (tekst: string) =>
+    setPoruka((p) => (p?.ponisti ? p : { tekst }));
+  /** „Hrana 14,50 €“, „Prihod 100 €“ ili „Tekući → Štedni 200 €“, za poruke. */
   const opisZaPoruku = (s: PromjenaStavke) => {
     const sto =
-      s.vrsta === 'Prijenos'
-        ? smjerPrijenosa(s)
-        : kategorijeVrste(podaci, s.vrsta).find((k) => k.id === s.kategorija)?.naziv;
+      s.vrsta === "Prijenos"
+        ? nazivStavke(s)
+        : nazivStavke({
+            vrsta: s.vrsta,
+            kategorija: kategorijeVrste(podaci, s.vrsta).find(
+              (k) => k.id === s.kategorija,
+            )!,
+          });
     return `${sto} ${prikaziIznos(s.iznos)}`;
   };
 
@@ -112,7 +126,7 @@ function Glavno({
             setOtvoreno(null);
           }}
         >
-          {otvoreno === 'Financije' ? (
+          {otvoreno === "Financije" ? (
             <>
               <BlokSlobodno slobodno={slobodno(podaci, danas)} />
               <DanasFinancije
@@ -128,7 +142,7 @@ function Glavno({
           )}
         </OtvoreniDio>
       )}
-      {otvoreno === 'Financije' && (
+      {otvoreno === "Financije" && (
         <button
           type="button"
           className="plus"
@@ -183,7 +197,7 @@ function Glavno({
                 try {
                   await ponisti();
                 } catch {
-                  setPoruka({ tekst: 'Vraćanje nije uspjelo.' });
+                  setPoruka({ tekst: "Vraćanje nije uspjelo." });
                 }
               }}
             >
@@ -207,9 +221,9 @@ type OtvoreniBrziUnos = { readonly novi: true } | { readonly id: string };
 
 /** Nova Stavka ili uređivanje postojeće: početne vrijednosti i naredba koju Spremi šalje. */
 function nacinBrzogUnosa(brziUnos: OtvoreniBrziUnos, podaci: PodaciJezgre) {
-  if ('novi' in brziUnos) {
+  if ("novi" in brziUnos) {
     return {
-      key: 'novi',
+      key: "novi",
       spremljena: undefined,
       naredba: (promjena: PromjenaStavke) => (p: PodaciJezgre) =>
         dodajStavku(p, { ...promjena, kada: trenutniTrenutak() }),
@@ -222,6 +236,7 @@ function nacinBrzogUnosa(brziUnos: OtvoreniBrziUnos, podaci: PodaciJezgre) {
   return {
     key: id,
     spremljena,
-    naredba: (promjena: PromjenaStavke) => (p: PodaciJezgre) => urediStavku(p, id, promjena),
+    naredba: (promjena: PromjenaStavke) => (p: PodaciJezgre) =>
+      urediStavku(p, id, promjena),
   };
 }

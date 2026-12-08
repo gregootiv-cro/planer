@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   GreskaJezgre,
-  kategorijeVrste,
+  KATEGORIJA_UPISANOG_PRIHODA,
+  kategorijeTroskova,
   NAJDULJI_OPIS,
   NOVCANICI,
   VRSTE_NOVCA,
@@ -9,18 +10,22 @@ import {
   type Novcanik,
   type PodaciJezgre,
   type PromjenaStavke,
-} from '../jezgra';
-import { procitajIznos, tekstIznosa } from './iznos';
-import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
-import { usePovlacenjeDolje } from './povlacenje';
-import { pritisni, TIPKE, type Tipka } from './tipkovnica';
+} from "../jezgra";
+import { procitajIznos, tekstIznosa } from "./iznos";
+import { ObrazacNoveKategorije } from "./ObrazacNoveKategorije";
+import { usePovlacenjeDolje } from "./povlacenje";
+import { pritisni, TIPKE, type Tipka } from "./tipkovnica";
 
-const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši zadnji znak' };
+const NAZIV_TIPKE: Partial<Record<string, string>> = {
+  ",": "Zarez",
+  "⌫": "Obriši zadnji znak",
+};
 
 type Vrsta = (typeof VRSTE_NOVCA)[number];
 
 /**
  * Brzi unos u Financije: Trošak (zadano), Prihod ili Prijenos. Iznos, dodir na Kategoriju, Spremi.
+ * Prihod nema izbor Kategorije (ide u Razno), samo Opis.
  * Novčanik je Tekući dok se ne promijeni; Prijenos je zadano s Tekućeg u Štedni.
  * S `pocetno` isti prozor služi za uređivanje postojeće Stavke (vrsta se tada ne mijenja).
  */
@@ -42,24 +47,28 @@ export function BrziUnos({
   onDodajKategoriju: (nova: NovaKategorija) => Promise<string>;
   onZatvori: () => void;
 }) {
-  const [tekst, setTekst] = useState(pocetno ? tekstIznosa(pocetno.iznos) : '');
+  const [tekst, setTekst] = useState(pocetno ? tekstIznosa(pocetno.iznos) : "");
   // Pri uređivanju prva tipka zamjenjuje stari iznos (⌫ ga ipak briše znak po znak).
   const [zamijeniIznos, setZamijeniIznos] = useState(pocetno !== undefined);
 
   function tipka(t: Tipka) {
-    setTekst((x) => pritisni(zamijeniIznos && t !== '⌫' ? '' : x, t));
+    setTekst((x) => pritisni(zamijeniIznos && t !== "⌫" ? "" : x, t));
     setZamijeniIznos(false);
   }
-  const [vrsta, setVrsta] = useState<Vrsta>(pocetno?.vrsta ?? 'Trošak');
+  const [vrsta, setVrsta] = useState<Vrsta>(pocetno?.vrsta ?? "Trošak");
   const [kategorija, setKategorija] = useState<string | null>(
-    pocetno && pocetno.vrsta !== 'Prijenos' ? pocetno.kategorija : null,
+    pocetno && pocetno.vrsta !== "Prijenos" ? pocetno.kategorija : null,
   );
   const [novcanik, setNovcanik] = useState<Novcanik>(
-    pocetno && pocetno.vrsta !== 'Prijenos' ? pocetno.novcanik : 'Tekući',
+    pocetno && pocetno.vrsta !== "Prijenos" ? pocetno.novcanik : "Tekući",
   );
-  const [iz, setIz] = useState<Novcanik>(pocetno?.vrsta === 'Prijenos' ? pocetno.iz : 'Tekući');
-  const [u, setU] = useState<Novcanik>(pocetno?.vrsta === 'Prijenos' ? pocetno.u : 'Štedni');
-  const [opis, setOpis] = useState(pocetno?.opis ?? '');
+  const [iz, setIz] = useState<Novcanik>(
+    pocetno?.vrsta === "Prijenos" ? pocetno.iz : "Tekući",
+  );
+  const [u, setU] = useState<Novcanik>(
+    pocetno?.vrsta === "Prijenos" ? pocetno.u : "Štedni",
+  );
+  const [opis, setOpis] = useState(pocetno?.opis ?? "");
   const [greska, setGreska] = useState<string | null>(null);
   const [novaOtvorena, setNovaOtvorena] = useState(false);
   const [potvrdaBrisanja, setPotvrdaBrisanja] = useState(false);
@@ -73,7 +82,7 @@ export function BrziUnos({
       await onObrisi();
     } catch {
       setBrise(false);
-      setGreska('Brisanje nije uspjelo. Pokušaj ponovo.');
+      setGreska("Brisanje nije uspjelo. Pokušaj ponovo.");
     }
   }
 
@@ -84,14 +93,14 @@ export function BrziUnos({
 
   function promijeniVrstu(nova: Vrsta) {
     setVrsta(nova);
-    setKategorija(null); // Trošak i Prihod imaju različite Kategorije
+    setKategorija(nova === "Prihod" ? KATEGORIJA_UPISANOG_PRIHODA : null);
     setGreska(null);
   }
 
   // „2,“ se čita kao 2 €: zarez na kraju još čeka decimale.
-  const iznos = procitajIznos(tekst.replace(/,$/, '')) ?? 0;
+  const iznos = procitajIznos(tekst.replace(/,$/, "")) ?? 0;
   const promjena: PromjenaStavke | null =
-    vrsta === 'Prijenos'
+    vrsta === "Prijenos"
       ? iz === u
         ? null
         : { vrsta, iznos, iz, u, opis }
@@ -99,15 +108,18 @@ export function BrziUnos({
         ? null
         : { vrsta, iznos, kategorija, novcanik, opis };
   const spremno = iznos > 0 && promjena !== null;
-  const kategorije = vrsta === 'Prijenos' ? [] : kategorijeVrste(podaci, vrsta);
-  const naslov = `${pocetno ? 'Uredi' : 'Novi'} ${vrsta}`;
+  const naslov = `${pocetno ? "Uredi" : "Novi"} ${vrsta}`;
 
   async function spremi() {
     if (!spremno || !promjena) return;
     try {
       await onSpremi(promjena);
     } catch (e) {
-      setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
+      setGreska(
+        e instanceof GreskaJezgre
+          ? e.message
+          : "Spremanje nije uspjelo. Pokušaj ponovo.",
+      );
     }
   }
 
@@ -119,8 +131,12 @@ export function BrziUnos({
         aria-modal="true"
         aria-labelledby="brzi-unos-naslov"
         className="list"
-        style={pomak ? { transform: `translateY(${pomak}px)`, transition: 'none' } : undefined}
-        onKeyDown={(e) => e.key === 'Escape' && onZatvori()}
+        style={
+          pomak
+            ? { transform: `translateY(${pomak}px)`, transition: "none" }
+            : undefined
+        }
+        onKeyDown={(e) => e.key === "Escape" && onZatvori()}
       >
         {/* Zatvara se povlačenjem vrha prozora prema dolje (nema gumba Odustani). */}
         <div className="vrh" {...hvatiste}>
@@ -146,22 +162,39 @@ export function BrziUnos({
           </div>
         )}
 
-        <output aria-label="Iznos" className={zamijeniIznos ? 'iznos broj zamjena' : 'iznos broj'}>
-          {tekst || '0'} €
+        <output
+          aria-label="Iznos"
+          className={zamijeniIznos ? "iznos broj zamjena" : "iznos broj"}
+        >
+          {tekst || "0"} €
         </output>
 
-        {vrsta === 'Prijenos' ? (
+        {vrsta === "Prijenos" ? (
           <>
-            <IzborNovcanika naziv="Iz" vidljivNaziv odabran={iz} onOdaberi={setIz} />
-            <IzborNovcanika naziv="U" vidljivNaziv odabran={u} onOdaberi={setU} />
+            <IzborNovcanika
+              naziv="Iz"
+              vidljivNaziv
+              odabran={iz}
+              onOdaberi={setIz}
+            />
+            <IzborNovcanika
+              naziv="U"
+              vidljivNaziv
+              odabran={u}
+              onOdaberi={setU}
+            />
             <p className="napomena-prijenosa">
-              {iz === u ? 'Odaberi dva različita Novčanika.' : u === 'Štedni' ? 'Ovo je Štednja.' : '\u00a0'}
+              {iz === u
+                ? "Odaberi dva različita Novčanika."
+                : u === "Štedni"
+                  ? "Ovo je Štednja."
+                  : "\u00a0"}
             </p>
           </>
-        ) : (
+        ) : vrsta === "Trošak" ? (
           <>
             <div role="radiogroup" aria-label="Kategorija" className="cipovi">
-              {kategorije.map((k) => (
+              {kategorijeTroskova(podaci).map((k) => (
                 <button
                   key={k.id}
                   type="button"
@@ -174,18 +207,25 @@ export function BrziUnos({
                   {k.naziv}
                 </button>
               ))}
-              {vrsta === 'Trošak' && !novaOtvorena && (
-                <button type="button" className="cip nova" onClick={() => setNovaOtvorena(true)}>
+              {!novaOtvorena && (
+                <button
+                  type="button"
+                  className="cip nova"
+                  onClick={() => setNovaOtvorena(true)}
+                >
                   + Nova
                 </button>
               )}
             </div>
 
-            {vrsta === 'Trošak' && novaOtvorena && (
-              <ObrazacNoveKategorije onDodaj={dodajKategoriju} onOdustani={() => setNovaOtvorena(false)} />
+            {novaOtvorena && (
+              <ObrazacNoveKategorije
+                onDodaj={dodajKategoriju}
+                onOdustani={() => setNovaOtvorena(false)}
+              />
             )}
           </>
-        )}
+        ) : null}
 
         <input
           className="polje-opis"
@@ -200,20 +240,36 @@ export function BrziUnos({
 
         <div className="tipke">
           {TIPKE.map((t) => (
-            <button key={t} type="button" aria-label={NAZIV_TIPKE[t]} onClick={() => tipka(t)}>
+            <button
+              key={t}
+              type="button"
+              aria-label={NAZIV_TIPKE[t]}
+              onClick={() => tipka(t)}
+            >
               {t}
             </button>
           ))}
         </div>
 
-        {vrsta !== 'Prijenos' && <IzborNovcanika naziv="Novčanik" odabran={novcanik} onOdaberi={setNovcanik} />}
+        {vrsta !== "Prijenos" && (
+          <IzborNovcanika
+            naziv="Novčanik"
+            odabran={novcanik}
+            onOdaberi={setNovcanik}
+          />
+        )}
 
         {greska && (
           <p role="alert" className="greska">
             {greska}
           </p>
         )}
-        <button type="button" className="glavni" disabled={!spremno} onClick={spremi}>
+        <button
+          type="button"
+          className="glavni"
+          disabled={!spremno}
+          onClick={spremi}
+        >
           Spremi
         </button>
 
@@ -221,15 +277,28 @@ export function BrziUnos({
           (potvrdaBrisanja ? (
             <div className="potvrda-brisanja">
               <span>Obrisati ovaj {vrsta}?</span>
-              <button type="button" className="poveznica" onClick={() => setPotvrdaBrisanja(false)}>
+              <button
+                type="button"
+                className="poveznica"
+                onClick={() => setPotvrdaBrisanja(false)}
+              >
                 Ne briši
               </button>
-              <button type="button" className="opasno" disabled={brise} onClick={obrisi}>
+              <button
+                type="button"
+                className="opasno"
+                disabled={brise}
+                onClick={obrisi}
+              >
                 Da, obriši
               </button>
             </div>
           ) : (
-            <button type="button" className="obrisi" onClick={() => setPotvrdaBrisanja(true)}>
+            <button
+              type="button"
+              className="obrisi"
+              onClick={() => setPotvrdaBrisanja(true)}
+            >
               Obriši {vrsta}
             </button>
           ))}
@@ -251,10 +320,24 @@ function IzborNovcanika({
   onOdaberi: (n: Novcanik) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={naziv} className={vidljivNaziv ? 'novcanici s-nazivom' : 'novcanici'}>
-      {vidljivNaziv && <span className="naziv-izbora" aria-hidden="true">{naziv}</span>}
+    <div
+      role="radiogroup"
+      aria-label={naziv}
+      className={vidljivNaziv ? "novcanici s-nazivom" : "novcanici"}
+    >
+      {vidljivNaziv && (
+        <span className="naziv-izbora" aria-hidden="true">
+          {naziv}
+        </span>
+      )}
       {NOVCANICI.map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={n === odabran} onClick={() => onOdaberi(n)}>
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={n === odabran}
+          onClick={() => onOdaberi(n)}
+        >
           {n}
         </button>
       ))}

@@ -46,6 +46,10 @@ const KATEGORIJE_PRIHODA: readonly Kategorija[] = [
   { id: 'prihod-razno', naziv: 'Razno', boja: '#868e96' },
 ];
 
+/** Prihod koji korisnik upiše sam nema izbor Kategorije: ide u Razno.
+ *  Plaću kao Prihod upisuje potvrda plaće. */
+export const KATEGORIJA_UPISANOG_PRIHODA = 'prihod-razno';
+
 /** Ono što imaju sve Stavke s novcem. */
 interface NovacUStavci {
   readonly iznos: Iznos;
