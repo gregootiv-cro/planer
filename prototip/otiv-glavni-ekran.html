@@ -3,184 +3,244 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* PROTOTIP — baci me. Pitanje: kako izgleda Otiv s jednim glavnim ekranom (Financije / Planovi)
-   i crnom donjom trakom s cik-cak rubom koja se povlači prema gore?
-   Tri varijante (#a, #b, #c), strelice gore lijevo. Podaci su izmišljeni primjeri.
+/* PROTOTIP — baci me. Pitanje: kako izgleda Otiv kad se Financije, Planovi i Pregled otvaraju
+   preko cijelog ekrana u svojoj boji, i tek tada nude uređivanje (+, uredi, obriši, detalji)?
+   Podaci su izmišljeni primjeri. Ništa se ne sprema.
    VOICE everyday; IDEA vlasnikova skica; PICTURE sam ekran; COLOUR vlasnikove Pantone boje;
-   TYPE Outfit za ime i brojeve + sistemski font; LAYOUT jedan ekran, kartice jedna ispod druge */
+   TYPE Outfit za naslove i brojke + sistemski font; LAYOUT jedan ekran, kartice jedna ispod druge */
 :root{color-scheme:light;--bg:#FFFEF9;--ink:#231F20;--fin:#006B51;--pla:#F27178;--crna:#231F20;--bijela:#FFFEF9}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--pozadina,var(--bg));color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;transition:background .35s;-webkit-tap-highlight-color:transparent}
-body.fin{--boja:var(--fin)}
-body.pla{--boja:var(--pla)}
-body.fin,body.pla{--pozadina:color-mix(in srgb,var(--boja) 16%,var(--bg));--traka:color-mix(in srgb,var(--boja) 55%,#000)}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-.ekran{height:100%;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 86px) max(16px,env(safe-area-inset-left,0px))}
-.vrh{display:flex;justify-content:space-between;align-items:center;min-height:40px}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.vrh{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
+.vrh h1{font:600 30px/1 Outfit,sans-serif;letter-spacing:-.02em;margin:0;color:var(--bijela)}
 .ime{font:600 30px/1 Outfit,sans-serif;letter-spacing:-.02em;color:var(--ink)}
-.prekidac{display:flex;align-items:center;gap:2px;background:rgba(35,31,32,.08);border-radius:20px;padding:3px;font-size:13px}
-.prekidac button{width:30px;height:30px;border-radius:50%;font-size:16px}
-.prekidac span{padding:0 4px;white-space:nowrap;color:rgba(35,31,32,.75)}
-.kartica{position:relative;flex:1;border-radius:22px;color:var(--bijela);text-align:left;padding:20px;display:flex;flex-direction:column;overflow:hidden;transition:flex .35s,background .35s,transform .1s}
+/* Glavni ekran */
+.glavni{height:100%;display:flex;flex-direction:column;gap:14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
+.kartica{flex:1;border-radius:22px;color:var(--bijela);text-align:left;padding:20px;display:flex;flex-direction:column;transition:transform .1s}
 .kartica:active{transform:scale(.985)}
-.kartica.fin{background:var(--fin)}
-.kartica.pla{background:var(--pla)}
-body.fin .kartica.pla{background:color-mix(in srgb,var(--fin) 78%,var(--bg))}
-body.pla .kartica.fin{background:color-mix(in srgb,var(--pla) 82%,#7a2a2e)}
 .kartica h2{font:600 28px/1.05 Outfit,sans-serif;letter-spacing:-.02em;margin:0}
-.kartica .sredina{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
+.sredina{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
 .velik{font:700 clamp(36px,11vw,52px)/1 Outfit,sans-serif;letter-spacing:-.02em;white-space:nowrap}
 .sitno{font-size:14px;opacity:.85}
-.kartica ul{list-style:none;margin:14px 0 0;padding:0;overflow:auto}
-.kartica li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(255,254,249,.22);font-size:16px}
-.kartica li .sat{width:44px;font-variant-numeric:tabular-nums;opacity:.8;font-size:14px}
-.kartica li .sto{flex:1}
-.kartica li b{white-space:nowrap}
-.kartica li small{display:block;opacity:.8;font-size:13px}
-/* Dok je pregled otvoren, ništa iza njega se ne može dodirnuti; dodir iznad ga zatvara. */
-.zastor{position:fixed;inset:0;z-index:4;background:rgba(35,31,32,.35);opacity:0;pointer-events:none;transition:opacity .3s}
-.zastor.vidljiv{opacity:1;pointer-events:auto}
-.red{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:auto}
-.traka{position:fixed;left:0;right:0;bottom:0;height:78%;background:var(--traka,var(--crna));color:var(--bijela);border-radius:0;transform:translateY(calc(100% - 64px - env(safe-area-inset-bottom,0px)));transition:transform .3s cubic-bezier(.2,.8,.2,1),background .35s;touch-action:none;z-index:5}
+.red{display:flex;justify-content:space-between;gap:12px}
+/* Otvoreno preko cijelog ekrana */
+.puni{position:fixed;inset:0;z-index:3;color:var(--bijela);display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 80px);animation:otvori .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes otvori{from{clip-path:inset(12% 4% 30% 4% round 22px)}to{clip-path:inset(0 0 0 0 round 0)}}
+.puni.fin{background:var(--fin)}
+.puni.pla{background:var(--pla)}
+.puni .glava{text-align:center;padding:18px 0 14px}
+.puni .glava .red{margin-top:12px}
+.detalji{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.detalji button{flex:none;padding:8px 14px;border-radius:18px;background:rgba(255,254,249,.16);font-size:14px;font-weight:600}
+.puni ul{list-style:none;margin:0;padding-top:0;padding-bottom:0;overflow:auto;flex:1}
+.puni li button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:12px 0;border-top:1px solid rgba(255,254,249,.22)}
+.sat{width:44px;flex:none;font-variant-numeric:tabular-nums;opacity:.8;font-size:14px}
+.sto{flex:1}
+.puni li b{white-space:nowrap}
+.puni li small{display:block;opacity:.8;font-size:13px}
+.plus{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:4;width:58px;height:58px;border-radius:50%;background:var(--bijela);color:var(--ink);font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+/* Pregled: traka na dnu, povučena gore pokriva cijeli ekran */
+.traka{position:fixed;inset:0;z-index:6;background:var(--traka);color:var(--bijela);transform:translateY(calc(100% - 64px - env(safe-area-inset-bottom,0px)));transition:transform .3s cubic-bezier(.2,.8,.2,1);touch-action:none;display:flex;flex-direction:column}
 .traka.vuce{transition:none}
-.traka::before{content:"";position:absolute;left:0;right:0;top:-11px;height:12px;background:linear-gradient(-45deg,var(--traka,var(--crna)) 8px,transparent 0) 0 100%/16px 16px repeat-x,linear-gradient(45deg,var(--traka,var(--crna)) 8px,transparent 0) 0 100%/16px 16px repeat-x;transition:background .35s}
-.rucka{display:flex;align-items:center;width:100%;height:64px;justify-content:center;font:600 17px/1 Outfit,sans-serif;letter-spacing:.01em}
-/* Zatvorena traka ne smije pokazivati ništa od sadržaja (na iPhoneu bi provirio ispod natpisa). */
+.traka::before{content:"";position:absolute;left:0;right:0;top:-11px;height:12px;background:linear-gradient(-45deg,var(--traka) 8px,transparent 0) 0 100%/16px 16px repeat-x,linear-gradient(45deg,var(--traka) 8px,transparent 0) 0 100%/16px 16px repeat-x}
+.rucka{display:flex;align-items:center;justify-content:center;width:100%;height:64px;flex:none;font:600 17px/1 Outfit,sans-serif}
+.traka.otvorena .rucka{display:none}
+/* „otiv“ je crn; samo na crnom pregledu (s glavnog ekrana) mora biti svijetao da se vidi. */
+body:not(.obojeno) .traka .ime{color:var(--bijela)}
+.traka:not(.otvorena) .vrh{display:none}
 .traka:not(.otvorena):not(.vuce) .sadrzaj-trake{visibility:hidden}
-.sadrzaj-trake{padding:4px max(20px,env(safe-area-inset-left,0px)) 24px;height:calc(100% - 64px);overflow:auto}
-.razdoblja{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(255,254,249,.1);border-radius:12px;padding:3px;margin-bottom:18px}
-.razdoblja button{padding:8px 0;border-radius:9px;font-size:14px;font-weight:600;opacity:.75}
+.sadrzaj-trake{flex:1;overflow:auto;padding-top:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+.razdoblja{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(255,254,249,.12);border-radius:12px;padding:3px;margin-bottom:18px}
+.razdoblja button{padding:8px 0;border-radius:9px;font-size:14px;font-weight:600;opacity:.8}
 .razdoblja [aria-pressed=true]{background:var(--bijela);color:var(--ink);opacity:1}
 .blok{margin-bottom:22px}
 .blok h3{font:600 20px/1.1 Outfit,sans-serif;margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.blok h3 i{width:12px;height:12px;border-radius:50%}
+.blok h3 i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,254,249,.6)}
 .brojke{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.brojka{background:rgba(255,254,249,.08);border-radius:14px;padding:12px}
+.brojka{background:rgba(255,254,249,.1);border-radius:14px;padding:12px;text-align:left}
 .brojka b{display:block;font:600 22px/1.1 Outfit,sans-serif;white-space:nowrap}
-.brojka span{font-size:13px;opacity:.8}
+.brojka span{font-size:13px;opacity:.85}
+.povuci{font-size:13px;opacity:.7;text-align:center}
+/* Prozor za uređivanje i detalje */
+.list-pozadina{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.35);display:flex;align-items:flex-end}
+.list{width:100%;max-height:85%;overflow:auto;background:var(--tamna);color:var(--bijela);border-radius:20px 20px 0 0;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 18px);animation:gore .25s ease-out}
+@keyframes gore{from{transform:translateY(40%);opacity:.4}}
+.list h3{font:600 22px/1.1 Outfit,sans-serif;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}
+.list h3 button{font:500 15px/1 -apple-system,sans-serif;opacity:.85}
+.polje{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,254,249,.18)}
+.polje span{opacity:.75}
+.gumbi{display:grid;gap:10px;margin-top:18px}
+.gumbi button{padding:14px;border-radius:14px;font-weight:600;background:var(--bijela);color:var(--ink)}
+.gumbi .obrisi{background:transparent;color:#ffb3b3;border:1px solid rgba(255,179,179,.5)}
+.traka-red{display:flex;align-items:center;gap:10px;padding:8px 0}
+.traka-red .sto{flex:1}
+.traka-red .mj{height:10px;border-radius:5px;background:var(--bijela);opacity:.85}
+.poruka{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 160px);z-index:9;background:var(--ink);color:var(--bijela);padding:10px 16px;border-radius:20px;font-size:14px;display:flex;gap:14px;white-space:nowrap}
+.poruka button{color:#8fe3c4;font-weight:700}
 .napomena{font-size:13px;opacity:.6;text-align:center;margin-top:8px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-<div class="ekran">
-  <div class="vrh">
-    <div class="prekidac" aria-label="Varijanta prototipa">
-      <button id="prije" aria-label="Prethodna varijanta">‹</button>
-      <span id="naziv-varijante"></span>
-      <button id="dalje" aria-label="Sljedeća varijanta">›</button>
-    </div>
-    <div class="ime">otiv</div>
-  </div>
-  <button class="kartica fin" id="k-fin"></button>
-  <button class="kartica pla" id="k-pla"></button>
+<div class="glavni gutter" id="glavni">
+  <div class="vrh"><span></span><button class="ime" data-kuci>otiv</button></div>
+  <button class="kartica" style="background:var(--fin)" data-otvori="fin">
+    <h2>Financije</h2>
+    <div class="sredina"><span class="velik">735,50 €</span><span class="sitno">Slobodno do plaće · ≈ 91 €/dan</span></div>
+    <div class="red"><span class="sitno">danas potrošeno 17,70 €</span><span class="sitno">plaća za 8 dana</span></div>
+  </button>
+  <button class="kartica" style="background:var(--pla)" data-otvori="pla">
+    <h2>Planovi</h2>
+    <div class="sredina"><span class="velik">1 / 2</span><span class="sitno">današnje Obaveze gotove</span></div>
+    <div class="red"><span class="sitno">sljedeće: Trening 17:30</span><span class="sitno">1 Događaj</span></div>
+  </button>
 </div>
 
-<div class="zastor" id="zastor"></div>
-<section class="traka" id="traka" aria-label="Sažetak">
+<div id="puni"></div>
+
+<section class="traka" id="traka" aria-label="Pregled">
   <button class="rucka" id="rucka">pregled</button>
-  <div class="sadrzaj-trake" id="sadrzaj-trake"></div>
+  <div class="vrh gutter" id="vrh-trake"><h1>Pregled</h1><button class="ime" data-kuci>otiv</button></div>
+  <div class="sadrzaj-trake gutter" id="sadrzaj-trake"></div>
 </section>
+
+<div id="list"></div>
+<div id="poruka"></div>
 
 <script>
 {
-const VARIJANTE = { d: 'Odabrano: B + C', a: 'Čisto', b: 'Brojke u karticama', c: 'Razdoblja u traci' };
-const KLJUCEVI = Object.keys(VARIJANTE);
-let varijanta = KLJUCEVI.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'd';
-let odabrano = null; // null | 'fin' | 'pla'
-let razdoblje = 'Danas';
-
 // Izmišljeni primjeri
-const novac = [
-  ['08:05', 'Hrana', 'Pekara', '−3,20 €'],
-  ['10:00', 'Plaća', '', '+1.350 €'],
-  ['12:30', 'Tekući → Štedni', 'Štednja', '200 €'],
-  ['13:10', 'Hrana', 'Ručak s kolegama', '−14,50 €'],
-];
-const planovi = [
-  ['09:00', 'Platiti račun za struju', 'Obaveza · gotovo', '✓'],
-  ['17:30', 'Trening', 'Događaj', ''],
-  ['', 'Odnijeti jaknu na čišćenje', 'Obaveza', '○'],
-];
-const SAZETAK = {
-  Danas:   { fin: [['735,50 €', 'Slobodno do plaće'], ['17,70 €', 'potrošeno'], ['1.350 €', 'prihodi'], ['200 €', 'Štednja']], pla: [['1 / 2', 'Obaveze gotove'], ['1', 'Događaj'], ['8 dana', 'do plaće'], ['0', 'kasni']] },
-  Tjedan:  { fin: [['735,50 €', 'Slobodno do plaće'], ['96,40 €', 'potrošeno'], ['1.350 €', 'prihodi'], ['200 €', 'Štednja']], pla: [['6 / 9', 'Obaveze gotove'], ['4', 'Događaji'], ['2', 'Računa za platiti'], ['1', 'kasni']] },
-  Mjesec:  { fin: [['735,50 €', 'Slobodno do plaće'], ['412,80 €', 'potrošeno'], ['1.350 €', 'prihodi'], ['200 €', 'Štednja']], pla: [['21 / 30', 'Obaveze gotove'], ['11', 'Događaja'], ['5', 'Računa za platiti'], ['1', 'kasni']] },
-  Godina:  { fin: [['735,50 €', 'Slobodno do plaće'], ['5.210 €', 'potrošeno'], ['16.200 €', 'prihodi'], ['2.400 €', 'Štednja']], pla: [['240 / 260', 'Obaveze gotove'], ['130', 'Događaja'], ['58', 'Računa'], ['1', 'kasni']] },
+const stavke = {
+  fin: [
+    { sat: '08:05', sto: 'Hrana', ispod: 'Pekara', iznos: '−3,20 €' },
+    { sat: '10:00', sto: 'Plaća', ispod: '', iznos: '+1.350 €' },
+    { sat: '12:30', sto: 'Tekući → Štedni', ispod: 'Štednja', iznos: '200 €' },
+    { sat: '13:10', sto: 'Hrana', ispod: 'Ručak s kolegama', iznos: '−14,50 €' },
+  ],
+  pla: [
+    { sat: '09:00', sto: 'Platiti račun za struju', ispod: 'Obaveza · gotovo', iznos: '✓' },
+    { sat: '17:30', sto: 'Trening', ispod: 'Događaj', iznos: '' },
+    { sat: '', sto: 'Odnijeti jaknu na čišćenje', ispod: 'Obaveza', iznos: '○' },
+  ],
 };
+const NOVO = { fin: { sat: '15:40', sto: 'Izlasci', ispod: 'Kava', iznos: '−2,50 €' }, pla: { sat: '', sto: 'Nazvati vodoinstalatera', ispod: 'Obaveza', iznos: '○' } };
+const DETALJI = {
+  fin: { Novčanici: [['Tekući', '685,50 €', 90], ['Gotovina', '50 €', 8], ['Štedni', '2.200 €', 100]], 'Po Kategorijama': [['Hrana', '182 €', 100], ['Računi', '120 €', 66], ['Izlasci', '64 €', 35], ['Auto', '46,80 €', 26]], 'Do plaće': [['Slobodno', '735,50 €', 100], ['≈ po danu', '91 €', 12], ['dana do plaće', '8', 27]] },
+  pla: { Danas: [['Obaveze', '1 / 2', 50], ['Događaji', '1', 30]], Tjedan: [['Obaveze', '6 / 9', 66], ['Događaji', '4', 44]], Računi: [['Struja', 'plaćen', 100], ['Internet', 'za 5 dana', 30]] },
+};
+const SAZETAK = {
+  Danas:  { fin: [['735,50 €', 'Slobodno do plaće'], ['17,70 €', 'potrošeno'], ['1.350 €', 'prihodi'], ['200 €', 'Štednja']], pla: [['1 / 2', 'Obaveze gotove'], ['1', 'Događaj'], ['0', 'kasni'], ['1', 'Račun za platiti']] },
+  Tjedan: { fin: [['735,50 €', 'Slobodno do plaće'], ['96,40 €', 'potrošeno'], ['1.350 €', 'prihodi'], ['200 €', 'Štednja']], pla: [['6 / 9', 'Obaveze gotove'], ['4', 'Događaji'], ['1', 'kasni'], ['2', 'Računa za platiti']] },
+  Mjesec: { fin: [['735,50 €', 'Slobodno do plaće'], ['412,80 €', 'potrošeno'], ['1.350 €', 'prihodi'], ['200 €', 'Štednja']], pla: [['21 / 30', 'Obaveze gotove'], ['11', 'Događaja'], ['1', 'kasni'], ['5', 'Računa za platiti']] },
+  Godina: { fin: [['735,50 €', 'Slobodno do plaće'], ['5.210 €', 'potrošeno'], ['16.200 €', 'prihodi'], ['2.400 €', 'Štednja']], pla: [['240 / 260', 'Obaveze gotove'], ['130', 'Događaja'], ['1', 'kasni'], ['58', 'Računa']] },
+};
+const NASLOV = { fin: 'Financije', pla: 'Planovi' };
 
 const $ = (id) => document.getElementById(id);
-const popis = (redovi) => `<ul>${redovi.map(([sat, sto, ispod, iznos]) =>
-  `<li><span class="sat">${sat}</span><span class="sto">${sto}${ispod ? `<small>${ispod}</small>` : ''}</span><b>${iznos}</b></li>`).join('')}</ul>`;
+let otvoreno = null; // null | 'fin' | 'pla'
+let razdoblje = 'Danas';
+let poruka = null;
 
-function kartica(koja) {
-  const fin = koja === 'fin';
-  const naslov = fin ? 'Financije' : 'Planovi';
-  const otvorena = odabrano === koja;
-  if (varijanta === 'a') {
-    // Samo naziv; dodir otvara karticu s današnjim Stavkama, druga se suzi.
-    return otvorena
-      ? `<h2>${naslov}</h2>${fin ? `<div class="sitno" style="margin-top:6px">Slobodno do plaće 735,50 € · danas potrošeno 17,70 €</div>` : `<div class="sitno" style="margin-top:6px">Danas 2 Obaveze i 1 Događaj</div>`}${popis(fin ? novac : planovi)}`
-      : `<div class="sredina"><h2 style="font-size:34px">${naslov}</h2></div>`;
+/** Boje svega ostalog slijede otvoreni dio; na glavnom ekranu traka je crna. */
+function boje() {
+  const b = otvoreno ? `var(--${otvoreno})` : 'var(--crna)';
+  document.body.classList.toggle('obojeno', otvoreno !== null);
+  document.body.style.setProperty('--traka', otvoreno ? `color-mix(in srgb,${b} 60%,#000)` : 'var(--crna)');
+  document.body.style.setProperty('--tamna', otvoreno ? `color-mix(in srgb,${b} 70%,#000)` : '#3a3536');
+}
+
+function puni() {
+  if (!otvoreno) { $('puni').innerHTML = ''; return; }
+  const k = otvoreno, fin = k === 'fin';
+  $('puni').innerHTML = `<div class="puni ${k}">
+    <div class="vrh gutter"><h1>${NASLOV[k]}</h1><button class="ime" data-kuci>otiv</button></div>
+    <div class="glava gutter">
+      <div class="velik">${fin ? '735,50 €' : '1 / 2'}</div>
+      <div class="sitno">${fin ? 'Slobodno do plaće · ≈ 91 €/dan' : 'današnje Obaveze gotove'}</div>
+    </div>
+    <div class="detalji gutter">${Object.keys(DETALJI[k]).map((d) => `<button data-detalj="${d}">${d} ›</button>`).join('')}</div>
+    <ul class="gutter">${stavke[k].map((s, i) => `<li><button data-uredi="${i}"><span class="sat">${s.sat}</span><span class="sto">${s.sto}${s.ispod ? `<small>${s.ispod}</small>` : ''}</span><b>${s.iznos}</b></button></li>`).join('')}</ul>
+  </div><button class="plus" data-novo aria-label="Dodaj">+</button>`;
+}
+
+function pregled() {
+  const s = SAZETAK[razdoblje];
+  const prvo = otvoreno === 'pla' ? ['pla', 'fin'] : ['fin', 'pla'];
+  $('sadrzaj-trake').innerHTML =
+    `<div class="razdoblja">${Object.keys(SAZETAK).map((r) => `<button data-r="${r}" aria-pressed="${r === razdoblje}">${r}</button>`).join('')}</div>`
+    + prvo.map((k) => `<div class="blok"><h3><i style="background:var(--${k})"></i>${NASLOV[k]}</h3><div class="brojke">${s[k].map(([b, t]) => `<button class="brojka" data-detalj-pregleda="${k}"><b>${b}</b><span>${t}</span></button>`).join('')}</div></div>`).join('')
+    + `<p class="povuci">povuci dolje za zatvaranje</p><p class="napomena">Prototip · izmišljeni primjeri</p>`;
+}
+
+function otvoriList(html) { $('list').innerHTML = `<div class="list-pozadina" data-zatvori-list><div class="list">${html}</div></div>`; }
+function zatvoriList() { $('list').innerHTML = ''; }
+
+function listUredi(k, i) {
+  const s = i === null ? NOVO[k] : stavke[k][i];
+  const fin = k === 'fin';
+  const vrsta = fin ? (s.iznos.startsWith('+') ? 'Prihod' : s.sto.includes('→') ? 'Prijenos' : 'Trošak') : s.ispod.split(' ')[0];
+  otvoriList(`<h3>${i === null ? (fin ? 'Novi Trošak' : 'Nova Obaveza') : `Uredi ${vrsta}`}<button data-zatvori-list>Odustani</button></h3>
+    ${fin ? `<div class="polje"><span>Iznos</span><b>${s.iznos.replace(/^[−+]/, '')}</b></div><div class="polje"><span>${vrsta === 'Prijenos' ? 'Smjer' : 'Kategorija'}</span><b>${s.sto}</b></div>`
+          : `<div class="polje"><span>Naziv</span><b>${s.sto}</b></div><div class="polje"><span>Vrijeme</span><b>${s.sat || 'bilo kad danas'}</b></div>`}
+    <div class="polje"><span>Opis</span><b>${s.ispod && !s.ispod.startsWith('Obaveza') && !s.ispod.startsWith('Događaj') ? s.ispod : '—'}</b></div>
+    <div class="gumbi"><button data-spremi="${i === null ? 'novo' : i}">${!fin && i !== null && s.iznos === '○' ? 'Označi kao gotovo' : 'Spremi'}</button>${i === null ? '' : `<button class="obrisi" data-obrisi="${i}">Obriši</button>`}</div>
+    <p class="napomena">U pravoj aplikaciji ovdje je cijeli unos (tipke, Kategorije, Novčanik).</p>`);
+}
+
+function listDetalj(k, naziv) {
+  otvoriList(`<h3>${naziv}<button data-zatvori-list>Zatvori</button></h3>${DETALJI[k][naziv].map(([sto, vr, p]) =>
+    `<div class="traka-red"><span class="sto">${sto}<div class="mj" style="width:${p}%"></div></span><b>${vr}</b></div>`).join('')}
+    <p class="napomena">Detaljniji pregled · izmišljeni primjeri</p>`);
+}
+
+function javi(tekst, ponisti) {
+  clearTimeout(poruka);
+  $('poruka').innerHTML = `<div class="poruka">${tekst}${ponisti ? '<button data-ponisti>Poništi</button>' : ''}</div>`;
+  $('poruka').onclick = (e) => { if (e.target.closest('[data-ponisti]')) { ponisti(); $('poruka').innerHTML = ''; } };
+  poruka = setTimeout(() => ($('poruka').innerHTML = ''), 5000);
+}
+
+function prikazi() { boje(); puni(); pregled(); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const kuci = t.closest('[data-kuci]');
+  if (kuci) { otvoreno = null; postavi(false); zatvoriList(); prikazi(); return; }
+  const o = t.closest('[data-otvori]');
+  if (o) { otvoreno = o.dataset.otvori; prikazi(); return; }
+  if (t.closest('[data-novo]')) return listUredi(otvoreno, null);
+  const u = t.closest('[data-uredi]');
+  if (u) return listUredi(otvoreno, +u.dataset.uredi);
+  const d = t.closest('[data-detalj]');
+  if (d) return listDetalj(otvoreno, d.dataset.detalj);
+  const dp = t.closest('[data-detalj-pregleda]');
+  if (dp) return listDetalj(dp.dataset.detaljPregleda, Object.keys(DETALJI[dp.dataset.detaljPregleda])[0]);
+  const r = t.closest('[data-r]');
+  if (r) { razdoblje = r.dataset.r; pregled(); return; }
+  const sp = t.closest('[data-spremi]');
+  if (sp) {
+    const k = otvoreno;
+    if (sp.dataset.spremi === 'novo') stavke[k].push({ ...NOVO[k] });
+    else if (k === 'pla' && stavke[k][+sp.dataset.spremi].iznos === '○') Object.assign(stavke[k][+sp.dataset.spremi], { iznos: '✓', ispod: 'Obaveza · gotovo' });
+    zatvoriList(); puni(); javi('Spremljeno'); return;
   }
-  if (varijanta === 'b' || varijanta === 'd') {
-    // Glavne brojke uvijek vidljive.
-    return fin
-      ? `<h2>${naslov}</h2><div class="sredina"><span class="velik">735,50 €</span><span class="sitno">Slobodno do plaće · ≈ 91 €/dan</span></div><div class="red"><span class="sitno">danas potrošeno 17,70 €</span><span class="sitno">plaća za 8 dana</span></div>${otvorena ? popis(novac) : ''}`
-      : `<h2>${naslov}</h2><div class="sredina"><span class="velik">1 / 2</span><span class="sitno">današnje Obaveze gotove</span></div><div class="red"><span class="sitno">sljedeće: Trening 17:30</span><span class="sitno">1 Događaj</span></div>${otvorena ? popis(planovi) : ''}`;
+  const ob = t.closest('[data-obrisi]');
+  if (ob) {
+    const k = otvoreno, i = +ob.dataset.obrisi, [obrisana] = stavke[k].splice(i, 1);
+    zatvoriList(); puni(); javi(`Obrisano: ${obrisana.sto}`, () => { stavke[k].splice(i, 0, obrisana); puni(); }); return;
   }
-  // c: naziv i jedna brojka; sve ostalo je u traci s razdobljima.
-  return `<h2>${naslov}</h2><div class="sredina"><span class="velik">${fin ? '735,50 €' : '1 / 2'}</span><span class="sitno">${fin ? 'Slobodno do plaće' : 'Obaveze danas'}</span></div>${otvorena ? popis(fin ? novac : planovi) : ''}`;
-}
+  if (t.closest('[data-zatvori-list]') && (t.matches('[data-zatvori-list]'))) zatvoriList();
+});
 
-function traka() {
-  const sRazdobljima = varijanta === 'c' || varijanta === 'd';
-  const s = SAZETAK[sRazdobljima ? razdoblje : 'Danas'];
-  const blok = (k, naslov, boja) => `<div class="blok"><h3><i style="background:${boja}"></i>${naslov}</h3><div class="brojke">${s[k].map(([b, t]) => `<div class="brojka"><b>${b}</b><span>${t}</span></div>`).join('')}</div></div>`;
-  const prvo = odabrano === 'pla' ? ['pla', 'fin'] : ['fin', 'pla'];
-  return (sRazdobljima ? `<div class="razdoblja">${['Danas', 'Tjedan', 'Mjesec', 'Godina'].map((r) => `<button data-r="${r}" aria-pressed="${r === razdoblje}">${r}</button>`).join('')}</div>` : `<div class="blok sitno" style="margin-bottom:14px">Sažetak za danas</div>`)
-    + prvo.map((k) => blok(k, k === 'fin' ? 'Financije' : 'Planovi', k === 'fin' ? 'var(--fin)' : 'var(--pla)')).join('')
-    + `<p class="napomena">Prototip · izmišljeni primjeri</p>`;
-}
-
-function prikazi() {
-  document.body.className = odabrano ?? '';
-  $('naziv-varijante').textContent = `${varijanta.toUpperCase()} · ${VARIJANTE[varijanta]}`;
-  for (const k of ['fin', 'pla']) {
-    const el = $(`k-${k}`);
-    el.innerHTML = kartica(k);
-    // Odabrana kartica preuzima cijelo polje, druga potpuno nestaje.
-    el.hidden = odabrano !== null && odabrano !== k;
-  }
-  $('sadrzaj-trake').innerHTML = traka();
-}
-
-function promijeniVarijantu(korak) {
-  varijanta = KLJUCEVI[(KLJUCEVI.indexOf(varijanta) + korak + KLJUCEVI.length) % KLJUCEVI.length];
-  history.replaceState(null, '', `#${varijanta}`);
-  prikazi();
-}
-$('prije').onclick = () => promijeniVarijantu(-1);
-$('dalje').onclick = () => promijeniVarijantu(1);
-addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') promijeniVarijantu(-1); if (e.key === 'ArrowRight') promijeniVarijantu(1); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (KLJUCEVI.includes(h)) { varijanta = h; prikazi(); } });
-
-// Dodir na karticu boji ekran; ponovni dodir vraća bijelo.
-for (const k of ['fin', 'pla']) $(`k-${k}`).onclick = () => { odabrano = odabrano === k ? null : k; prikazi(); };
-
-$('sadrzaj-trake').addEventListener('click', (e) => { const r = e.target.closest('[data-r]'); if (r) { razdoblje = r.dataset.r; prikazi(); } });
-
-// Traka: povlačenje prema gore / dolje, ili dodir na ručku.
+// Pregled: povlačenje prema gore otvara ga preko cijelog ekrana, prema dolje zatvara.
 const el = $('traka');
-let otvorena = false, pocetakY = null, pomak = 0, pomaknuto = false;
-const zatvorenY = () => el.offsetHeight - 64 - (parseFloat(getComputedStyle(el).paddingBottom) || 0);
-function postavi(o) {
-  otvorena = o; el.style.transform = o ? 'translateY(0)' : '';
-  el.classList.toggle('otvorena', o);
-  $('zastor').classList.toggle('vidljiv', o);
-}
+let otvorena = false, pocetakY = null, pomak = 0, pomaknuto = false, zatvorenY = 0;
+function postavi(o) { if (o) $('poruka').innerHTML = ''; otvorena = o; el.style.transform = o ? 'translateY(0)' : ''; el.classList.toggle('otvorena', o); }
 el.addEventListener('pointerdown', (e) => {
-  if (otvorena && !e.target.closest('.rucka') && $('sadrzaj-trake').scrollTop > 0) return;
+  if (e.target.closest('button:not(.rucka)') || (otvorena && $('sadrzaj-trake').scrollTop > 0)) return;
+  if (!otvorena) zatvorenY = el.getBoundingClientRect().top; // koliko je traka spuštena kad je zatvorena
   pocetakY = e.clientY; pomak = 0; pomaknuto = false; el.classList.add('vuce');
 });
 addEventListener('pointermove', (e) => {
@@ -188,18 +248,14 @@ addEventListener('pointermove', (e) => {
   pomak = e.clientY - pocetakY;
   if (Math.abs(pomak) > 6) pomaknuto = true;
   if (!pomaknuto) return;
-  const baza = otvorena ? 0 : zatvorenY();
-  el.style.transform = `translateY(${Math.min(Math.max(baza + pomak, 0), zatvorenY())}px)`;
+  el.style.transform = `translateY(${Math.min(Math.max((otvorena ? 0 : zatvorenY) + pomak, 0), zatvorenY || el.offsetHeight - 64)}px)`;
 });
 addEventListener('pointerup', () => {
   if (pocetakY === null) return;
   el.classList.remove('vuce'); pocetakY = null;
-  if (pomaknuto) postavi(otvorena ? pomak < 60 : pomak < -60);
+  if (pomaknuto) postavi(otvorena ? pomak < 80 : pomak < -60);
 });
-$('rucka').onclick = () => { if (!pomaknuto) postavi(!otvorena); };
-$('zastor').onclick = () => postavi(false);
-// Dodir na „otiv“ vraća glavni ekran s obje kartice.
-document.querySelector('.ime').onclick = () => { odabrano = null; prikazi(); };
+$('rucka').onclick = () => { if (!pomaknuto) postavi(true); };
 
 prikazi();
 }
