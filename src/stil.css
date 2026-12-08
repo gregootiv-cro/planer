@@ -12,8 +12,11 @@
   --card: color-mix(in srgb, var(--crna) 5%, var(--bijela));
   --mut: color-mix(in srgb, var(--crna) 68%, var(--bijela));
   --line: color-mix(in srgb, var(--crna) 12%, var(--bijela));
-  /* Naglasak je za sada boja Financija; Planovi dobivaju svoju u #23. */
   --acc: var(--financije);
+  /* Tekst na naglasku (npr. na gumbu Spremi) */
+  --na-acc: var(--bijela);
+  /* Iznos Prihoda na vremenskoj crti */
+  --prihod: var(--financije);
   /* Opasno (brisanje, kasni): tamnija nijansa boje Planova, da se čita na bijelom. */
   --opasno: color-mix(in srgb, var(--planovi) 62%, var(--crna));
   /* Naglasak na tamnoj poruci (poruka ima obrnute boje od ekrana) */
@@ -25,8 +28,31 @@
   box-sizing: border-box;
 }
 
-/* Pozadina iza stranice (vidi se kad iPhone „rasteže“ ekran) je boja ekrana.
-   Da prati otvorene Financije ili Planove, dodaje se u #23. */
+/* Otvoreni Dio (Financije ili Planovi) boji cijelu stranicu: svi tokeni postaju nijanse njegove boje,
+   pa i pozadina iza stranice (vidi se kad iPhone „rasteže“ ekran). Oznaku postavlja bojaStranice.ts. */
+html[data-otvoreno='financije'] {
+  --boja: var(--financije);
+}
+
+html[data-otvoreno='planovi'] {
+  --boja: var(--planovi);
+}
+
+html[data-otvoreno] {
+  /* Tamnija nijansa: gumb +, prozor za unos */
+  --tamna: color-mix(in srgb, var(--boja) 62%, var(--crna));
+  --bg: var(--boja);
+  --ink: var(--bijela);
+  --card: color-mix(in srgb, var(--bijela) 14%, transparent);
+  --mut: color-mix(in srgb, var(--bijela) 78%, transparent);
+  --line: color-mix(in srgb, var(--bijela) 24%, transparent);
+  --acc: var(--bijela);
+  --na-acc: var(--tamna);
+  --prihod: var(--bijela);
+  --opasno: color-mix(in srgb, var(--planovi) 40%, var(--bijela));
+  --acc-na-poruci: var(--boja);
+}
+
 html {
   background: var(--bg);
 }
@@ -51,7 +77,7 @@ button {
 .ekran {
   max-width: 430px;
   margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 .zaglavlje {
@@ -59,6 +85,7 @@ button {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
 }
 
 /* Ime aplikacije, malim slovima, gore desno */
@@ -66,6 +93,7 @@ button {
   font: 600 30px/1 Outfit, -apple-system, sans-serif;
   letter-spacing: -0.02em;
   color: var(--ink);
+  margin: 0;
 }
 
 h1 {
@@ -74,77 +102,93 @@ h1 {
   margin: 8px 0 0;
 }
 
-.prekidac {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--card);
-  border-radius: 12px;
-  padding: 3px;
-  margin: 16px 0 4px;
-}
-
-.prekidac button {
-  padding: 8px;
-  border-radius: 9px;
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--mut);
-}
-
-.prekidac .odabrano {
-  background: var(--bg);
-  color: var(--ink);
-  box-shadow: var(--sjena-odabranog);
-}
-
-.sadrzaj {
-  min-height: 40vh;
-}
-
-.traka {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
-  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
-}
-
-.traka div {
-  max-width: 430px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.traka button {
-  font-size: 11px;
-  color: var(--mut);
-  padding: 2px 0;
-}
-
-.traka i {
-  display: block;
-  width: 22px;
-  height: 22px;
-  margin: 0 auto 2px;
-  border-radius: 7px;
-  border: 2px solid currentColor;
-}
-
-.traka [aria-current='page'] {
-  color: var(--acc);
-}
-
 .broj {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Zeleni blok Slobodno do plaće (boja Financija) */
+/* Glavni ekran: „otiv“ i kartice Financije i Planovi, preko cijele visine */
+.glavni-ekran {
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.kartica {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+  padding: 20px;
+  border-radius: 22px;
+  color: var(--bijela);
+  text-align: left;
+  transition: transform 0.1s;
+}
+
+.kartica:active {
+  transform: scale(0.985);
+}
+
+.kartica-financije {
+  background: var(--financije);
+}
+
+.kartica-planovi {
+  background: var(--planovi);
+}
+
+.kartica h2,
+.otvoreni-dio h1 {
+  font: 600 28px/1.05 Outfit, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.kartica .sredina {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.kartica .velik {
+  font: 700 clamp(36px, 11vw, 52px)/1 Outfit, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.sitno {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.red-kartice {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Otvoreni Dio preko cijelog ekrana (boju daje html[data-otvoreno]) */
+.otvoreni-dio {
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(100px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Zeleni blok Slobodno do plaće (boja Financija); u otvorenim Financijama bez okvira */
+html[data-otvoreno] .slobodno {
+  background: none;
+  padding: 8px 0 0;
+}
+
 .slobodno {
   background: var(--acc);
   color: var(--bijela);
@@ -243,7 +287,7 @@ h1 {
   padding: 14px;
   border-radius: 14px;
   background: var(--acc);
-  color: var(--bijela);
+  color: var(--na-acc);
   font-weight: 600;
   font-size: 17px;
 }
@@ -328,7 +372,7 @@ h1 {
 
 /* Prihod je zelen; Prijenos nije ni trošak ni prihod, pa je siv i bez predznaka. */
 .crta .vrsta-prihod b {
-  color: var(--financije);
+  color: var(--prihod);
 }
 
 .crta .vrsta-prijenos b {
@@ -346,18 +390,31 @@ h1 {
 .plus {
   position: fixed;
   right: max(20px, calc(50% - 195px));
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: var(--acc);
+  background: var(--tamna, var(--acc));
   color: var(--bijela);
   font-size: 32px;
   line-height: 1;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--acc) 40%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--crna) 30%, transparent);
 }
 
-/* Brzi unos (list koji izlazi odozdo) */
+/* Brzi unos (list koji izlazi odozdo). U otvorenom Dijelu pozadina se ne zatamnjuje
+   (list je već tamniji), ali i dalje hvata dodir, da se ne dirne ništa iza lista. */
+html[data-otvoreno] .pozadina {
+  background: transparent;
+}
+
+html[data-otvoreno] .list {
+  box-shadow: 0 -6px 24px color-mix(in srgb, var(--crna) 20%, transparent);
+}
+
+.polje-opis::placeholder {
+  color: var(--mut);
+}
+
 .pozadina {
   position: fixed;
   inset: 0;
@@ -369,7 +426,7 @@ h1 {
 }
 
 .list {
-  background: var(--bg);
+  background: var(--tamna, var(--bg));
   width: 100%;
   max-width: 430px;
   border-radius: 18px 18px 0 0;
@@ -428,7 +485,7 @@ h1 {
 
 .cip[aria-checked='true'] {
   background: var(--acc);
-  color: var(--bijela);
+  color: var(--na-acc);
 }
 
 .polje-opis {
@@ -520,7 +577,7 @@ h1 {
 
 .poruka {
   position: fixed;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
@@ -579,7 +636,7 @@ h1 {
 
 .sporedni {
   background: var(--acc);
-  color: var(--bijela);
+  color: var(--na-acc);
   font-weight: 600;
   border-radius: 10px;
   padding: 8px 14px;

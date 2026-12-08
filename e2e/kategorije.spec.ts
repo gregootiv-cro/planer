@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { strana, zapocni } from './pomoc';
+import { otvori, zapocni } from './pomoc';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-07T18:00:00'));
   await page.goto('./');
   await zapocni(page);
-  await strana(page, 'Novac');
-  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await otvori(page, 'Financije');
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
 });
 
 test('dodaj Kategoriju kroz „+ Nova“ i upiši Trošak u nju', async ({ page }) => {
@@ -25,8 +25,8 @@ test('dodaj Kategoriju kroz „+ Nova“ i upiši Trošak u nju', async ({ page 
 
   // Nova Kategorija ostaje i nakon ponovnog otvaranja aplikacije.
   await page.reload();
-  await strana(page, 'Novac');
-  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await otvori(page, 'Financije');
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
   await expect(page.getByRole('radiogroup', { name: 'Kategorija' }).getByRole('radio', { name: 'Hobi' })).toBeVisible();
 });
 

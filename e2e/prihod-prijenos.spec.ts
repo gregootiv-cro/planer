@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { strana, zapocni } from './pomoc';
+import { otvori, zapocni } from './pomoc';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-07T10:00:00'));
   await page.goto('./');
   await zapocni(page, { tekuci: '800', gotovina: '50', stedni: '2000' }); // Slobodno 850 €
-  await strana(page, 'Novac');
+  await otvori(page, 'Financije');
 });
 
 async function upisi(dijalog: Locator, tipke: string) {
@@ -16,7 +16,7 @@ const slobodno = (page: Page) => page.getByRole('region', { name: 'Slobodno do p
 const stavke = (page: Page) => page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem');
 
 test('Prihod od 100 € u Gotovinu: Kategorije prihoda su Plaća i Razno, Slobodno raste', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
   await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prihod' }).tap();
   const prihod = page.getByRole('dialog', { name: 'Novi Prihod' });
 
@@ -34,7 +34,7 @@ test('Prihod od 100 € u Gotovinu: Kategorije prihoda su Plaća i Razno, Slobod
 });
 
 test('Prijenos 200 € s Tekućeg u Štedni je Štednja i smanjuje Slobodno', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
   await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prijenos' }).tap();
   const prijenos = page.getByRole('dialog', { name: 'Novi Prijenos' });
 
@@ -50,7 +50,7 @@ test('Prijenos 200 € s Tekućeg u Štedni je Štednja i smanjuje Slobodno', as
 });
 
 test('Prijenos ne može u isti Novčanik; podizanje gotovine ne mijenja Slobodno', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
   await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prijenos' }).tap();
   const prijenos = page.getByRole('dialog', { name: 'Novi Prijenos' });
   await upisi(prijenos, '50');
@@ -67,7 +67,7 @@ test('Prijenos ne može u isti Novčanik; podizanje gotovine ne mijenja Slobodno
 });
 
 test('dodir na Prijenos otvara uređivanje bez izbora vrste; može se obrisati i vratiti', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
   await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prijenos' }).tap();
   const novi = page.getByRole('dialog', { name: 'Novi Prijenos' });
   await upisi(novi, '200');
@@ -91,7 +91,7 @@ test('dodir na Prijenos otvara uređivanje bez izbora vrste; može se obrisati i
 
 test('Trošak, Prihod i Prijenos zajedno na vremenskoj crti', async ({ page }) => {
   const dodaj = async (vrsta: 'Trošak' | 'Prihod' | 'Prijenos', iznos: string, kategorija?: string) => {
-    await page.getByRole('button', { name: 'Dodaj u Novac' }).tap();
+    await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
     await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: vrsta }).tap();
     const d = page.getByRole('dialog', { name: `Novi ${vrsta}` });
     await upisi(d, iznos);

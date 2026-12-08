@@ -1,34 +1,40 @@
 import { expect, test } from '@playwright/test';
-import { procitajManifest, zapocni } from './pomoc';
+import { kartica, naGlavniEkran, otvori, procitajManifest, zapocni } from './pomoc';
 
-test('donja traka mijenja ekran Danas, Tjedan, Mjesec, Godina', async ({ page }) => {
+test('Glavni ekran: „otiv“ i kartice Financije i Planovi, bez donje trake i prekidača', async ({ page }) => {
   await page.goto('./');
   await zapocni(page);
-  const traka = page.getByRole('navigation', { name: 'Ekrani' });
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danas');
-  for (const ekran of ['Tjedan', 'Mjesec', 'Godina', 'Danas']) {
-    await traka.getByRole('button', { name: ekran }).tap();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ekran);
-    await expect(traka.getByRole('button', { name: ekran })).toHaveAttribute('aria-current', 'page');
-  }
+  await expect(page.getByText('otiv', { exact: true })).toBeVisible();
+  await expect(kartica(page, 'Financije')).toBeVisible();
+  await expect(kartica(page, 'Planovi')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Ekrani' })).toHaveCount(0);
+  await expect(page.getByRole('tablist')).toHaveCount(0);
 });
 
-test('prekidač Plan | Novac mijenja stranu na svakom ekranu', async ({ page }) => {
+test('Financije se otvaraju preko cijelog ekrana; Planovi nestaju; „otiv“ vraća na Glavni ekran', async ({ page }) => {
   await page.goto('./');
   await zapocni(page);
-  const prekidac = page.getByRole('tablist', { name: 'Plan ili Novac' });
 
-  await expect(prekidac.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tabpanel', { name: 'Plan' })).toBeVisible();
+  await otvori(page, 'Financije');
+  await expect(kartica(page, 'Planovi')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Dodaj u Financije' })).toBeVisible();
+  const ekran = page.getByRole('region', { name: 'Financije' });
+  const velicina = await ekran.boundingBox();
+  expect(velicina).toMatchObject({ x: 0, y: 0, width: page.viewportSize()!.width });
+  expect(velicina!.height).toBeGreaterThanOrEqual(page.viewportSize()!.height);
 
-  await prekidac.getByRole('tab', { name: 'Novac' }).tap();
-  await expect(prekidac.getByRole('tab', { name: 'Novac' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tabpanel', { name: 'Novac' })).toBeVisible();
+  await naGlavniEkran(page);
+  await expect(kartica(page, 'Planovi')).toBeVisible();
+});
 
-  await page.getByRole('navigation', { name: 'Ekrani' }).getByRole('button', { name: 'Mjesec' }).tap();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mjesec');
-  await expect(page.getByRole('tablist', { name: 'Plan ili Novac' })).toBeVisible();
+test('Planovi se otvaraju preko cijelog ekrana; dok nema Obaveza i Događaja su prazni', async ({ page }) => {
+  await page.goto('./');
+  await zapocni(page);
+
+  await otvori(page, 'Planovi');
+  await expect(kartica(page, 'Financije')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Planovi' })).toContainText('Još nema Obaveza ni Događaja.');
 });
 
 test('može se dodati na početni zaslon iPhonea', async ({ page, request }) => {
@@ -54,7 +60,6 @@ test('radi bez interneta nakon prvog otvaranja', async ({ page, context }) => {
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danas');
-  await page.getByRole('navigation', { name: 'Ekrani' }).getByRole('button', { name: 'Godina' }).tap();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Godina');
+  await expect(kartica(page, 'Financije')).toBeVisible();
+  await otvori(page, 'Financije');
 });

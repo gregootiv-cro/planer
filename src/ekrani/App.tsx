@@ -20,15 +20,11 @@ import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
 import { BrziUnos } from './BrziUnos';
 import { DanasNovac, smjerPrijenosa } from './DanasNovac';
+import { GlavniEkran, OtvoreniDio, type Dio } from './GlavniEkran';
+import { useBojaStranice } from './bojaStranice';
 import { danasnjiDatum, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
-
-const EKRANI = ['Danas', 'Tjedan', 'Mjesec', 'Godina'] as const;
-type Ekran = (typeof EKRANI)[number];
-
-const STRANE = ['Plan', 'Novac'] as const;
-type Strana = (typeof STRANE)[number];
 
 export function App({ spremiste }: { spremiste: Spremiste }) {
   const [podaci, setPodaci] = useState<PodaciJezgre | null>(null);
@@ -69,9 +65,9 @@ function Glavno({
   podaci: PodaciJezgre;
   izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<PodaciJezgre>;
 }) {
-  const [ekran, setEkran] = useState<Ekran>('Danas');
-  // Odabrana strana ostaje ista kad se promijeni ekran.
-  const [strana, setStrana] = useState<Strana>('Plan');
+  /** Glavni ekran (null) ili Dio otvoren preko cijelog ekrana. */
+  const [otvoreno, setOtvoreno] = useState<Dio | null>(null);
+  useBojaStranice(otvoreno);
   const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
@@ -98,35 +94,45 @@ function Glavno({
 
   return (
     <>
-      <main className="ekran">
-        <div className="zaglavlje">
-          <h1>{ekran}</h1>
-          <span className="ime-aplikacije">otiv</span>
-        </div>
-        <BlokSlobodno slobodno={slobodno(podaci, danas)} />
-        <PrekidacStrane strana={strana} onPromjena={setStrana} />
-        <section
-          role="tabpanel"
-          id={`strana-${strana}`}
-          aria-labelledby={`prekidac-${strana}`}
-          className="sadrzaj"
+      {otvoreno === null && (
+        <GlavniEkran
+          slobodno={slobodno(podaci, danas)}
+          potrosenoDanas={danasNovac(podaci, danas).potroseno}
+          onOtvori={(dio) => {
+            zatvoriPorukuBezPonisti();
+            setOtvoreno(dio);
+          }}
+        />
+      )}
+      {otvoreno !== null && (
+        <OtvoreniDio
+          dio={otvoreno}
+          onNatrag={() => {
+            zatvoriPorukuBezPonisti();
+            setOtvoreno(null);
+          }}
         >
-          {ekran === 'Danas' && strana === 'Novac' && (
-            <DanasNovac
-              danas={danasNovac(podaci, danas)}
-              onUredi={(id) => {
-                zatvoriPorukuBezPonisti();
-                setBrziUnos({ id });
-              }}
-            />
+          {otvoreno === 'Financije' ? (
+            <>
+              <BlokSlobodno slobodno={slobodno(podaci, danas)} />
+              <DanasNovac
+                danas={danasNovac(podaci, danas)}
+                onUredi={(id) => {
+                  zatvoriPorukuBezPonisti();
+                  setBrziUnos({ id });
+                }}
+              />
+            </>
+          ) : (
+            <p className="napomena">Još nema Obaveza ni Događaja.</p>
           )}
-        </section>
-      </main>
-      {strana === 'Novac' && (
+        </OtvoreniDio>
+      )}
+      {otvoreno === 'Financije' && (
         <button
           type="button"
           className="plus"
-          aria-label="Dodaj u Novac"
+          aria-label="Dodaj u Financije"
           onClick={() => {
             zatvoriPorukuBezPonisti();
             setBrziUnos({ novi: true });
@@ -135,7 +141,6 @@ function Glavno({
           +
         </button>
       )}
-      <DonjaTraka ekran={ekran} onPromjena={setEkran} />
       {nacin && (
         <BrziUnos
           key={nacin.key}
@@ -219,45 +224,4 @@ function nacinBrzogUnosa(brziUnos: OtvoreniBrziUnos, podaci: PodaciJezgre) {
     spremljena,
     naredba: (promjena: PromjenaStavke) => (p: PodaciJezgre) => urediStavku(p, id, promjena),
   };
-}
-
-function PrekidacStrane({ strana, onPromjena }: { strana: Strana; onPromjena: (s: Strana) => void }) {
-  return (
-    <div role="tablist" aria-label="Plan ili Novac" className="prekidac">
-      {STRANE.map((s) => (
-        <button
-          key={s}
-          type="button"
-          role="tab"
-          id={`prekidac-${s}`}
-          aria-selected={s === strana}
-          aria-controls={s === strana ? `strana-${s}` : undefined}
-          className={s === strana ? 'odabrano' : undefined}
-          onClick={() => onPromjena(s)}
-        >
-          {s}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function DonjaTraka({ ekran, onPromjena }: { ekran: Ekran; onPromjena: (e: Ekran) => void }) {
-  return (
-    <nav aria-label="Ekrani" className="traka">
-      <div>
-        {EKRANI.map((e) => (
-          <button
-            key={e}
-            type="button"
-            aria-current={e === ekran ? 'page' : undefined}
-            onClick={() => onPromjena(e)}
-          >
-            <i aria-hidden="true" />
-            {e}
-          </button>
-        ))}
-      </div>
-    </nav>
-  );
 }

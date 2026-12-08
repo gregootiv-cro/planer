@@ -12,12 +12,24 @@ export async function zapocni(
   await obrazac.getByLabel('Iznos plaće').fill(placa);
   await obrazac.getByLabel('Dan u mjesecu kad stiže').fill(dan);
   await obrazac.getByRole('button', { name: 'Započni' }).tap();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danas');
+  await expect(kartica(page, 'Financije')).toBeVisible();
 }
 
-/** Prebaci prekidač na Plan ili Novac. */
-export async function strana(page: Page, ime: 'Plan' | 'Novac') {
-  await page.getByRole('tablist', { name: 'Plan ili Novac' }).getByRole('tab', { name: ime }).tap();
+/** Kartica Financije ili Planovi na Glavnom ekranu. */
+export function kartica(page: Page, ime: 'Financije' | 'Planovi') {
+  return page.getByRole('button', { name: new RegExp(`^${ime}`) });
+}
+
+/** Otvori Financije ili Planove preko cijelog ekrana. */
+export async function otvori(page: Page, ime: 'Financije' | 'Planovi') {
+  await kartica(page, ime).tap();
+  await expect(page.getByRole('heading', { level: 1, name: ime })).toBeVisible();
+}
+
+/** Dodir na „otiv“: natrag na Glavni ekran. */
+export async function naGlavniEkran(page: Page) {
+  await page.getByRole('button', { name: 'otiv' }).tap();
+  await expect(kartica(page, 'Financije')).toBeVisible();
 }
 
 /** Web manifest aplikacije (ime, ikone, adresa), kako ga vidi iPhone pri dodavanju na početni zaslon. */
