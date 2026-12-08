@@ -60,6 +60,17 @@ html {
   background: var(--bg);
 }
 
+/* Planovi: ispod sata i baterije (i iza stranice) tamnija ružičasta, da iPhone sat oboji bijelo.
+   iPhone gleda boju stranice ispod sata, a ne samo theme-color. */
+html[data-otvoreno='planovi'],
+html[data-otvoreno='planovi'] body {
+  background: var(--planovi-sat);
+}
+
+html[data-otvoreno='planovi'] .otvoreni-dio {
+  background: linear-gradient(var(--planovi-sat) 0 env(safe-area-inset-top, 0px), var(--planovi) 0);
+}
+
 body {
   margin: 0;
   background: var(--bg);

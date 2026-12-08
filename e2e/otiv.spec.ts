@@ -37,7 +37,8 @@ test('područje sata i pozadina iza stranice prate ono što je otvoreno', async 
   await naGlavniEkran(page);
   await otvori(page, 'Planovi');
   await expect(tema).toHaveAttribute('content', '#aa5459'); // tamnija, da sat bude bijel
-  await expect(html).toHaveCSS('background-color', 'rgb(242, 113, 120)');
+  await expect(html).toHaveCSS('background-color', 'rgb(170, 84, 89)'); // tamnija ružičasta ispod sata
+  await expect(page.getByRole('region', { name: 'Planovi' })).toHaveCSS('background-image', /rgb\(242, 113, 120\)/);
 
   await naGlavniEkran(page);
   await expect(tema).toHaveAttribute('content', '#fffef9');
