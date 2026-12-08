@@ -329,7 +329,6 @@ function Glavno({
   );
 }
 
-/** Kratka poruka na dnu ekrana; uz brisanje ima i Poništi (5 sekundi). */
 /** Brzi unos je otvoren za novu Stavku ili za uređivanje postojeće (po id-u). */
 type OtvoreniBrziUnos = { readonly novi: true } | { readonly id: string };
 

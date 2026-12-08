@@ -11,7 +11,7 @@ import {
 import { Brisanje } from './Brisanje';
 import { prikaziIznos, tekstIznosa } from './iznos';
 import { Prozor } from './Prozor';
-import { iznosIzTeksta, PoljeIznosa } from './Racuni';
+import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
 
 /** „svaki mjesec 5.“ ili „godišnje 3. 4.“ */
 export function kadaPretplata(p: NovaPretplata): string {

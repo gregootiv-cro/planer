@@ -11,7 +11,8 @@ import {
 } from '../jezgra';
 import { Brisanje } from './Brisanje';
 import { kratkiDatum } from './datum';
-import { prikaziIznos, procitajIznos, tekstIznosa } from './iznos';
+import { prikaziIznos, tekstIznosa } from './iznos';
+import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
 import { Prozor } from './Prozor';
 
 /** Popis Računa: za platiti (po roku, s „Plati“) i plaćeni od prošle plaće (s „Poništi“). */
@@ -63,13 +64,13 @@ export function PopisRacuna({
           <ul aria-label="Plaćeno">
             {placeni.map((r) => (
               <li key={r.id} className="obaveza racun gotova-obaveza">
-                <span className="obaveza-red">
+                <button type="button" className="obaveza-red" onClick={() => onUredi(r)}>
                   <span className="naziv-obaveze">
                     {r.naziv}
                     <span className="opis-stavke">plaćeno {kratkiDatum(r.placeno!.kada.slice(0, 10))}</span>
                   </span>
                   <span className="broj">{prikaziIznos(r.placeno!.iznos)}</span>
-                </span>
+                </button>
                 <button
                   type="button"
                   className="mali-gumb tihi"
@@ -195,39 +196,4 @@ export function PlacanjeRacuna({
       </button>
     </Prozor>
   );
-}
-
-/** Iznos u eurima, s tipkovnicom za brojeve. */
-export function PoljeIznosa({
-  tekst,
-  onChange,
-  onEnter,
-  autoFocus = false,
-}: {
-  tekst: string;
-  onChange: (tekst: string) => void;
-  onEnter: () => void;
-  autoFocus?: boolean;
-}) {
-  return (
-    <div className="polje-iznosa">
-      <input
-        className="polje-opis broj"
-        aria-label="Iznos"
-        inputMode="decimal"
-        placeholder="0"
-        value={tekst}
-        autoComplete="off"
-        autoFocus={autoFocus}
-        onChange={(e) => procitajIznos(e.target.value.replace(/[.,]$/, '')) !== null && onChange(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && onEnter()}
-      />
-      <span aria-hidden="true">€</span>
-    </div>
-  );
-}
-
-/** Upisani tekst iznosa u centima („12,“ dok se tek upisuje je 12 €). */
-export function iznosIzTeksta(tekst: string): Iznos {
-  return procitajIznos(tekst.replace(/[.,]$/, '')) ?? 0;
 }

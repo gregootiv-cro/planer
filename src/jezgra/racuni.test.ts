@@ -117,34 +117,35 @@ describe('Računi', () => {
 });
 
 describe('Pretplate', () => {
-  const netflix = { naziv: 'Film', iznos: 1_399, ponavljanje: 'Mjesečno', dan: 5 } as const;
+  const mobitel = { naziv: 'Mobitel', iznos: 1_399, ponavljanje: 'Mjesečno', dan: 5 } as const;
 
   it('popis: prvo mjesečne po danu, pa godišnje; zbrojevi mjesečno i godišnje', () => {
     const p = [
       { naziv: 'Glazba', iznos: 1_099, ponavljanje: 'Mjesečno', dan: 20 } as const,
       { naziv: 'Oblak', iznos: 9_999, ponavljanje: 'Godišnje', dan: 3, mjesec: 4 } as const,
-      netflix,
+      mobitel,
     ].reduce(dodajPretplatu, podaci);
 
     const { popis, mjesecno, godisnje } = pretplate(p);
-    expect(popis.map((x) => x.naziv)).toEqual(['Film', 'Glazba', 'Oblak']);
+    expect(popis.map((x) => x.naziv)).toEqual(['Mobitel', 'Glazba', 'Oblak']);
     expect(mjesecno).toBe(1_399 + 1_099);
     expect(godisnje).toBe(9_999);
+    expect(pretplate(p).prosjekMjesecno).toBe(1_399 + 1_099 + 833);
   });
 
   it('Pretplate ne diraju Stanje ni Slobodno (upisuje ih potvrda plaće)', () => {
-    const p = dodajPretplatu(podaci, netflix);
+    const p = dodajPretplatu(podaci, mobitel);
     expect(slobodno(p, danas).iznos).toBe(85_000);
     expect(p.stavke).toEqual([]);
   });
 
   it('uređivanje, brisanje i vraćanje', () => {
-    let p = dodajPretplatu(podaci, netflix);
+    let p = dodajPretplatu(podaci, mobitel);
     const id = p.pretplate![0].id;
-    p = urediPretplatu(p, id, { naziv: 'Film', iznos: 1_599, ponavljanje: 'Godišnje', dan: 1, mjesec: 9 });
-    expect(p.pretplate).toEqual([{ id, naziv: 'Film', iznos: 1_599, ponavljanje: 'Godišnje', dan: 1, mjesec: 9 }]);
-    p = urediPretplatu(p, id, netflix); // mjesečna nema mjesec
-    expect(p.pretplate).toEqual([{ id, ...netflix }]);
+    p = urediPretplatu(p, id, { naziv: 'Mobitel', iznos: 1_599, ponavljanje: 'Godišnje', dan: 1, mjesec: 9 });
+    expect(p.pretplate).toEqual([{ id, naziv: 'Mobitel', iznos: 1_599, ponavljanje: 'Godišnje', dan: 1, mjesec: 9 }]);
+    p = urediPretplatu(p, id, mobitel); // mjesečna nema mjesec
+    expect(p.pretplate).toEqual([{ id, ...mobitel }]);
     const obrisana = p.pretplate![0];
     p = obrisiPretplatu(p, id);
     expect(pretplate(p).popis).toEqual([]);
@@ -152,10 +153,10 @@ describe('Pretplate', () => {
   });
 
   it('naziv, iznos, dan (i mjesec za godišnju) su obavezni', () => {
-    expect(() => dodajPretplatu(podaci, { ...netflix, naziv: '' })).toThrow('Upiši naziv Pretplate.');
-    expect(() => dodajPretplatu(podaci, { ...netflix, iznos: -1 })).toThrow('Upiši iznos.');
-    expect(() => dodajPretplatu(podaci, { ...netflix, dan: 32 })).toThrow('Dan mora biti od 1 do 31.');
-    expect(() => dodajPretplatu(podaci, { ...netflix, ponavljanje: 'Godišnje', mjesec: 13 })).toThrow(
+    expect(() => dodajPretplatu(podaci, { ...mobitel, naziv: '' })).toThrow('Upiši naziv Pretplate.');
+    expect(() => dodajPretplatu(podaci, { ...mobitel, iznos: -1 })).toThrow('Upiši iznos.');
+    expect(() => dodajPretplatu(podaci, { ...mobitel, dan: 32 })).toThrow('Dan mora biti od 1 do 31.');
+    expect(() => dodajPretplatu(podaci, { ...mobitel, ponavljanje: 'Godišnje', mjesec: 13 })).toThrow(
       'Odaberi mjesec.',
     );
   });

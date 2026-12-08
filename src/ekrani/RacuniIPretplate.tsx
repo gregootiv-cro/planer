@@ -67,7 +67,7 @@ export function RacuniIPretplate({
         </button>
         <button type="button" className="prozorcic" onClick={naPretplate}>
           <span className="naslov-prozorcica">Pretplate</span>
-          <span className="iznos-prozorcica broj">{prikaziIznos(p.mjesecno)}</span>
+          <span className="iznos-prozorcica broj">{prikaziIznos(p.prosjekMjesecno)}</span>
           <span className="sitno">
             {p.popis.length === 0
               ? 'nema Pretplata'

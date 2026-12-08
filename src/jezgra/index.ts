@@ -123,7 +123,7 @@ export interface NoviRacun {
 export interface Racun extends NoviRacun {
   readonly id: string;
   /** id Troška kojim je plaćen; bez toga (ili ako je taj Trošak obrisan) još nije plaćen. */
-  readonly placen?: string;
+  readonly placenTroskom?: string;
 }
 
 export const PONAVLJANJA_PRETPLATE = ['Mjesečno', 'Godišnje'] as const;
@@ -424,7 +424,7 @@ export function platiRacun(podaci: PodaciJezgre, id: string, iznos: Iznos, kada:
     novcanik: 'Tekući',
     opis: racun.naziv,
   });
-  return promijeniUPopisu(sTroskom, 'racuni', id, (r) => ({ ...r, placen: String(sTroskom.zadnjiId) }));
+  return promijeniUPopisu(sTroskom, 'racuni', id, (r) => ({ ...r, placenTroskom: String(sTroskom.zadnjiId) }));
 }
 
 /** Račun opet nije plaćen: Trošak plaćanja se briše. */
@@ -433,7 +433,7 @@ export function ponistiPlacanje(podaci: PodaciJezgre, id: string): PodaciJezgre 
   if (!racun) throw new Error(`Račun ${id} ne postoji.`);
   const trosak = trosakPlacanja(podaci, racun);
   const bezTroska = trosak ? obrisiStavku(podaci, trosak.id) : podaci;
-  return promijeniUPopisu(bezTroska, 'racuni', id, ({ placen: _, ...r }) => r);
+  return promijeniUPopisu(bezTroska, 'racuni', id, ({ placenTroskom: _, ...r }) => r);
 }
 
 /** Kategorija troškova u koju ide plaćeni Račun. */
@@ -587,7 +587,7 @@ function neplaceniDo(podaci: PodaciJezgre, dan: Datum): readonly Racun[] {
 
 /** Trošak kojim je Račun plaćen, ako postoji. */
 function trosakPlacanja(podaci: PodaciJezgre, r: Racun): Stavka | undefined {
-  return r.placen === undefined ? undefined : stavka(podaci, r.placen);
+  return r.placenTroskom === undefined ? undefined : stavka(podaci, r.placenTroskom);
 }
 
 export type RacunZaPrikaz = Racun & {
@@ -610,6 +610,7 @@ export interface RacuniDoPlace {
 export function racuni(podaci: PodaciJezgre, danas: Datum): RacuniDoPlace {
   const { placa } = postavljeno(podaci);
   const doPlace = neplaceniDo(podaci, sljedeciDanPlace(danas, placa.dan));
+  // PRIVREMENO (do potvrde plaće, #10): „od plaće“ je od kalendarskog dana plaće.
   const odPlace = proslaPlaca(danas, placa.dan);
   const sve = popis(podaci, 'racuni').map((r): RacunZaPrikaz => {
     const t = trosakPlacanja(podaci, r);
@@ -632,16 +633,16 @@ export interface PretplatePopis {
   readonly mjesecno: Iznos;
   /** Zbroj godišnjih Pretplata. */
   readonly godisnje: Iznos;
+  /** Koliko Pretplate u prosjeku stoje mjesečno: mjesečne i dvanaestina godišnjih (zaokruženo na cent). */
+  readonly prosjekMjesecno: Iznos;
 }
 
 export function pretplate(podaci: PodaciJezgre): PretplatePopis {
   const kljuc = (x: Pretplata) => (x.ponavljanje === 'Mjesečno' ? 0 : x.mjesec * 100) + x.dan;
   const sve = [...popis(podaci, 'pretplate')].sort((a, b) => kljuc(a) - kljuc(b));
-  return {
-    popis: sve,
-    mjesecno: zbroj(sve.filter((x) => x.ponavljanje === 'Mjesečno')),
-    godisnje: zbroj(sve.filter((x) => x.ponavljanje === 'Godišnje')),
-  };
+  const mjesecno = zbroj(sve.filter((x) => x.ponavljanje === 'Mjesečno'));
+  const godisnje = zbroj(sve.filter((x) => x.ponavljanje === 'Godišnje'));
+  return { popis: sve, mjesecno, godisnje, prosjekMjesecno: mjesecno + Math.round(godisnje / 12) };
 }
 
 /** Trošak ili Prihod s cijelom Kategorijom umjesto id-a. */

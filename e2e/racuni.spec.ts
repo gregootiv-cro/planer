@@ -40,6 +40,14 @@ test('plati Račun za struju: iznos se može ispraviti, postaje Trošak, a plać
   await expect(racuni.getByRole('list', { name: 'Plaćeno' })).toContainText('Strujaplaćeno 8. 12.47,30 €');
   await expect(racuni.getByRole('list', { name: 'Za platiti' })).toHaveCount(0);
 
+  // plaćeni Račun se i dalje može otvoriti
+  await racuni
+    .getByRole('list', { name: 'Plaćeno' })
+    .getByRole('button', { name: /^Struja/ })
+    .tap();
+  await expect(page.getByRole('dialog', { name: 'Uredi Račun' })).toBeVisible();
+  await povuciDolje(page);
+
   await racuni.getByRole('button', { name: 'Poništi plaćanje Struja' }).tap();
   await expect(racuni.getByRole('list', { name: 'Za platiti' })).toContainText('Struja');
   await expect(racuni.getByRole('list', { name: 'Plaćeno' })).toHaveCount(0);
@@ -112,6 +120,6 @@ test('dodaj Pretplatu: mjesečna i godišnja, zbroj na prozorčiću', async ({ p
   await expect(popis.getByRole('listitem')).toHaveCount(1);
   await povuciDolje(page);
 
-  await expect(prozorcic(page, 'Pretplate')).toContainText('0 €mjesečno · 1 Pretplata');
+  await expect(prozorcic(page, 'Pretplate')).toContainText('2,50 €mjesečno · 1 Pretplata');
   await expect(slobodno(page)).toContainText('850 €'); // Pretplate ne diraju Slobodno
 });
