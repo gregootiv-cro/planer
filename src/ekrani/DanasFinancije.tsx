@@ -1,9 +1,9 @@
-import type { DanasNovac as Upit, NoviPrijenos, StavkaZaPrikaz } from '../jezgra';
+import type { DanasFinancije as Upit, NoviPrijenos, StavkaZaPrikaz } from '../jezgra';
 import { sat } from './datum';
 import { prikaziIznos } from './iznos';
 
-/** Novac na ekranu Danas: vremenska crta današnjih Troškova, Prihoda i Prijenosa i ukupno potrošeno. */
-export function DanasNovac({ danas, onUredi }: { danas: Upit; onUredi: (id: string) => void }) {
+/** Današnje Financije: vremenska crta današnjih Troškova, Prihoda i Prijenosa i ukupno potrošeno. */
+export function DanasFinancije({ danas, onUredi }: { danas: Upit; onUredi: (id: string) => void }) {
   return (
     <>
       <h2 className="podnaslov">

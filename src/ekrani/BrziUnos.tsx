@@ -19,7 +19,7 @@ const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obr
 type Vrsta = (typeof VRSTE_NOVCA)[number];
 
 /**
- * Brzi unos u Novac: Trošak (zadano), Prihod ili Prijenos. Iznos, dodir na Kategoriju, Spremi.
+ * Brzi unos u Financije: Trošak (zadano), Prihod ili Prijenos. Iznos, dodir na Kategoriju, Spremi.
  * Novčanik je Tekući dok se ne promijeni; Prijenos je zadano s Tekućeg u Štedni.
  * S `pocetno` isti prozor služi za uređivanje postojeće Stavke (vrsta se tada ne mijenja).
  */

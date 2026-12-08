@@ -22,6 +22,10 @@ _Izbjegavati_: Novac (kao naziv dijela aplikacije)
 Dio aplikacije s **Obavezama** i **Događajima**; otvara se preko cijelog ekrana u ružičastoj boji.
 _Izbjegavati_: Plan (kao naziv dijela aplikacije)
 
+**Dio**:
+**Financije** ili **Planovi** otvoreni preko cijelog ekrana, u svojoj boji; tek se u otvorenom Dijelu nešto dodaje, uređuje i briše.
+_Izbjegavati_: strana, modul, sekcija
+
 **Pregled**:
 Sažetak **Financija** i **Planova** za Danas, Tjedan, **Mjesec** ili Godinu; traka na dnu **Glavnog ekrana** koja se povlači prema gore.
 _Izbjegavati_: statistika, izvještaj

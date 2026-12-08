@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import type { Dio } from '../src/ekrani/GlavniEkran';
 
 /** Prođe prvo pokretanje s izmišljenim iznosima. */
 export async function zapocni(
@@ -16,12 +17,12 @@ export async function zapocni(
 }
 
 /** Kartica Financije ili Planovi na Glavnom ekranu. */
-export function kartica(page: Page, ime: 'Financije' | 'Planovi') {
+export function kartica(page: Page, ime: Dio) {
   return page.getByRole('button', { name: new RegExp(`^${ime}`) });
 }
 
 /** Otvori Financije ili Planove preko cijelog ekrana. */
-export async function otvori(page: Page, ime: 'Financije' | 'Planovi') {
+export async function otvori(page: Page, ime: Dio) {
   await kartica(page, ime).tap();
   await expect(page.getByRole('heading', { level: 1, name: ime })).toBeVisible();
 }

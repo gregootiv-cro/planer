@@ -2,8 +2,11 @@ import type { Slobodno } from '../jezgra';
 import { dana } from './datum';
 import { prikaziIznos } from './iznos';
 
-/** Ono što se može otvoriti preko cijelog ekrana. */
+/** Dio aplikacije koji se otvara preko cijelog ekrana (rječnik: Dio). */
 export type Dio = 'Financije' | 'Planovi';
+
+/** Dok Obaveze (#6) i Događaji (#7) ne postoje, Planovi su prazni. */
+export const PLANOVI_PRAZNI = 'Još nema Obaveza ni Događaja.';
 
 /**
  * Glavni ekran: „otiv“ i dvije kartice s glavnim brojkama. Ovdje se ništa ne uređuje;
@@ -43,7 +46,7 @@ export function GlavniEkran({
       <button type="button" className="kartica kartica-planovi" onClick={() => onOtvori('Planovi')}>
         <h2>Planovi</h2>
         <span className="sredina">
-          <span className="sitno">Još nema Obaveza ni Događaja.</span>
+          <span className="sitno">{PLANOVI_PRAZNI}</span>
         </span>
       </button>
     </main>

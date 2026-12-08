@@ -282,14 +282,14 @@ export type PrihodZaPrikaz = Omit<Prihod, 'kategorija'> & { readonly kategorija:
 export type PrijenosZaPrikaz = Prijenos & { readonly stednja: boolean };
 export type StavkaZaPrikaz = TrosakZaPrikaz | PrihodZaPrikaz | PrijenosZaPrikaz;
 
-export interface DanasNovac {
+export interface DanasFinancije {
   /** Današnji Troškovi, Prihodi i Prijenosi, od najranijeg. */
   readonly stavke: readonly StavkaZaPrikaz[];
   /** Zbroj današnjih Troškova (Prijenosi se ne broje). */
   readonly potroseno: Iznos;
 }
 
-export function danasNovac(podaci: PodaciJezgre, danas: Datum): DanasNovac {
+export function danasFinancije(podaci: PodaciJezgre, danas: Datum): DanasFinancije {
   const danasnje = podaci.stavke
     .filter((s) => s.kada.startsWith(`${danas}T`))
     .sort((a, b) => a.kada.localeCompare(b.kada));

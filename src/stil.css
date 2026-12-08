@@ -74,11 +74,15 @@ button {
   cursor: pointer;
 }
 
-.ekran {
+/* Stranica: širina iPhonea, sredina na većem ekranu, razmak od ruba i od sata/crtice */
+.ekran,
+.glavni-ekran,
+.otvoreni-dio {
   max-width: 430px;
   margin: 0 auto;
   padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
 }
+
 
 .zaglavlje {
   display: flex;
@@ -109,13 +113,10 @@ h1 {
 
 /* Glavni ekran: „otiv“ i kartice Financije i Planovi, preko cijele visine */
 .glavni-ekran {
-  max-width: 430px;
   min-height: 100dvh;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 .kartica {
@@ -177,10 +178,9 @@ h1 {
 
 /* Otvoreni Dio preko cijelog ekrana (boju daje html[data-otvoreno]) */
 .otvoreni-dio {
-  max-width: 430px;
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(100px + env(safe-area-inset-bottom, 0px));
+  /* mjesto za gumb + */
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Zeleni blok Slobodno do plaće (boja Financija); u otvorenim Financijama bez okvira */
@@ -292,7 +292,7 @@ html[data-otvoreno] .slobodno {
   font-size: 17px;
 }
 
-/* Novac na ekranu Danas */
+/* Današnje Financije: vremenska crta */
 .podnaslov {
   display: flex;
   justify-content: space-between;

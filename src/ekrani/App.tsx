@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  danasNovac,
+  danasFinancije,
   dodajKategoriju,
   dodajStavku,
   jePostavljeno,
@@ -19,8 +19,8 @@ import {
 import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
 import { BrziUnos } from './BrziUnos';
-import { DanasNovac, smjerPrijenosa } from './DanasNovac';
-import { GlavniEkran, OtvoreniDio, type Dio } from './GlavniEkran';
+import { DanasFinancije, smjerPrijenosa } from './DanasFinancije';
+import { GlavniEkran, OtvoreniDio, PLANOVI_PRAZNI, type Dio } from './GlavniEkran';
 import { useBojaStranice } from './bojaStranice';
 import { danasnjiDatum, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
@@ -97,7 +97,7 @@ function Glavno({
       {otvoreno === null && (
         <GlavniEkran
           slobodno={slobodno(podaci, danas)}
-          potrosenoDanas={danasNovac(podaci, danas).potroseno}
+          potrosenoDanas={danasFinancije(podaci, danas).potroseno}
           onOtvori={(dio) => {
             zatvoriPorukuBezPonisti();
             setOtvoreno(dio);
@@ -115,8 +115,8 @@ function Glavno({
           {otvoreno === 'Financije' ? (
             <>
               <BlokSlobodno slobodno={slobodno(podaci, danas)} />
-              <DanasNovac
-                danas={danasNovac(podaci, danas)}
+              <DanasFinancije
+                danas={danasFinancije(podaci, danas)}
                 onUredi={(id) => {
                   zatvoriPorukuBezPonisti();
                   setBrziUnos({ id });
@@ -124,7 +124,7 @@ function Glavno({
               />
             </>
           ) : (
-            <p className="napomena">Još nema Obaveza ni Događaja.</p>
+            <p className="napomena">{PLANOVI_PRAZNI}</p>
           )}
         </OtvoreniDio>
       )}
