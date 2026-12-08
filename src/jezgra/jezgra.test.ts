@@ -14,6 +14,9 @@ import {
   obrisiStavku,
   dodajObavezu,
   oznaciGotovom,
+  urediObavezu,
+  obrisiObavezu,
+  vratiObavezu,
   ponistiGotovo,
   planoviDanas,
   pregledPlanova,
@@ -519,6 +522,27 @@ describe('Jezgra', () => {
       expect(pregledPlanova(p, danas, 'Tjedan')).toEqual({ gotovo: 1, kasni: 1 });
       expect(pregledPlanova(p, danas, 'Mjesec')).toEqual({ gotovo: 1, kasni: 1 }); // Mjesec za plan je kalendarski
       expect(pregledPlanova(p, danas, 'Godina')).toEqual({ gotovo: 2, kasni: 1 });
+    });
+
+    it('Obaveza se može urediti (naziv i rok), a gotovost ostaje', () => {
+      let p = dodajObavezu(podaci, { naziv: 'Platiti vrtić', rok: '2026-12-08' });
+      const id = p.obaveze![0].id;
+      p = oznaciGotovom(p, id, '2026-12-08T09:00');
+      p = urediObavezu(p, id, { naziv: 'Platiti vrtić za siječanj', rok: '2026-12-08' });
+      expect(planoviDanas(p, danas).zaNapraviti).toMatchObject([{ naziv: 'Platiti vrtić za siječanj', gotova: '2026-12-08T09:00' }]);
+
+      p = urediObavezu(p, id, { naziv: 'Platiti vrtić za siječanj' }); // makni rok
+      expect(planoviDanas(p, danas).bezRoka).toHaveLength(1);
+      expect(() => urediObavezu(p, id, { naziv: ' ' })).toThrow('Upiši naziv Obaveze.');
+    });
+
+    it('obrisana Obaveza nestaje, a Poništi je vraća točno kakva je bila', () => {
+      let p = dodajObavezu(podaci, { naziv: 'Platiti vrtić', rok: '2026-12-05' });
+      const obrisana = p.obaveze![0];
+      p = obrisiObavezu(p, obrisana.id);
+      expect(planoviDanas(p, danas).zaNapraviti).toEqual([]);
+      p = vratiObavezu(p, obrisana);
+      expect(p.obaveze).toEqual([obrisana]);
     });
 
     it('naziv je obavezan, sređen i najviše 60 znakova', () => {

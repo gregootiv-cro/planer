@@ -12,6 +12,7 @@ import {
   type PromjenaStavke,
 } from '../jezgra';
 import { procitajIznos, tekstIznosa } from './iznos';
+import { Brisanje } from './Brisanje';
 import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
 import { usePovlacenje } from './povlacenje';
 import { pritisni, TIPKE, type Tipka } from './tipkovnica';
@@ -67,20 +68,7 @@ export function BrziUnos({
   const [opis, setOpis] = useState(pocetno?.opis ?? '');
   const [greska, setGreska] = useState<string | null>(null);
   const [novaOtvorena, setNovaOtvorena] = useState(false);
-  const [potvrdaBrisanja, setPotvrdaBrisanja] = useState(false);
-  const [brise, setBrise] = useState(false);
   const { pomak, hvatiste } = usePovlacenje('dolje', onZatvori);
-
-  async function obrisi() {
-    if (!onObrisi || brise) return; // dvostruki dodir briše samo jednom
-    setBrise(true);
-    try {
-      await onObrisi();
-    } catch {
-      setBrise(false);
-      setGreska('Brisanje nije uspjelo. Pokušaj ponovo.');
-    }
-  }
 
   async function dodajKategoriju(nova: NovaKategorija) {
     setKategorija(await onDodajKategoriju(nova)); // greške prikazuje obrazac
@@ -215,22 +203,14 @@ export function BrziUnos({
           Spremi
         </button>
 
-        {onObrisi &&
-          (potvrdaBrisanja ? (
-            <div className="potvrda-brisanja">
-              <span>Obrisati ovaj {vrsta}?</span>
-              <button type="button" className="poveznica" onClick={() => setPotvrdaBrisanja(false)}>
-                Ne briši
-              </button>
-              <button type="button" className="opasno" disabled={brise} onClick={obrisi}>
-                Da, obriši
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="obrisi" onClick={() => setPotvrdaBrisanja(true)}>
-              Obriši {vrsta}
-            </button>
-          ))}
+        {onObrisi && (
+          <Brisanje
+            sto={`Obriši ${vrsta}`}
+            pitanje={`Obrisati ovaj ${vrsta}?`}
+            onObrisi={onObrisi}
+            onGreska={setGreska}
+          />
+        )}
       </div>
     </div>
   );

@@ -77,3 +77,36 @@ test('kartica Planovi na Glavnom ekranu pokazuje današnje Obaveze', async ({ pa
   await expect(kartica(page, 'Planovi')).toContainText('1 / 2');
   await expect(kartica(page, 'Planovi')).toContainText('Obaveza za napraviti gotovo');
 });
+
+test('dodir na Obavezu otvara uređivanje: promijeni naziv i rok', async ({ page }) => {
+  await dodajObavezu(page, 'Platiti vrtć');
+  await lista(page, 'Za napraviti')
+    .getByRole('button', { name: /Platiti vrtć/ })
+    .tap();
+  const d = page.getByRole('dialog', { name: 'Uredi Obavezu' });
+  await expect(d.getByRole('textbox', { name: 'Naziv' })).toHaveValue('Platiti vrtć');
+  await expect(d.getByRole('radio', { name: 'Danas' })).toBeChecked();
+
+  await d.getByRole('textbox', { name: 'Naziv' }).fill('Platiti vrtić');
+  await d.getByRole('radio', { name: 'Bez roka' }).tap();
+  await d.getByRole('button', { name: 'Spremi' }).tap();
+
+  await expect(lista(page, 'Bez roka')).toContainText('Platiti vrtić');
+  await expect(lista(page, 'Za napraviti')).toHaveCount(0);
+});
+
+test('brisanje Obaveze traži potvrdu, a Poništi je vraća', async ({ page }) => {
+  await dodajObavezu(page, 'Vratiti knjigu');
+  await lista(page, 'Za napraviti')
+    .getByRole('button', { name: /Vratiti knjigu/ })
+    .tap();
+  const d = page.getByRole('dialog', { name: 'Uredi Obavezu' });
+  await d.getByRole('button', { name: 'Obriši Obavezu' }).tap();
+  await d.getByRole('button', { name: 'Da, obriši' }).tap();
+
+  await expect(d).toBeHidden();
+  await expect(page.getByText('Vratiti knjigu', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Obrisano: Vratiti knjigu');
+  await page.getByRole('status').getByRole('button', { name: 'Poništi' }).tap();
+  await expect(lista(page, 'Za napraviti')).toContainText('Vratiti knjigu');
+});

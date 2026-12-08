@@ -719,6 +719,11 @@ html[data-otvoreno] .cip i {
   padding: 8px 14px;
 }
 
+/* Na bojama je crvena svijetla, pa tekst na gumbu mora biti taman. */
+html[data-otvoreno] .opasno {
+  color: var(--tamna);
+}
+
 .ponisti {
   color: var(--acc-na-poruci);
   font-weight: 700;
@@ -945,16 +950,32 @@ html[data-otvoreno] body {
 .obaveza {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 0;
-  text-align: left;
+  gap: 4px;
   border-bottom: 1px solid var(--line);
 }
 
-.kvacica {
+/* Kružić-kvačica: veliko polje za dodir oko malog kruga */
+.kvacica-gumb {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 48px;
+  margin-left: -8px;
+}
+
+.obaveza-red {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.kvacica {
   position: relative;
   width: 24px;
   height: 24px;
@@ -967,13 +988,13 @@ html[data-otvoreno] body {
   border-color: var(--opasno);
 }
 
-.obaveza[aria-checked='true'] .kvacica {
+.kvacica-gumb[aria-checked='true'] .kvacica {
   background: var(--ink);
   border-color: var(--ink);
 }
 
 /* Kvačica: obrnuto slovo L zakrenuto za 45° */
-.obaveza[aria-checked='true'] .kvacica::after {
+.kvacica-gumb[aria-checked='true'] .kvacica::after {
   content: '';
   position: absolute;
   left: 6px;
@@ -992,7 +1013,7 @@ html[data-otvoreno] body {
   font-weight: 500;
 }
 
-.obaveza[aria-checked='true'] .naziv-obaveze {
+.gotova-obaveza .naziv-obaveze {
   color: var(--mut);
   text-decoration: line-through;
 }

@@ -225,14 +225,36 @@ export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): Pod
 export const NAJDULJI_NAZIV_OBAVEZE = 60;
 
 export function dodajObavezu(podaci: PodaciJezgre, nova: NovaObaveza): PodaciJezgre {
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  const obaveza: Obaveza = { id: String(id), ...provjerenaObaveza(nova) };
+  return { ...podaci, obaveze: [...obaveze(podaci), obaveza], zadnjiId: id };
+}
+
+/** Novi naziv i rok (bez roka: `rok` izostavljen); gotovost ostaje kakva je bila. */
+export function urediObavezu(podaci: PodaciJezgre, id: string, promjena: NovaObaveza): PodaciJezgre {
+  const nova = provjerenaObaveza(promjena);
+  return promijeniObavezu(podaci, id, ({ rok: _, ...o }) => ({ ...o, ...nova }));
+}
+
+export function obrisiObavezu(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  if (!obaveze(podaci).some((o) => o.id === id)) throw new Error(`Obaveza ${id} ne postoji.`);
+  return { ...podaci, obaveze: obaveze(podaci).filter((o) => o.id !== id) };
+}
+
+/** Vraća obrisanu Obavezu točno kakva je bila (Poništi). */
+export function vratiObavezu(podaci: PodaciJezgre, obrisana: Obaveza): PodaciJezgre {
+  if (obaveze(podaci).some((o) => o.id === obrisana.id)) throw new Error(`Obaveza ${obrisana.id} već postoji.`);
+  return { ...podaci, obaveze: [...obaveze(podaci), obrisana] };
+}
+
+/** Pravila za naziv i rok, ista pri dodavanju i uređivanju. */
+function provjerenaObaveza(nova: NovaObaveza): NovaObaveza {
   const naziv = srediNaziv(nova.naziv);
   if (!naziv) throw new GreskaJezgre('Upiši naziv Obaveze.');
   if (naziv.length > NAJDULJI_NAZIV_OBAVEZE) {
     throw new GreskaJezgre(`Naziv Obaveze može imati najviše ${NAJDULJI_NAZIV_OBAVEZE} znakova.`);
   }
-  const id = (podaci.zadnjiId ?? 0) + 1;
-  const obaveza: Obaveza = { id: String(id), naziv, ...(nova.rok ? { rok: nova.rok } : {}) };
-  return { ...podaci, obaveze: [...obaveze(podaci), obaveza], zadnjiId: id };
+  return { naziv, ...(nova.rok ? { rok: nova.rok } : {}) };
 }
 
 /** Kvačica: Obaveza je gotova u trenutku `kada`. */

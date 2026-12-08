@@ -9,6 +9,10 @@ import {
   noviPodaci,
   obrisiStavku,
   dodajObavezu,
+  obrisiObavezu,
+  urediObavezu,
+  vratiObavezu,
+  type Obaveza,
   oznaciGotovom,
   planoviDanas,
   pregledPlanova,
@@ -84,7 +88,8 @@ function Glavno({
   /** Gdje je kartica otvorenog Dijela: iz nje se Dio otvara i u nju se zatvara. */
   const [odKartice, setOdKartice] = useState<string>();
   const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
-  const [unosObaveze, setUnosObaveze] = useState(false);
+  /** Prozor za Obavezu: nova ili postojeća (uređivanje). */
+  const [unosObaveze, setUnosObaveze] = useState<'nova' | Obaveza | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
   const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
@@ -175,6 +180,10 @@ function Glavno({
           ) : (
             <ObavezeDanas
               planovi={planoviDanas(podaci, danas)}
+              onUredi={(o) => {
+                zatvoriPorukuBezPonisti();
+                setUnosObaveze(o);
+              }}
               onKvacica={(o) =>
                 izvrsi((p) => (o.gotova ? ponistiGotovo(p, o.id) : oznaciGotovom(p, o.id, trenutniTrenutak())))
               }
@@ -190,7 +199,7 @@ function Glavno({
           onClick={() => {
             zatvoriPorukuBezPonisti();
             if (otvoreno === 'Financije') setBrziUnos({ novi: true });
-            else setUnosObaveze(true);
+            else setUnosObaveze('nova');
           }}
         >
           +
@@ -198,13 +207,30 @@ function Glavno({
       )}
       {unosObaveze && (
         <UnosObaveze
+          key={unosObaveze === 'nova' ? 'nova' : unosObaveze.id}
           danas={danas}
-          onZatvori={() => setUnosObaveze(false)}
-          onSpremi={async (nova) => {
-            await izvrsi((p) => dodajObavezu(p, nova));
-            setUnosObaveze(false);
-            javi(`Spremljeno: ${nova.naziv.trim()}`);
+          pocetna={unosObaveze === 'nova' ? undefined : unosObaveze}
+          onZatvori={() => setUnosObaveze(null)}
+          onSpremi={async (promjena) => {
+            await izvrsi((p) =>
+              unosObaveze === 'nova' ? dodajObavezu(p, promjena) : urediObavezu(p, unosObaveze.id, promjena),
+            );
+            setUnosObaveze(null);
+            javi(`Spremljeno: ${promjena.naziv.trim()}`);
           }}
+          onObrisi={
+            unosObaveze === 'nova'
+              ? undefined
+              : async () => {
+                  const obrisana = unosObaveze;
+                  await izvrsi((p) => obrisiObavezu(p, obrisana.id));
+                  setUnosObaveze(null);
+                  setPoruka({
+                    tekst: `Obrisano: ${obrisana.naziv}`,
+                    ponisti: () => izvrsi((p) => vratiObavezu(p, obrisana)),
+                  });
+                }
+          }
         />
       )}
       {nacin && (
