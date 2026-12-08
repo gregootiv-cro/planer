@@ -6,6 +6,7 @@
   --mut: light-dark(#62656e, #9a9ea9);
   --line: light-dark(#e3e5ea, #262932);
   --acc: light-dark(#1d45e0, #6f8cff);
+  --crvena: light-dark(#d6262b, #ff6b6b);
 }
 
 * {
@@ -199,7 +200,7 @@ h1 {
 }
 
 .greska {
-  color: light-dark(#d6262b, #ff6b6b);
+  color: var(--crvena);
   margin: 16px 0 0;
 }
 
@@ -511,4 +512,46 @@ h1 {
 /* Iznos koji će prva tipka zamijeniti (uređivanje) */
 .list .iznos.zamjena {
   color: var(--mut);
+}
+
+/* Brisanje Troška */
+.obrisi {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  color: var(--crvena);
+  font-weight: 600;
+}
+
+.potvrda-brisanja {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  padding: 10px 0;
+}
+
+.potvrda-brisanja span {
+  flex: 1;
+  font-weight: 600;
+}
+
+.opasno {
+  background: var(--crvena);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+
+.poruka {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ponisti {
+  color: light-dark(#8fa8ff, #1d45e0);
+  font-weight: 700;
 }

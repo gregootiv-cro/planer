@@ -101,10 +101,21 @@ export function dodajTrosak(podaci: PodaciJezgre, trosak: NoviTrosak): PodaciJez
 export type PromjenaTroska = Omit<NoviTrosak, 'kada'>;
 
 export function urediTrosak(podaci: PodaciJezgre, id: string, promjena: PromjenaTroska): PodaciJezgre {
-  const stari = troskovi(podaci).find((t) => t.id === id);
+  const stari = trosak(podaci, id);
   if (!stari) throw new Error(`Trošak ${id} ne postoji.`);
   const novi: Trosak = { id, vrsta: 'Trošak', kada: stari.kada, ...provjerenaPromjena(podaci, promjena) };
   return { ...podaci, stavke: podaci.stavke.map((s) => (s.id === id ? novi : s)) };
+}
+
+export function obrisiTrosak(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  if (!trosak(podaci, id)) throw new Error(`Trošak ${id} ne postoji.`);
+  return { ...podaci, stavke: podaci.stavke.filter((s) => s.id !== id) };
+}
+
+/** Vraća obrisani Trošak točno kakav je bio (Poništi). */
+export function vratiTrosak(podaci: PodaciJezgre, obrisani: Trosak): PodaciJezgre {
+  if (podaci.stavke.some((s) => s.id === obrisani.id)) throw new Error(`Stavka ${obrisani.id} već postoji.`);
+  return { ...podaci, stavke: [...podaci.stavke, obrisani] };
 }
 
 /** Pravila za iznos, Kategoriju i Opis, ista pri dodavanju i uređivanju. Prazan Opis se izostavlja. */
@@ -218,6 +229,10 @@ export function danasNovac(podaci: PodaciJezgre, danas: Datum): DanasNovac {
     troskovi: danasnji.map((t) => ({ ...t, kategorija: kategorije.find((k) => k.id === t.kategorija) ?? razno })),
     potroseno: zbroj(danasnji),
   };
+}
+
+export function trosak(podaci: PodaciJezgre, id: string): Trosak | undefined {
+  return troskovi(podaci).find((t) => t.id === id);
 }
 
 function troskovi(podaci: PodaciJezgre): readonly Trosak[] {

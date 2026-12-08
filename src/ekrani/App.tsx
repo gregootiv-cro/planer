@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   danasNovac,
   dodajKategoriju,
@@ -9,7 +9,10 @@ import {
   noviPodaci,
   slobodno,
   zapocni,
+  obrisiTrosak,
+  trosak,
   urediTrosak,
+  vratiTrosak,
   type PodaciJezgre,
   type PromjenaTroska,
   type TrosakZaPrikaz,
@@ -30,6 +33,9 @@ type Strana = (typeof STRANE)[number];
 
 export function App({ spremiste }: { spremiste: Spremiste }) {
   const [podaci, setPodaci] = useState<PodaciJezgre | null>(null);
+  // Najnoviji podaci, da naredba pokrenuta kasnije (npr. Poništi) ne radi nad starima.
+  const najnoviji = useRef<PodaciJezgre | null>(null);
+  najnoviji.current = podaci;
 
   useEffect(() => {
     let aktivno = true;
@@ -43,8 +49,9 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
 
   /** Izvrši naredbu Jezgre, spremi rezultat i prikaži ga. Greške Jezgre idu pozivatelju. */
   const izvrsi = async (naredba: (p: PodaciJezgre) => PodaciJezgre) => {
-    const novi = naredba(podaci);
+    const novi = naredba(najnoviji.current!);
     await spremiste.spremi(novi);
+    najnoviji.current = novi;
     setPodaci(novi);
     return novi;
   };
@@ -68,14 +75,14 @@ function Glavno({
   const [strana, setStrana] = useState<Strana>('Plan');
   /** Brzi unos: zatvoren, za novi Trošak ili za uređivanje postojećeg. */
   const [brziUnos, setBrziUnos] = useState<null | 'novi' | TrosakZaPrikaz>(null);
-  const [poruka, setPoruka] = useState<string | null>(null);
+  const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
   const kategorije = kategorijeTroskova(podaci);
-  const nacin = brziUnos && nacinBrzogUnosa(brziUnos);
+  const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
 
   useEffect(() => {
     if (!poruka) return;
-    const t = setTimeout(() => setPoruka(null), 2500);
+    const t = setTimeout(() => setPoruka(null), poruka.ponisti ? 5000 : 2500);
     return () => clearTimeout(t);
   }, [poruka]);
 
@@ -131,26 +138,59 @@ function Glavno({
             await izvrsi(nacin.naredba(promjena));
             setBrziUnos(null);
             const naziv = kategorije.find((k) => k.id === promjena.kategorija)?.naziv;
-            setPoruka(`Spremljeno: ${naziv} ${prikaziIznos(promjena.iznos)}`);
+            setPoruka({ tekst: `Spremljeno: ${naziv} ${prikaziIznos(promjena.iznos)}` });
           }}
+          onObrisi={
+            nacin.obrisani &&
+            (async () => {
+              const obrisani = nacin.obrisani!;
+              await izvrsi((p) => obrisiTrosak(p, obrisani.id));
+              setBrziUnos(null);
+              const naziv = kategorije.find((k) => k.id === obrisani.kategorija)?.naziv;
+              setPoruka({
+                tekst: `Obrisano: ${naziv} ${prikaziIznos(obrisani.iznos)}`,
+                ponisti: () => izvrsi((p) => vratiTrosak(p, obrisani)),
+              });
+            })
+          }
         />
       )}
       {poruka && (
         <div role="status" className="poruka">
-          {poruka}
+          {poruka.tekst}
+          {poruka.ponisti && (
+            <button
+              type="button"
+              className="ponisti"
+              onClick={async () => {
+                const ponisti = poruka.ponisti!;
+                setPoruka(null);
+                await ponisti();
+              }}
+            >
+              Poništi
+            </button>
+          )}
         </div>
       )}
     </>
   );
 }
 
+/** Kratka poruka na dnu ekrana; uz brisanje ima i Poništi (5 sekundi). */
+interface Poruka {
+  readonly tekst: string;
+  readonly ponisti?: () => Promise<unknown>;
+}
+
 /** Novi Trošak ili uređivanje postojećeg: naslov, početne vrijednosti i naredba koju Spremi šalje. */
-function nacinBrzogUnosa(brziUnos: 'novi' | TrosakZaPrikaz) {
+function nacinBrzogUnosa(brziUnos: 'novi' | TrosakZaPrikaz, podaci: PodaciJezgre) {
   if (brziUnos === 'novi') {
     return {
       key: 'novi',
       naslov: 'Novi Trošak',
       pocetno: undefined,
+      obrisani: undefined,
       naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) =>
         dodajTrosak(p, { ...promjena, kada: trenutniTrenutak() }),
     };
@@ -160,6 +200,8 @@ function nacinBrzogUnosa(brziUnos: 'novi' | TrosakZaPrikaz) {
     key: id,
     naslov: 'Uredi Trošak',
     pocetno: { iznos, kategorija: kategorija.id, novcanik, opis },
+    /** Trošak točno kakav je spremljen, za brisanje i Poništi. */
+    obrisani: trosak(podaci, id),
     naredba: (promjena: PromjenaTroska) => (p: PodaciJezgre) => urediTrosak(p, id, promjena),
   };
 }

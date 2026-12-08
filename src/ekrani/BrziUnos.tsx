@@ -12,7 +12,7 @@ import { procitajIznos, tekstIznosa } from './iznos';
 import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
 import { pritisni, TIPKE, type Tipka } from './tipkovnica';
 
-const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši' };
+const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši zadnji znak' };
 
 /**
  * Brzi unos Troška: iznos, dodir na Kategoriju, Spremi. Novčanik je Tekući dok se ne promijeni.
@@ -23,6 +23,7 @@ export function BrziUnos({
   pocetno,
   kategorije,
   onSpremi,
+  onObrisi,
   onDodajKategoriju,
   onZatvori,
 }: {
@@ -30,6 +31,8 @@ export function BrziUnos({
   pocetno?: PromjenaTroska;
   kategorije: readonly Kategorija[];
   onSpremi: (promjena: PromjenaTroska) => Promise<void>;
+  /** Samo pri uređivanju: briše Trošak (nakon potvrde). */
+  onObrisi?: () => Promise<void>;
   /** Vraća id nove Kategorije. */
   onDodajKategoriju: (nova: NovaKategorija) => Promise<string>;
   onZatvori: () => void;
@@ -47,6 +50,7 @@ export function BrziUnos({
   const [opis, setOpis] = useState(pocetno?.opis ?? '');
   const [greska, setGreska] = useState<string | null>(null);
   const [novaOtvorena, setNovaOtvorena] = useState(false);
+  const [potvrdaBrisanja, setPotvrdaBrisanja] = useState(false);
 
   async function dodajKategoriju(nova: NovaKategorija) {
     setKategorija(await onDodajKategoriju(nova)); // greške prikazuje obrazac
@@ -150,6 +154,23 @@ export function BrziUnos({
         <button type="button" className="glavni" disabled={!spremno} onClick={spremi}>
           Spremi
         </button>
+
+        {onObrisi &&
+          (potvrdaBrisanja ? (
+            <div className="potvrda-brisanja">
+              <span>Obrisati ovaj Trošak?</span>
+              <button type="button" className="poveznica" onClick={() => setPotvrdaBrisanja(false)}>
+                Ne briši
+              </button>
+              <button type="button" className="opasno" onClick={onObrisi}>
+                Da, obriši
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="obrisi" onClick={() => setPotvrdaBrisanja(true)}>
+              Obriši Trošak
+            </button>
+          ))}
       </div>
     </div>
   );

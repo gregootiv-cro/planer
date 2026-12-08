@@ -10,7 +10,10 @@ import {
   slobodno,
   stanje,
   zapocni,
+  obrisiTrosak,
+  trosak,
   urediTrosak,
+  vratiTrosak,
   type PrvoPokretanje,
 } from './index';
 
@@ -234,6 +237,41 @@ describe('Jezgra', () => {
       expect(() => urediTrosak(sTroskom, id, { ...t, kategorija: 'nepostojeca' })).toThrow('Odaberi Kategoriju.');
       expect(() => urediTrosak(sTroskom, id, { ...t, opis: 'a'.repeat(81) })).toThrow('Opis može imati najviše 80 znakova.');
       expect(() => urediTrosak(sTroskom, 'nema', t)).toThrow();
+    });
+  });
+
+  describe('brisanje Troška', () => {
+    const podaci = zapocni(noviPodaci(), pocetak); // Tekući 800 €, Gotovina 50 €
+    const sTroskom = dodajTrosak(podaci, {
+      iznos: 1_450, kategorija: 'hrana', novcanik: 'Gotovina', kada: '2026-12-07T13:10', opis: 'Ručak',
+    });
+    const id = danasNovac(sTroskom, '2026-12-07').troskovi[0].id;
+
+    it('obrisani Trošak nestaje, a Stanje Novčanika i Slobodno se vraćaju', () => {
+      const p = obrisiTrosak(sTroskom, id);
+      expect(danasNovac(p, '2026-12-07').troskovi).toEqual([]);
+      expect(stanje(p, 'Gotovina')).toBe(5_000);
+      expect(slobodno(p, '2026-12-07').iznos).toBe(85_000);
+    });
+
+    it('vraćeni Trošak je isti kao prije brisanja, sa svim učincima', () => {
+      const obrisani = trosak(sTroskom, id)!;
+      const p = vratiTrosak(obrisiTrosak(sTroskom, id), obrisani);
+      expect(danasNovac(p, '2026-12-07')).toEqual(danasNovac(sTroskom, '2026-12-07'));
+      expect(stanje(p, 'Gotovina')).toBe(3_550);
+    });
+
+    it('novi Trošak nakon brisanja ne dobiva id obrisanog, pa se obrisani može vratiti', () => {
+      const obrisani = trosak(sTroskom, id)!;
+      let p = obrisiTrosak(sTroskom, id);
+      p = dodajTrosak(p, { iznos: 300, kategorija: 'razno', novcanik: 'Tekući', kada: '2026-12-07T14:00' });
+      p = vratiTrosak(p, obrisani);
+      expect(danasNovac(p, '2026-12-07').troskovi.map((t) => t.iznos)).toEqual([1_450, 300]);
+    });
+
+    it('ne briše nepostojeći Trošak i ne vraća Trošak koji već postoji', () => {
+      expect(() => obrisiTrosak(sTroskom, 'nema')).toThrow();
+      expect(() => vratiTrosak(sTroskom, trosak(sTroskom, id)!)).toThrow();
     });
   });
 });
