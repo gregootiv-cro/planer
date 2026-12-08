@@ -8,6 +8,24 @@ Osobna aplikacija koja na jednom mjestu drži obaveze, događaje i novac jedne o
 Svaki pojedinačni zapis u aplikaciji. Svaka stavka je točno jedna od vrsta: **Obaveza**, **Događaj**, **Trošak**, **Prihod** ili **Prijenos**.
 _Izbjegavati_: unos, zapis, item
 
+### Ekrani
+
+**Glavni ekran**:
+Jedini početni ekran aplikacije Otiv: kartice **Financije** i **Planovi** s glavnim brojkama i traka **Pregled** na dnu. Na njemu se ništa ne uređuje.
+_Izbjegavati_: početna, dashboard
+
+**Financije**:
+Dio aplikacije s **Troškovima**, **Prihodima**, **Prijenosima** i **Novčanicima**; otvara se preko cijelog ekrana u zelenoj boji.
+_Izbjegavati_: Novac (kao naziv dijela aplikacije)
+
+**Planovi**:
+Dio aplikacije s **Obavezama** i **Događajima**; otvara se preko cijelog ekrana u ružičastoj boji.
+_Izbjegavati_: Plan (kao naziv dijela aplikacije)
+
+**Pregled**:
+Sažetak **Financija** i **Planova** za Danas, Tjedan, **Mjesec** ili Godinu; traka na dnu **Glavnog ekrana** koja se povlači prema gore.
+_Izbjegavati_: statistika, izvještaj
+
 ### Vrijeme
 
 **Obaveza**:
