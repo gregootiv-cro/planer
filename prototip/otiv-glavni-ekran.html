@@ -45,8 +45,9 @@ body.pla .kartica.fin{background:color-mix(in srgb,var(--pla) 82%,#7a2a2e)}
 .traka{position:fixed;left:0;right:0;bottom:0;height:78%;background:var(--traka,var(--crna));color:var(--bijela);border-radius:0;transform:translateY(calc(100% - 64px - env(safe-area-inset-bottom,0px)));transition:transform .3s cubic-bezier(.2,.8,.2,1),background .35s;touch-action:none;z-index:5}
 .traka.vuce{transition:none}
 .traka::before{content:"";position:absolute;left:0;right:0;top:-11px;height:12px;background:linear-gradient(-45deg,var(--traka,var(--crna)) 8px,transparent 0) 0 100%/16px 16px repeat-x,linear-gradient(45deg,var(--traka,var(--crna)) 8px,transparent 0) 0 100%/16px 16px repeat-x;transition:background .35s}
-.rucka{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;height:64px;justify-content:center;font-size:13px;opacity:.85}
-.rucka i{width:40px;height:4px;border-radius:2px;background:rgba(255,254,249,.5)}
+.rucka{display:flex;align-items:center;width:100%;height:64px;justify-content:center;font:600 17px/1 Outfit,sans-serif;letter-spacing:.01em}
+/* Zatvorena traka ne smije pokazivati ništa od sadržaja (na iPhoneu bi provirio ispod natpisa). */
+.traka:not(.otvorena):not(.vuce) .sadrzaj-trake{visibility:hidden}
 .sadrzaj-trake{padding:4px max(20px,env(safe-area-inset-left,0px)) 24px;height:calc(100% - 64px);overflow:auto}
 .razdoblja{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(255,254,249,.1);border-radius:12px;padding:3px;margin-bottom:18px}
 .razdoblja button{padding:8px 0;border-radius:9px;font-size:14px;font-weight:600;opacity:.75}
@@ -76,15 +77,15 @@ body.pla .kartica.fin{background:color-mix(in srgb,var(--pla) 82%,#7a2a2e)}
 </div>
 
 <section class="traka" id="traka" aria-label="Sažetak">
-  <button class="rucka" id="rucka"><i></i><span id="rucka-tekst">povuci za sažetak</span></button>
+  <button class="rucka" id="rucka">pregled</button>
   <div class="sadrzaj-trake" id="sadrzaj-trake"></div>
 </section>
 
 <script>
 {
-const VARIJANTE = { a: 'Čisto', b: 'Brojke u karticama', c: 'Razdoblja u traci' };
+const VARIJANTE = { d: 'Odabrano: B + C', a: 'Čisto', b: 'Brojke u karticama', c: 'Razdoblja u traci' };
 const KLJUCEVI = Object.keys(VARIJANTE);
-let varijanta = KLJUCEVI.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'a';
+let varijanta = KLJUCEVI.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'd';
 let odabrano = null; // null | 'fin' | 'pla'
 let razdoblje = 'Danas';
 
@@ -121,7 +122,7 @@ function kartica(koja) {
       ? `<h2>${naslov}</h2>${fin ? `<div class="sitno" style="margin-top:6px">Slobodno do plaće 735,50 € · danas potrošeno 17,70 €</div>` : `<div class="sitno" style="margin-top:6px">Danas 2 Obaveze i 1 Događaj</div>`}${popis(fin ? novac : planovi)}`
       : `<div class="sredina"><h2 style="font-size:34px">${naslov}</h2></div>`;
   }
-  if (varijanta === 'b') {
+  if (varijanta === 'b' || varijanta === 'd') {
     // Glavne brojke uvijek vidljive.
     return fin
       ? `<h2>${naslov}</h2><div class="sredina"><span class="velik">735,50 €</span><span class="sitno">Slobodno do plaće · ≈ 91 €/dan</span></div><div class="red"><span class="sitno">danas potrošeno 17,70 €</span><span class="sitno">plaća za 8 dana</span></div>${otvorena ? popis(novac) : ''}`
@@ -132,10 +133,11 @@ function kartica(koja) {
 }
 
 function traka() {
-  const s = SAZETAK[varijanta === 'c' ? razdoblje : 'Danas'];
+  const sRazdobljima = varijanta === 'c' || varijanta === 'd';
+  const s = SAZETAK[sRazdobljima ? razdoblje : 'Danas'];
   const blok = (k, naslov, boja) => `<div class="blok"><h3><i style="background:${boja}"></i>${naslov}</h3><div class="brojke">${s[k].map(([b, t]) => `<div class="brojka"><b>${b}</b><span>${t}</span></div>`).join('')}</div></div>`;
   const prvo = odabrano === 'pla' ? ['pla', 'fin'] : ['fin', 'pla'];
-  return (varijanta === 'c' ? `<div class="razdoblja">${['Danas', 'Tjedan', 'Mjesec', 'Godina'].map((r) => `<button data-r="${r}" aria-pressed="${r === razdoblje}">${r}</button>`).join('')}</div>` : `<div class="blok sitno" style="margin-bottom:14px">Sažetak za danas</div>`)
+  return (sRazdobljima ? `<div class="razdoblja">${['Danas', 'Tjedan', 'Mjesec', 'Godina'].map((r) => `<button data-r="${r}" aria-pressed="${r === razdoblje}">${r}</button>`).join('')}</div>` : `<div class="blok sitno" style="margin-bottom:14px">Sažetak za danas</div>`)
     + prvo.map((k) => blok(k, k === 'fin' ? 'Financije' : 'Planovi', k === 'fin' ? 'var(--fin)' : 'var(--pla)')).join('')
     + `<p class="napomena">Prototip · izmišljeni primjeri</p>`;
 }
@@ -173,7 +175,7 @@ let otvorena = false, pocetakY = null, pomak = 0, pomaknuto = false;
 const zatvorenY = () => el.offsetHeight - 64 - (parseFloat(getComputedStyle(el).paddingBottom) || 0);
 function postavi(o) {
   otvorena = o; el.style.transform = o ? 'translateY(0)' : '';
-  $('rucka-tekst').textContent = o ? 'povuci dolje za zatvaranje' : 'povuci za sažetak';
+  el.classList.toggle('otvorena', o);
 }
 el.addEventListener('pointerdown', (e) => {
   if (otvorena && !e.target.closest('.rucka') && $('sadrzaj-trake').scrollTop > 0) return;
