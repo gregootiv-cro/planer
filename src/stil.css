@@ -3,8 +3,8 @@
      Izgled je samo svijetli: tako ga je vlasnik zamislio. */
   --bijela: #fffef9; /* P 1-1 C: pozadina i tekst na bojama */
   --crna: #231f20; /* P 179-16 C: tekst na bijelom, traka Pregled */
-  --fin: #006b51; /* P 138-7 C: Financije */
-  --pla: #f27178; /* P 59-5 C: Planovi */
+  --financije: #006b51; /* P 138-7 C: Financije */
+  --planovi: #f27178; /* P 59-5 C: Planovi */
 
   color-scheme: light;
   --bg: var(--bijela);
@@ -13,19 +13,20 @@
   --mut: color-mix(in srgb, var(--crna) 68%, var(--bijela));
   --line: color-mix(in srgb, var(--crna) 12%, var(--bijela));
   /* Naglasak je za sada boja Financija; Planovi dobivaju svoju u #23. */
-  --acc: var(--fin);
-  --zelena: var(--fin);
+  --acc: var(--financije);
   /* Opasno (brisanje, kasni): tamnija nijansa boje Planova, da se čita na bijelom. */
-  --crvena: color-mix(in srgb, var(--pla) 62%, var(--crna));
+  --opasno: color-mix(in srgb, var(--planovi) 62%, var(--crna));
   /* Naglasak na tamnoj poruci (poruka ima obrnute boje od ekrana) */
-  --acc-na-poruci: color-mix(in srgb, var(--fin) 35%, var(--bijela));
+  --sjena-odabranog: 0 1px 3px color-mix(in srgb, var(--crna) 12%, transparent);
+  --acc-na-poruci: color-mix(in srgb, var(--financije) 35%, var(--bijela));
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* Pozadina iza stranice (vidi se kad iPhone „rasteže“ ekran) prati ono što je otvoreno. */
+/* Pozadina iza stranice (vidi se kad iPhone „rasteže“ ekran) je boja ekrana.
+   Da prati otvorene Financije ili Planove, dodaje se u #23. */
 html {
   background: var(--bg);
 }
@@ -93,7 +94,7 @@ h1 {
 .prekidac .odabrano {
   background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--crna) 12%, transparent);
+  box-shadow: var(--sjena-odabranog);
 }
 
 .sadrzaj {
@@ -231,7 +232,7 @@ h1 {
 }
 
 .greska {
-  color: var(--crvena);
+  color: var(--opasno);
   margin: 16px 0 0;
 }
 
@@ -327,7 +328,7 @@ h1 {
 
 /* Prihod je zelen; Prijenos nije ni trošak ni prihod, pa je siv i bez predznaka. */
 .crta .vrsta-prihod b {
-  color: var(--zelena);
+  color: var(--financije);
 }
 
 .crta .vrsta-prijenos b {
@@ -481,7 +482,7 @@ h1 {
 .novcanici [aria-checked='true'] {
   background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--crna) 12%, transparent);
+  box-shadow: var(--sjena-odabranog);
 }
 
 /* Trošak | Prihod | Prijenos na vrhu brzog unosa */
@@ -595,7 +596,7 @@ h1 {
   width: 100%;
   margin-top: 8px;
   padding: 10px;
-  color: var(--crvena);
+  color: var(--opasno);
   font-weight: 600;
 }
 
@@ -613,7 +614,7 @@ h1 {
 }
 
 .opasno {
-  background: var(--crvena);
+  background: var(--opasno);
   color: var(--bijela);
   font-weight: 600;
   border-radius: 10px;

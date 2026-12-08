@@ -6,4 +6,8 @@ Aplikacija se zove **Otiv**. Umjesto četiri ekrana (Danas, Tjedan, Mjesec, Godi
 
 - Ekrani Tjedan, Mjesec i Godina (#12–#14) postaju sažetak u Pregledu i detaljniji pregledi, a ne zasebni ekrani.
 - Boje su vlasnikove: pozadina P 1-1 C (`#FFFEF9`), Financije P 138-7 C (`#006B51`), Planovi P 59-5 C (`#F27178`), Pregled i tamni tekst P 179-16 C (`#231F20`). HEX vrijednosti su približne (Pantone ih ne objavljuje javno).
+- Izgled je samo svijetli (nema tamnog načina): tako ga je vlasnik zamislio.
+- Iznimka od „samo boje vlasnika“ su boje Kategorija: one su podaci koje korisnik bira i ostaju šarene, da se Kategorije razlikuju na vremenskoj crti.
+- Ime „otiv“ i velike brojke pisane su fontom Outfit, koji je u paketu aplikacije (radi bez interneta).
+- Kod i testovi još govore Plan, Novac i Danas/Tjedan/Mjesec/Godina; usklađuju se s rječnikom u #23 i #24.
 - Adresa aplikacije ostaje `/planer/`, da ikona na početnom zaslonu i podaci na uređaju rade dalje.

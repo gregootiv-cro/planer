@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /** Prođe prvo pokretanje s izmišljenim iznosima. */
 export async function zapocni(
@@ -18,4 +18,10 @@ export async function zapocni(
 /** Prebaci prekidač na Plan ili Novac. */
 export async function strana(page: Page, ime: 'Plan' | 'Novac') {
   await page.getByRole('tablist', { name: 'Plan ili Novac' }).getByRole('tab', { name: ime }).tap();
+}
+
+/** Web manifest aplikacije (ime, ikone, adresa), kako ga vidi iPhone pri dodavanju na početni zaslon. */
+export async function procitajManifest(page: Page, request: APIRequestContext) {
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  return (await request.get(new URL(href!, page.url()).href)).json();
 }

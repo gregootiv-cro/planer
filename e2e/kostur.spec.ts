@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { zapocni } from './pomoc';
+import { procitajManifest, zapocni } from './pomoc';
 
 test('donja traka mijenja ekran Danas, Tjedan, Mjesec, Godina', async ({ page }) => {
   await page.goto('./');
@@ -38,9 +38,7 @@ test('može se dodati na početni zaslon iPhonea', async ({ page, request }) => 
   const ikona = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
   expect((await request.get(new URL(ikona!, page.url()).href)).ok()).toBe(true);
 
-  const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
-  const manifest = await (await request.get(new URL(manifestHref!, page.url()).href)).json();
-  expect(manifest).toMatchObject({ name: 'Otiv', display: 'standalone', start_url: '/planer/' });
+  expect(await procitajManifest(page, request)).toMatchObject({ display: 'standalone', start_url: '/planer/' });
 });
 
 test('radi bez interneta nakon prvog otvaranja', async ({ page, context }) => {

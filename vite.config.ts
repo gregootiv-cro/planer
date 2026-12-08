@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Aplikacija (Otiv) živi na https://<korisnik>.github.io/planer/ — adresa ostaje „planer“
 // da ikona na početnom zaslonu i podaci na uređaju rade dalje (ADR 0002).
 const base = '/planer/';
+/** Pozadina aplikacije, boja vlasnika P 1-1 C (ista kao --bijela u stil.css). */
+const BIJELA = '#fffef9';
 
 export default defineConfig({
   base,
@@ -24,8 +26,8 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
-        background_color: '#FFFEF9',
-        theme_color: '#FFFEF9',
+        background_color: BIJELA,
+        theme_color: BIJELA,
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

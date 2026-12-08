@@ -1,4 +1,4 @@
-# Planer
+# Otiv
 
 Osobna aplikacija za iPhone (PWA) koja na jednom mjestu drži obaveze, događaje i novac.
 
