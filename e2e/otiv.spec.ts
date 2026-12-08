@@ -12,13 +12,13 @@ test('aplikacija se zove Otiv: naslov, ikona na početnom zaslonu i natpis na ek
   await expect(page.getByText('otiv', { exact: true })).toBeVisible();
 });
 
-test('boje vlasnika: Glavni ekran bijel, kartice zelena i ružičasta', async ({ page }) => {
+test('boje vlasnika: Glavni ekran bijel, kartice zelena i crvena', async ({ page }) => {
   await page.goto('./');
   await zapocni(page);
 
   await expect(page.locator('body')).toHaveCSS('color', 'rgb(35, 31, 32)');
   await expect(kartica(page, 'Financije')).toHaveCSS('background-color', 'rgb(0, 107, 81)');
-  await expect(kartica(page, 'Planovi')).toHaveCSS('background-color', 'rgb(242, 113, 120)');
+  await expect(kartica(page, 'Planovi')).toHaveCSS('background-color', 'rgb(214, 46, 47)');
 });
 
 test('područje sata i pozadina iza stranice prate ono što je otvoreno', async ({ page }) => {
@@ -36,9 +36,8 @@ test('područje sata i pozadina iza stranice prate ono što je otvoreno', async 
 
   await naGlavniEkran(page);
   await otvori(page, 'Planovi');
-  await expect(tema).toHaveAttribute('content', '#aa5459'); // tamnija, da sat bude bijel
-  await expect(html).toHaveCSS('background-color', 'rgb(170, 84, 89)'); // tamnija ružičasta ispod sata
-  await expect(page.getByRole('region', { name: 'Planovi' })).toHaveCSS('background-image', /rgb\(242, 113, 120\)/);
+  await expect(tema).toHaveAttribute('content', '#d62e2f');
+  await expect(html).toHaveCSS('background-color', 'rgb(214, 46, 47)');
 
   await naGlavniEkran(page);
   await expect(tema).toHaveAttribute('content', '#fffef9');

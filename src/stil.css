@@ -4,10 +4,8 @@
   --bijela: #fffef9; /* P 1-1 C: pozadina i tekst na bojama */
   --crna: #231f20; /* P 179-16 C: tekst na bijelom, traka Pregled */
   --financije: #006b51; /* P 138-7 C: Financije */
-  --planovi: #f27178; /* P 59-5 C: Planovi */
-  /* Rub sa satom u Planovima: tamnija ružičasta (65 % P 59-5 C + 35 % P 179-16 C). iPhone sam bira
-     boju sata prema rubu; na osnovnoj ružičastoj bi bio crn, a vlasnik ga želi bijelog. */
-  --planovi-sat: #aa5459;
+  /* P 48-8 C: Planovi. Dovoljno tamna da iPhone sat i bateriju oboji bijelo (kao u Financijama). */
+  --planovi: #d62e2f;
 
   color-scheme: light;
   --bg: var(--bijela);
@@ -58,17 +56,6 @@ html[data-otvoreno] {
 
 html {
   background: var(--bg);
-}
-
-/* Planovi: ispod sata i baterije (i iza stranice) tamnija ružičasta, da iPhone sat oboji bijelo.
-   iPhone gleda boju stranice ispod sata, a ne samo theme-color. */
-html[data-otvoreno='planovi'],
-html[data-otvoreno='planovi'] body {
-  background: var(--planovi-sat);
-}
-
-html[data-otvoreno='planovi'] .otvoreni-dio {
-  background: linear-gradient(var(--planovi-sat) 0 env(safe-area-inset-top, 0px), var(--planovi) 0);
 }
 
 body {
