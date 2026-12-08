@@ -27,3 +27,9 @@ export function trenutniTrenutak(sada = new Date()): Trenutak {
 export function sat(trenutak: Trenutak): string {
   return trenutak.slice(11, 16);
 }
+
+/** Dan nakon zadanog datuma. */
+export function sutra(danas: Datum): Datum {
+  const [g, m, d] = danas.split('-').map(Number);
+  return danasnjiDatum(new Date(g, m - 1, d + 1));
+}

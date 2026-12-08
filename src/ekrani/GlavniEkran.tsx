@@ -1,11 +1,11 @@
-import type { Slobodno } from '../jezgra';
+import type { PlanoviDanas, Slobodno } from '../jezgra';
 import { dana } from './datum';
 import { prikaziIznos } from './iznos';
 
 /** Dio aplikacije koji se otvara preko cijelog ekrana (rječnik: Dio). */
 export type Dio = 'Financije' | 'Planovi';
 
-/** Dok Obaveze (#6) i Događaji (#7) ne postoje, Planovi su prazni. */
+/** Planovi bez ijedne Obaveze (i, od #7, Događaja). */
 export const PLANOVI_PRAZNI = 'Još nema Obaveza ni Događaja.';
 
 /**
@@ -15,10 +15,12 @@ export const PLANOVI_PRAZNI = 'Još nema Obaveza ni Događaja.';
 export function GlavniEkran({
   slobodno,
   potrosenoDanas,
+  planovi,
   onOtvori,
 }: {
   slobodno: Slobodno;
   potrosenoDanas: number;
+  planovi: PlanoviDanas;
   /** `kartica`: gdje je kartica na ekranu, da se Dio otvori iz nje. */
   onOtvori: (dio: Dio, kartica: DOMRect) => void;
 }) {
@@ -54,11 +56,36 @@ export function GlavniEkran({
         onClick={(e) => onOtvori('Planovi', e.currentTarget.getBoundingClientRect())}
       >
         <h2>Planovi</h2>
-        <span className="sredina">
-          <span className="sitno">{PLANOVI_PRAZNI}</span>
-        </span>
+        <SazetakPlanova planovi={planovi} />
       </button>
     </main>
+  );
+}
+
+/** Na kartici Planovi: koliko je današnjih Obaveza gotovo i koliko kasni. */
+function SazetakPlanova({ planovi }: { planovi: PlanoviDanas }) {
+  const { zaNapraviti } = planovi;
+  if (zaNapraviti.length === 0) {
+    return (
+      <span className="sredina">
+        <span className="sitno">Danas nema Obaveza.</span>
+      </span>
+    );
+  }
+  const gotovo = zaNapraviti.filter((o) => o.gotova).length;
+  const kasni = zaNapraviti.filter((o) => o.kasni).length;
+  return (
+    <>
+      <span className="sredina">
+        <span className="velik broj">
+          {gotovo} / {zaNapraviti.length}
+        </span>
+        <span className="sitno">današnje Obaveze gotove</span>
+      </span>
+      <span className="red-kartice sitno">
+        <span>{kasni > 0 ? `${kasni} kasni` : '\u00a0'}</span>
+      </span>
+    </>
   );
 }
 

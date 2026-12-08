@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { RAZDOBLJA, type PregledFinancija, type Razdoblje } from '../jezgra';
-import { PLANOVI_PRAZNI } from './GlavniEkran';
+import { RAZDOBLJA, type PregledFinancija, type PregledPlanova, type Razdoblje } from '../jezgra';
 import { prikaziIznos } from './iznos';
 import { usePovlacenje } from './povlacenje';
 
@@ -14,11 +13,13 @@ export function Pregled({
   onOtvori,
   onZatvori,
   financije,
+  planovi,
 }: {
   otvoren: boolean;
   onOtvori: () => void;
   onZatvori: () => void;
   financije: (razdoblje: Razdoblje) => PregledFinancija;
+  planovi: (razdoblje: Razdoblje) => PregledPlanova;
 }) {
   const gore = usePovlacenje('gore', onOtvori);
   const dolje = usePovlacenje('dolje', onZatvori);
@@ -35,7 +36,7 @@ export function Pregled({
       )}
       {/* Sadržaj se crta tek kad list izlazi, pa iz zatvorene trake ništa ne proviruje. */}
       {(otvoren || pomak !== 0) && (
-        <SadrzajPregleda financije={financije} onZatvori={onZatvori} hvatiste={dolje.hvatiste} />
+        <SadrzajPregleda financije={financije} planovi={planovi} onZatvori={onZatvori} hvatiste={dolje.hvatiste} />
       )}
     </div>
   );
@@ -43,15 +44,18 @@ export function Pregled({
 
 function SadrzajPregleda({
   financije,
+  planovi,
   onZatvori,
   hvatiste,
 }: {
   financije: (razdoblje: Razdoblje) => PregledFinancija;
+  planovi: (razdoblje: Razdoblje) => PregledPlanova;
   onZatvori: () => void;
   hvatiste: ReturnType<typeof usePovlacenje>['hvatiste'];
 }) {
   const [razdoblje, setRazdoblje] = useState<Razdoblje>('Danas');
   const f = financije(razdoblje);
+  const p = planovi(razdoblje);
   const brojke: [string, number][] = [
     ['Slobodno do plaće', f.slobodno],
     ['potrošeno', f.potroseno],
@@ -89,11 +93,20 @@ function SadrzajPregleda({
         ))}
       </ul>
 
-      <h2 className="blok-pregleda">
+      <h2 id="pregled-planovi" className="blok-pregleda">
         <i className="tocka-planovi" aria-hidden="true" />
         Planovi
       </h2>
-      <p className="napomena">{PLANOVI_PRAZNI}</p>
+      <ul aria-labelledby="pregled-planovi" className="brojke">
+        <li>
+          <b className="broj">{p.gotovo}</b>
+          <span>Obaveze gotove</span>
+        </li>
+        <li>
+          <b className="broj">{p.kasni}</b>
+          <span>kasni</span>
+        </li>
+      </ul>
     </section>
   );
 }

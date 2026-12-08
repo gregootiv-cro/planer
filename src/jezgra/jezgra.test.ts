@@ -12,6 +12,11 @@ import {
   zapocni,
   kategorijeVrste,
   obrisiStavku,
+  dodajObavezu,
+  oznaciGotovom,
+  ponistiGotovo,
+  planoviDanas,
+  pregledPlanova,
   pregledFinancija,
   stavka,
   urediStavku,
@@ -451,6 +456,72 @@ describe('Jezgra', () => {
       it('Godina je kalendarska: od 1. siječnja', () => {
         expect(potroseno('Godina')).toBe(630);
       });
+    });
+  });
+
+  describe('Obaveze', () => {
+    const danas = '2026-12-08';
+    const podaci = zapocni(noviPodaci(), pocetak);
+    const nazivi = (o: readonly { naziv: string }[]) => o.map((x) => x.naziv);
+
+    it('Obaveza s rokom danas ili ranije je u „Za napraviti“, kasnija nije', () => {
+      const p = [
+        { naziv: 'Platiti vrtić', rok: '2026-12-08' },
+        { naziv: 'Vratiti knjigu', rok: '2026-12-10' },
+      ].reduce(dodajObavezu, podaci);
+      expect(nazivi(planoviDanas(p, danas).zaNapraviti)).toEqual(['Platiti vrtić']);
+      expect(nazivi(planoviDanas(p, danas).kasnije)).toEqual(['Vratiti knjigu']);
+      expect(nazivi(planoviDanas(p, '2026-12-10').zaNapraviti)).toEqual(['Platiti vrtić', 'Vratiti knjigu']);
+    });
+
+    it('zakašnjela Obaveza kasni i ostaje u „Za napraviti“ dok se ne riješi', () => {
+      const p = dodajObavezu(podaci, { naziv: 'Platiti vrtić', rok: '2026-12-05' });
+      const [o] = planoviDanas(p, danas).zaNapraviti;
+      expect(o).toMatchObject({ naziv: 'Platiti vrtić', kasni: true });
+      expect(planoviDanas(p, '2027-01-20').zaNapraviti).toHaveLength(1);
+      expect(planoviDanas(p, '2026-12-05').zaNapraviti[0].kasni).toBe(false); // na dan roka ne kasni
+    });
+
+    it('kvačica označava gotovo (danas ostaje vidljiva) i može se poništiti', () => {
+      const p = dodajObavezu(podaci, { naziv: 'Platiti vrtić', rok: '2026-12-05' });
+      const id = planoviDanas(p, danas).zaNapraviti[0].id;
+
+      const gotova = oznaciGotovom(p, id, '2026-12-08T09:30');
+      expect(planoviDanas(gotova, danas).zaNapraviti[0]).toMatchObject({ gotova: '2026-12-08T09:30', kasni: false });
+      expect(planoviDanas(gotova, '2026-12-09').zaNapraviti).toEqual([]); // sutra je više nema
+
+      const vracena = ponistiGotovo(gotova, id);
+      expect(planoviDanas(vracena, danas).zaNapraviti[0]).toMatchObject({ kasni: true });
+      expect(planoviDanas(vracena, danas).zaNapraviti[0].gotova).toBeUndefined();
+    });
+
+    it('Obaveza može biti bez roka; tada nikad ne kasni', () => {
+      const p = dodajObavezu(podaci, { naziv: 'Odnijeti jaknu na čišćenje' });
+      expect(planoviDanas(p, danas)).toMatchObject({ zaNapraviti: [], kasnije: [] });
+      expect(planoviDanas(p, '2027-06-01').bezRoka).toMatchObject([{ naziv: 'Odnijeti jaknu na čišćenje', kasni: false }]);
+    });
+
+    it('Pregled: koliko je Obaveza gotovo u razdoblju i koliko ih sada kasni', () => {
+      let p = [
+        { naziv: 'Platiti vrtić', rok: '2026-11-19' },
+        { naziv: 'Vratiti knjigu', rok: '2026-12-07' },
+        { naziv: 'Kupiti poklon', rok: '2026-12-08' },
+        { naziv: 'Nazvati mamu' },
+      ].reduce(dodajObavezu, podaci);
+      const id = (naziv: string) => p.obaveze!.find((o) => o.naziv === naziv)!.id;
+      p = oznaciGotovom(p, id('Platiti vrtić'), '2026-11-20T18:00'); // u Plaćnom mjesecu, ali ne u prosincu
+      p = oznaciGotovom(p, id('Nazvati mamu'), '2026-12-08T09:00');
+
+      expect(pregledPlanova(p, danas, 'Danas')).toEqual({ gotovo: 1, kasni: 1 });
+      expect(pregledPlanova(p, danas, 'Tjedan')).toEqual({ gotovo: 1, kasni: 1 });
+      expect(pregledPlanova(p, danas, 'Mjesec')).toEqual({ gotovo: 1, kasni: 1 }); // Mjesec za plan je kalendarski
+      expect(pregledPlanova(p, danas, 'Godina')).toEqual({ gotovo: 2, kasni: 1 });
+    });
+
+    it('naziv je obavezan, sređen i najviše 60 znakova', () => {
+      expect(() => dodajObavezu(podaci, { naziv: '   ' })).toThrow('Upiši naziv Obaveze.');
+      expect(() => dodajObavezu(podaci, { naziv: 'a'.repeat(61) })).toThrow('Naziv Obaveze može imati najviše 60 znakova.');
+      expect(nazivi(planoviDanas(dodajObavezu(podaci, { naziv: '  Nazvati   mamu ' }), danas).bezRoka)).toEqual(['Nazvati mamu']);
     });
   });
 });

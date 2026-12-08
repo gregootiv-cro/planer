@@ -91,8 +91,21 @@ export type Trosak = SaIdom<NoviTrosak>;
 export type Prihod = SaIdom<NoviPrihod>;
 export type Prijenos = SaIdom<NoviPrijenos>;
 
-/** Za sada Stavke postoje samo za novac; Obaveze i Događaji stižu u sljedećim zadacima. */
+/** Stavke s novcem. Obaveze su također Stavke, ali se drže zasebno (`obaveze`). */
 export type Stavka = Trosak | Prihod | Prijenos;
+
+/** Obaveza: nešto što treba napraviti, po želji do roka. */
+export interface NovaObaveza {
+  readonly naziv: string;
+  /** Bez roka Obaveza nije vezana uz dan. */
+  readonly rok?: Datum;
+}
+
+export interface Obaveza extends NovaObaveza {
+  readonly id: string;
+  /** Kad je označena kao gotova; bez toga još nije gotova. */
+  readonly gotova?: Trenutak;
+}
 
 type BezVremena<T> = T extends unknown ? Omit<T, 'kada'> : never;
 /** Što se kod Stavke može promijeniti; id, vrsta i vrijeme ostaju. */
@@ -110,6 +123,7 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly zadnjiId?: number;
   /** Kategorije troškova koje je korisnik dodao; žive samo na uređaju. */
   readonly dodaneKategorije?: readonly Kategorija[];
+  readonly obaveze?: readonly Obaveza[];
 }
 
 export function noviPodaci(): PodaciJezgre {
@@ -208,6 +222,38 @@ export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): Pod
   return { ...podaci, dodaneKategorije: [...(podaci.dodaneKategorije ?? []), kategorija], zadnjiId: id };
 }
 
+export const NAJDULJI_NAZIV_OBAVEZE = 60;
+
+export function dodajObavezu(podaci: PodaciJezgre, nova: NovaObaveza): PodaciJezgre {
+  const naziv = srediNaziv(nova.naziv);
+  if (!naziv) throw new GreskaJezgre('Upiši naziv Obaveze.');
+  if (naziv.length > NAJDULJI_NAZIV_OBAVEZE) {
+    throw new GreskaJezgre(`Naziv Obaveze može imati najviše ${NAJDULJI_NAZIV_OBAVEZE} znakova.`);
+  }
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  const obaveza: Obaveza = { id: String(id), naziv, ...(nova.rok ? { rok: nova.rok } : {}) };
+  return { ...podaci, obaveze: [...obaveze(podaci), obaveza], zadnjiId: id };
+}
+
+/** Kvačica: Obaveza je gotova u trenutku `kada`. */
+export function oznaciGotovom(podaci: PodaciJezgre, id: string, kada: Trenutak): PodaciJezgre {
+  return promijeniObavezu(podaci, id, (o) => ({ ...o, gotova: kada }));
+}
+
+/** Kvačica još jednom: Obaveza opet nije gotova. */
+export function ponistiGotovo(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  return promijeniObavezu(podaci, id, ({ gotova: _, ...o }) => o);
+}
+
+function promijeniObavezu(podaci: PodaciJezgre, id: string, promjena: (o: Obaveza) => Obaveza): PodaciJezgre {
+  if (!obaveze(podaci).some((o) => o.id === id)) throw new Error(`Obaveza ${id} ne postoji.`);
+  return { ...podaci, obaveze: obaveze(podaci).map((o) => (o.id === id ? promjena(o) : o)) };
+}
+
+function obaveze(podaci: PodaciJezgre): readonly Obaveza[] {
+  return podaci.obaveze ?? [];
+}
+
 // ── Upiti ──
 
 export function kategorijeTroskova(podaci: PodaciJezgre): readonly Kategorija[] {
@@ -294,9 +340,7 @@ export interface DanasFinancije {
 }
 
 export function danasFinancije(podaci: PodaciJezgre, danas: Datum): DanasFinancije {
-  const danasnje = podaci.stavke
-    .filter((s) => datumStavke(s) === danas)
-    .sort((a, b) => a.kada.localeCompare(b.kada));
+  const danasnje = podaci.stavke.filter((s) => datumStavke(s) === danas).sort((a, b) => a.kada.localeCompare(b.kada));
   return {
     stavke: danasnje.map((s) => zaPrikaz(podaci, s)),
     potroseno: zbroj(danasnje.filter((s) => s.vrsta === 'Trošak')),
@@ -329,7 +373,23 @@ export function pregledFinancija(podaci: PodaciJezgre, danas: Datum, razdoblje: 
   };
 }
 
-/** Prvi dan razdoblja (uključivo). */
+/** Obaveze u Pregledu: gotove u odabranom razdoblju i one koje sada kasne. */
+export interface PregledPlanova {
+  readonly gotovo: number;
+  readonly kasni: number;
+}
+
+export function pregledPlanova(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): PregledPlanova {
+  // Za plan je Mjesec kalendarski (rječnik: Mjesec), za novac Plaćni mjesec.
+  const od = razdoblje === 'Mjesec' ? `${danas.slice(0, 7)}-01` : pocetakRazdoblja(podaci, danas, razdoblje);
+  return {
+    gotovo: obaveze(podaci).filter((o) => o.gotova && o.gotova.slice(0, 10) >= od && o.gotova.slice(0, 10) <= danas)
+      .length,
+    kasni: planoviDanas(podaci, danas).zaNapraviti.filter((o) => o.kasni).length,
+  };
+}
+
+/** Prvi dan razdoblja (uključivo); Mjesec je ovdje Plaćni mjesec (za Financije). */
 function pocetakRazdoblja(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): Datum {
   switch (razdoblje) {
     case 'Danas':
@@ -341,6 +401,33 @@ function pocetakRazdoblja(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdobl
     case 'Godina':
       return `${danas.slice(0, 4)}-01-01`;
   }
+}
+
+export type ObavezaZaPrikaz = Obaveza & {
+  /** Rok je prošao, a Obaveza još nije gotova. */
+  readonly kasni: boolean;
+};
+
+/** Obaveze u Planovima: što je za napraviti danas (i što kasni), što nema roka i što dolazi. */
+export interface PlanoviDanas {
+  /** Rok danas ili ranije: prvo one koje kasne, pa današnje; gotove danas ostaju (s kvačicom). */
+  readonly zaNapraviti: readonly ObavezaZaPrikaz[];
+  /** Obaveze bez roka koje nisu gotove (ili su gotove danas). */
+  readonly bezRoka: readonly ObavezaZaPrikaz[];
+  /** Rok poslije danas, po roku. */
+  readonly kasnije: readonly ObavezaZaPrikaz[];
+}
+
+export function planoviDanas(podaci: PodaciJezgre, danas: Datum): PlanoviDanas {
+  const vidljive = obaveze(podaci)
+    .filter((o) => !o.gotova || o.gotova.slice(0, 10) === danas)
+    .map((o) => ({ ...o, kasni: !o.gotova && o.rok !== undefined && o.rok < danas }))
+    .sort((a, b) => (a.rok ?? '').localeCompare(b.rok ?? ''));
+  return {
+    zaNapraviti: vidljive.filter((o) => o.rok !== undefined && o.rok <= danas),
+    bezRoka: vidljive.filter((o) => o.rok === undefined),
+    kasnije: vidljive.filter((o) => o.rok !== undefined && o.rok > danas),
+  };
 }
 
 function zaPrikaz(podaci: PodaciJezgre, s: Stavka): StavkaZaPrikaz {

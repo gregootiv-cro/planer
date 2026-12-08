@@ -97,7 +97,10 @@ test('Danas / Tjedan / Mjesec / Godina mijenja brojke Financija; Prijenos nije n
   await razdoblje(page, 'Godina').tap();
   await expect(financije(page)).toContainText('42 €potrošeno');
   await expect(financije(page)).toContainText('200 €Štednja');
-  await expect(pregled(page).getByText('Još nema Obaveza ni Događaja.')).toBeVisible();
+  await expect(pregled(page).getByRole('list', { name: 'Planovi' }).getByRole('listitem')).toHaveText([
+    '0Obaveze gotove',
+    '0kasni',
+  ]);
 });
 
 test('Pregled se ne vidi kad su otvorene Financije ili Planovi', async ({ page }) => {

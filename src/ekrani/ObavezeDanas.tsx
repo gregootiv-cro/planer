@@ -1,0 +1,62 @@
+import type { ObavezaZaPrikaz, PlanoviDanas } from '../jezgra';
+import { kratkiDatum } from './datum';
+import { PLANOVI_PRAZNI } from './GlavniEkran';
+
+/** Obaveze u otvorenim Planovima: Za napraviti (s onima koje kasne), Bez roka i Kasnije. */
+export function ObavezeDanas({
+  planovi,
+  onKvacica,
+}: {
+  planovi: PlanoviDanas;
+  onKvacica: (o: ObavezaZaPrikaz) => void;
+}) {
+  const { zaNapraviti, bezRoka, kasnije } = planovi;
+  if (zaNapraviti.length + bezRoka.length + kasnije.length === 0) {
+    return <p className="napomena">{PLANOVI_PRAZNI}</p>;
+  }
+  return (
+    <>
+      <Popis naslov="Za napraviti" obaveze={zaNapraviti} onKvacica={onKvacica} />
+      <Popis naslov="Bez roka" obaveze={bezRoka} onKvacica={onKvacica} />
+      <Popis naslov="Kasnije" obaveze={kasnije} onKvacica={onKvacica} sRokom />
+    </>
+  );
+}
+
+function Popis({
+  naslov,
+  obaveze,
+  onKvacica,
+  sRokom = false,
+}: {
+  naslov: string;
+  obaveze: readonly ObavezaZaPrikaz[];
+  onKvacica: (o: ObavezaZaPrikaz) => void;
+  /** Kasnije: uz svaku piše rok. */
+  sRokom?: boolean;
+}) {
+  if (obaveze.length === 0) return null;
+  return (
+    <section className="obaveze">
+      <h2 className="podnaslov">{naslov}</h2>
+      <ul aria-label={naslov}>
+        {obaveze.map((o) => (
+          <li key={o.id}>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={o.gotova !== undefined}
+              className="obaveza"
+              onClick={() => onKvacica(o)}
+            >
+              <span className="kvacica" aria-hidden="true" />
+              <span className="naziv-obaveze">{o.naziv}</span>
+              {o.kasni && <span className="kasni">kasni · {kratkiDatum(o.rok!)}</span>}
+              {sRokom && o.rok && <span className="rok broj">{kratkiDatum(o.rok)}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

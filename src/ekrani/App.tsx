@@ -8,6 +8,11 @@ import {
   kategorijeVrste,
   noviPodaci,
   obrisiStavku,
+  dodajObavezu,
+  oznaciGotovom,
+  planoviDanas,
+  pregledPlanova,
+  ponistiGotovo,
   pregledFinancija,
   slobodno,
   stavka,
@@ -21,7 +26,9 @@ import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
 import { BrziUnos } from './BrziUnos';
 import { DanasFinancije, nazivStavke } from './DanasFinancije';
-import { GlavniEkran, insetKartice, OtvoreniDio, PLANOVI_PRAZNI, type Dio } from './GlavniEkran';
+import { GlavniEkran, insetKartice, OtvoreniDio, type Dio } from './GlavniEkran';
+import { ObavezeDanas } from './ObavezeDanas';
+import { UnosObaveze } from './UnosObaveze';
 import { imeBoje, useBojaStranice } from './bojaStranice';
 import { danasnjiDatum, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
@@ -77,6 +84,7 @@ function Glavno({
   /** Gdje je kartica otvorenog Dijela: iz nje se Dio otvara i u nju se zatvara. */
   const [odKartice, setOdKartice] = useState<string>();
   const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
+  const [unosObaveze, setUnosObaveze] = useState(false);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
   const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
@@ -110,6 +118,7 @@ function Glavno({
           <GlavniEkran
             slobodno={slobodno(podaci, danas)}
             potrosenoDanas={danasFinancije(podaci, danas).potroseno}
+            planovi={planoviDanas(podaci, danas)}
             onOtvori={(dio, kartica) => {
               zatvoriPorukuBezPonisti();
               setOdKartice(insetKartice(kartica));
@@ -124,6 +133,7 @@ function Glavno({
             }}
             onZatvori={() => setPregled(false)}
             financije={(r) => pregledFinancija(podaci, danas, r)}
+            planovi={(r) => pregledPlanova(podaci, danas, r)}
           />
         </>
       )}
@@ -163,22 +173,39 @@ function Glavno({
               />
             </>
           ) : (
-            <p className="napomena">{PLANOVI_PRAZNI}</p>
+            <ObavezeDanas
+              planovi={planoviDanas(podaci, danas)}
+              onKvacica={(o) =>
+                izvrsi((p) => (o.gotova ? ponistiGotovo(p, o.id) : oznaciGotovom(p, o.id, trenutniTrenutak())))
+              }
+            />
           )}
         </OtvoreniDio>
       )}
-      {otvoreno === 'Financije' && (
+      {otvoreno !== null && (
         <button
           type="button"
           className="plus"
-          aria-label="Dodaj u Financije"
+          aria-label={otvoreno === 'Financije' ? 'Dodaj u Financije' : 'Dodaj u Planove'}
           onClick={() => {
             zatvoriPorukuBezPonisti();
-            setBrziUnos({ novi: true });
+            if (otvoreno === 'Financije') setBrziUnos({ novi: true });
+            else setUnosObaveze(true);
           }}
         >
           +
         </button>
+      )}
+      {unosObaveze && (
+        <UnosObaveze
+          danas={danas}
+          onZatvori={() => setUnosObaveze(false)}
+          onSpremi={async (nova) => {
+            await izvrsi((p) => dodajObavezu(p, nova));
+            setUnosObaveze(false);
+            javi(`Spremljeno: ${nova.naziv.trim()}`);
+          }}
+        />
       )}
       {nacin && (
         <BrziUnos
