@@ -38,3 +38,15 @@ export async function procitajManifest(page: Page, request: APIRequestContext) {
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
   return (await request.get(new URL(href!, page.url()).href)).json();
 }
+
+/** Povuci prozor (dijalog) prema dolje za `za` piksela, hvatajući ga za vrh (naslov). */
+export async function povuciDolje(page: Page, za = 250) {
+  const naslov = page.getByRole('dialog').locator('.naslov-lista');
+  const okvir = (await naslov.boundingBox())!;
+  const x = okvir.x + okvir.width / 2;
+  const y = okvir.y + okvir.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + za, { steps: 8 });
+  await page.mouse.up();
+}

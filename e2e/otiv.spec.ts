@@ -36,7 +36,7 @@ test('područje sata i pozadina iza stranice prate ono što je otvoreno', async 
 
   await naGlavniEkran(page);
   await otvori(page, 'Planovi');
-  await expect(tema).toHaveAttribute('content', '#f27178');
+  await expect(tema).toHaveAttribute('content', '#aa5459'); // tamnija, da sat bude bijel
   await expect(html).toHaveCSS('background-color', 'rgb(242, 113, 120)');
 
   await naGlavniEkran(page);

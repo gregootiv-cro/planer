@@ -12,6 +12,7 @@ import {
 } from '../jezgra';
 import { procitajIznos, tekstIznosa } from './iznos';
 import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
+import { usePovlacenjeDolje } from './povlacenje';
 import { pritisni, TIPKE, type Tipka } from './tipkovnica';
 
 const NAZIV_TIPKE: Partial<Record<string, string>> = { ',': 'Zarez', '⌫': 'Obriši zadnji znak' };
@@ -63,6 +64,7 @@ export function BrziUnos({
   const [novaOtvorena, setNovaOtvorena] = useState(false);
   const [potvrdaBrisanja, setPotvrdaBrisanja] = useState(false);
   const [brise, setBrise] = useState(false);
+  const { pomak, hvatiste } = usePovlacenjeDolje(onZatvori);
 
   async function obrisi() {
     if (!onObrisi || brise) return; // dvostruki dodir briše samo jednom
@@ -110,17 +112,22 @@ export function BrziUnos({
   }
 
   return (
-    // Zatvara se samo na Odustani, da slučajan dodir ne obriše upisani iznos.
+    // Ne zatvara se na dodir izvan prozora, da slučajan dodir ne obriše upisani iznos.
     <div className="pozadina">
-      <div role="dialog" aria-modal="true" aria-labelledby="brzi-unos-naslov" className="list">
-        <div className="vrh">
-          <button type="button" className="poveznica" onClick={onZatvori}>
-            Odustani
-          </button>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="brzi-unos-naslov"
+        className="list"
+        style={pomak ? { transform: `translateY(${pomak}px)`, transition: 'none' } : undefined}
+        onKeyDown={(e) => e.key === 'Escape' && onZatvori()}
+      >
+        {/* Zatvara se povlačenjem vrha prozora prema dolje (nema gumba Odustani). */}
+        <div className="vrh" {...hvatiste}>
+          <span className="rucica" aria-hidden="true" />
           <span id="brzi-unos-naslov" className="naslov-lista">
             {naslov}
           </span>
-          <span />
         </div>
 
         {!pocetno && (
@@ -182,8 +189,8 @@ export function BrziUnos({
 
         <input
           className="polje-opis"
-          aria-label="Opis (nije obavezno)"
-          placeholder="Opis (nije obavezno)"
+          aria-label="Opis"
+          placeholder="Opis"
           value={opis}
           maxLength={NAJDULJI_OPIS}
           autoComplete="off"
