@@ -7,6 +7,7 @@ import {
   obrisiRacun,
   obrisiStavku,
   platiRacun,
+  potvrdiPlacu,
   ponistiPlacanje,
   pretplate,
   racuni,
@@ -91,6 +92,7 @@ describe('Računi', () => {
   it('plaćeni prije ove plaće ne prikazuju se', () => {
     let p = dodajRacun(podaci, { ...struja, rok: '2026-11-10' });
     p = platiRacun(p, p.racuni![0].id, 4_500, '2026-11-10T08:00');
+    p = potvrdiPlacu(p, 135_000, '2026-11-15T08:00');
     expect(racuni(p, danas).placeni).toEqual([]);
   });
 

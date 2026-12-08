@@ -1303,3 +1303,30 @@ html[data-otvoreno] body {
   background: var(--card);
   color: var(--ink);
 }
+
+/* Financije: Očekivana plaća s gumbom Potvrdi */
+.placa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.placa > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.placa .sitno {
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.kasni-placa .sitno {
+  color: var(--opasno);
+  font-weight: 600;
+}

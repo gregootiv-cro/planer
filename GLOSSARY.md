@@ -87,7 +87,7 @@ _Izbjegavati_: mjesec (kad se misli na kalendarski), ciklus, period
 _Izbjegavati_: primitak, uplata
 
 **Očekivan**:
-Stanje **Prihoda** koji bi trebao stići na određeni datum, ali još nije potvrđen.
+Stanje **Prihoda** koji bi trebao stići na određeni datum, ali još nije potvrđen. Očekivana plaća pojavi se u **Financijama** na svoj dan; nakon datuma je „kasni“ i ništa se ne upisuje samo. Potvrda je upisuje kao **Prihod** na Tekući, započinje novi **Plaćni mjesec**, upisuje **Pretplate** i nudi **Štednju**.
 _Izbjegavati_: planiran, najavljen
 
 **Slobodno**:

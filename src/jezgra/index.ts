@@ -197,6 +197,10 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly dogadaji?: readonly Dogadaj[];
   readonly racuni?: readonly Racun[];
   readonly pretplate?: readonly Pretplata[];
+  /** Dan prvog pokretanja: prva Očekivana plaća je prvi dan plaće od tada. */
+  readonly zapoceto?: Datum;
+  /** Zadnji iznos prebačen u Štednju; nudi se pri sljedećoj potvrdi plaće. */
+  readonly redovitaStednja?: Iznos;
 }
 
 export function noviPodaci(): PodaciJezgre {
@@ -209,11 +213,16 @@ export function noviPodaci(): PodaciJezgre {
 export class GreskaJezgre extends Error {}
 
 /** Prvo pokretanje: Početno stanje svakog Novčanika (nije Prihod) i postavke plaće. */
-export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje): PodaciJezgre {
+export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje, danas?: Datum): PodaciJezgre {
   const { iznos, dan } = prvo.placa;
   if (!Number.isInteger(dan) || dan < 1 || dan > 31) throw new GreskaJezgre('Dan plaće mora biti od 1 do 31.');
   if (!(iznos > 0)) throw new GreskaJezgre('Upiši iznos plaće.');
-  return { ...podaci, pocetnaStanja: { ...prvo.pocetnaStanja }, placa: { iznos, dan } };
+  return {
+    ...podaci,
+    pocetnaStanja: { ...prvo.pocetnaStanja },
+    placa: { iznos, dan },
+    ...(danas ? { zapoceto: danas } : {}),
+  };
 }
 
 export const NAJDULJI_OPIS = 80;
@@ -761,34 +770,148 @@ function ucinak(s: Stavka, novcanik: Novcanik): Iznos {
 export interface Slobodno {
   /** Stanje Tekućeg i Gotovine (Štedni se ne dira) minus neplaćeni Računi do plaće. */
   readonly iznos: Iznos;
-  /** Datum sljedeće Očekivane plaće (danas ili kasnije). */
+  /** Datum Očekivane plaće (prošao, ako plaća kasni). */
   readonly datumPlace: Datum;
   readonly daniDoPlace: number;
   /** Slobodno / dani do plaće, zaokruženo naniže na cijele eure. Na dan plaće: cijelo Slobodno. */
   readonly poDanu: Iznos;
   /** Dio puta od prošle do sljedeće plaće koji je prošao (0–1), za traku. */
   readonly proteklo: number;
+  /** Datum plaće je prošao, a plaća nije potvrđena. */
+  readonly placaKasni: boolean;
 }
 
 const EURO = 100;
 
-// PRIVREMENO (do potvrde plaće, #10): datum plaće računa se samo iz kalendara,
-// pa se dan nakon dana plaće prelazi na sljedeći mjesec. Prema ADR 0001
-// Plaćni mjesec počinje potvrdom plaće, a dok plaća nije potvrđena prethodni
-// traje dalje i plaća je „kasni“. #10 to mora zamijeniti.
 export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
-  const { placa } = postavljeno(podaci);
-  const datumPlace = sljedeciDanPlace(danas, placa.dan);
+  const datumPlace = ocekivaniDatumPlace(podaci, danas);
   const iznos = stanje(podaci, 'Tekući') + stanje(podaci, 'Gotovina') - zbroj(neplaceniDo(podaci, datumPlace));
-  const prosla = proslaPlaca(danas, placa.dan);
-  const daniDoPlace = razlikaDana(danas, datumPlace);
+  const pocetak = pocetakPlacnogMjeseca(podaci, danas);
+  // Dok plaća kasni, prethodni Plaćni mjesec traje dalje: 0 dana do plaće, traka puna.
+  const daniDoPlace = Math.max(razlikaDana(danas, datumPlace), 0);
+  const ukupnoDana = razlikaDana(pocetak, datumPlace);
   return {
     iznos,
     datumPlace,
     daniDoPlace,
     poDanu: Math.floor(iznos / Math.max(daniDoPlace, 1) / EURO) * EURO,
-    proteklo: razlikaDana(prosla, danas) / razlikaDana(prosla, datumPlace),
+    proteklo: ukupnoDana > 0 ? Math.min(razlikaDana(pocetak, danas) / ukupnoDana, 1) : 1,
+    placaKasni: danas > datumPlace,
   };
+}
+
+/** Plaća koja se čeka, od svog dana dok se ne potvrdi. */
+export interface OcekivanaPlaca {
+  readonly datum: Datum;
+  /** Iznos iz postavki; pri potvrdi se može ispraviti. */
+  readonly iznos: Iznos;
+  /** Datum je prošao, a plaća nije potvrđena. */
+  readonly kasni: boolean;
+}
+
+/** Očekivana plaća, ako je danas njezin dan ili kasnije (inače još nije tu). */
+export function ocekivanaPlaca(podaci: PodaciJezgre, danas: Datum): OcekivanaPlaca | undefined {
+  const datum = ocekivaniDatumPlace(podaci, danas);
+  if (danas < datum) return undefined;
+  return { datum, iznos: postavljeno(podaci).placa.iznos, kasni: danas > datum };
+}
+
+/** Kategorija Prihoda za potvrđenu plaću. */
+const KATEGORIJA_PLACE = 'prihod-placa';
+/** Kategorija Troškova za upisane Pretplate. */
+const KATEGORIJA_PRETPLATA = 'pretplate';
+
+/**
+ * Potvrda plaće: Prihod u Kategoriji Plaća na Tekući (iznos se može ispraviti) započinje novi
+ * Plaćni mjesec na dan potvrde (ADR 0001) i upisuje Pretplate tog Plaćnog mjeseca kao Troškove
+ * s Tekućeg: mjesečne svaki put, godišnje samo ako dospijevaju prije sljedeće plaće.
+ */
+export function potvrdiPlacu(podaci: PodaciJezgre, iznos: Iznos, kada: Trenutak): PodaciJezgre {
+  const sPlacom = dodajStavku(podaci, {
+    vrsta: 'Prihod',
+    iznos: provjereniIznos(iznos),
+    kategorija: KATEGORIJA_PLACE,
+    novcanik: 'Tekući',
+    kada,
+  });
+  return pretplateZaPotvrdu(podaci, kada.slice(0, 10)).reduce(
+    (p, x) =>
+      dodajStavku(p, {
+        vrsta: 'Trošak',
+        iznos: x.iznos,
+        kategorija: KATEGORIJA_PRETPLATA,
+        novcanik: 'Tekući',
+        opis: x.naziv,
+        kada,
+      }),
+    sPlacom,
+  );
+}
+
+/** Pretplate koje će potvrda plaće na zadani dan upisati: mjesečne, i godišnje koje dospijevaju
+ *  prije sljedeće plaće. */
+export function pretplateZaPotvrdu(podaci: PodaciJezgre, dan: Datum): readonly Pretplata[] {
+  const sljedeca = sljedecaNakonPotvrde(dan, postavljeno(podaci).placa.dan);
+  return pretplate(podaci).popis.filter(
+    (x) =>
+      x.ponavljanje === 'Mjesečno' ||
+      sljedeciTermin({ vrsta: 'Godišnje', dan: x.dan, mjesec: x.mjesec }, dodajDane(dan, -1)) < sljedeca,
+  );
+}
+
+/** Poništi potvrdu plaće iz trenutka `kada`: miče Plaću i Pretplate koje je ta potvrda upisala. */
+export function ponistiPotvrduPlace(podaci: PodaciJezgre, kada: Trenutak): PodaciJezgre {
+  const izPotvrde = (s: Stavka) =>
+    s.kada === kada &&
+    ((s.vrsta === 'Prihod' && s.kategorija === KATEGORIJA_PLACE) ||
+      (s.vrsta === 'Trošak' && s.kategorija === KATEGORIJA_PRETPLATA));
+  return { ...podaci, stavke: podaci.stavke.filter((s) => !izPotvrde(s)) };
+}
+
+/** Iznos koji se nudi za Štednju nakon potvrde plaće: zadnji prebačeni. */
+export function prijedlogStednje(podaci: PodaciJezgre): Iznos | undefined {
+  return podaci.redovitaStednja;
+}
+
+/** Štednja: Prijenos s Tekućeg na Štedni; iznos se pamti kao prijedlog za sljedeći put. */
+export function uStednju(podaci: PodaciJezgre, iznos: Iznos, kada: Trenutak): PodaciJezgre {
+  const p = dodajStavku(podaci, { vrsta: 'Prijenos', iznos, iz: 'Tekući', u: 'Štedni', kada });
+  return { ...p, redovitaStednja: iznos };
+}
+
+/** Dan zadnje potvrđene plaće (Prihod u Kategoriji Plaća). */
+function zadnjaPotvrda(podaci: PodaciJezgre): Datum | undefined {
+  return podaci.stavke
+    .filter((s) => s.vrsta === 'Prihod' && s.kategorija === KATEGORIJA_PLACE)
+    .map(datumStavke)
+    .sort()
+    .at(-1);
+}
+
+/**
+ * Datum Očekivane plaće (može biti i prošao, ako plaća kasni). Nakon potvrde to je dan plaće
+ * idući mjesec od dana plaće najbližeg potvrdi (plaća stigla dan ranije ili kasnije ne pomiče
+ * ritam). Prije prve potvrde: prvi dan plaće od prvog pokretanja (ili najranije Stavke).
+ */
+function ocekivaniDatumPlace(podaci: PodaciJezgre, danas: Datum): Datum {
+  const { dan } = postavljeno(podaci).placa;
+  const zadnja = zadnjaPotvrda(podaci);
+  if (zadnja) return sljedecaNakonPotvrde(zadnja, dan);
+  const najranija = podaci.stavke.map(datumStavke).sort()[0];
+  return sljedeciDanPlace(podaci.zapoceto ?? najranija ?? danas, dan);
+}
+
+/** Dan sljedeće plaće nakon potvrde: idući mjesec od dana plaće najbližeg potvrdi. */
+function sljedecaNakonPotvrde(potvrda: Datum, danPlace: number): Datum {
+  const najbliza = [-1, 0, 1]
+    .map((k) => danUMjesecu(potvrda, k, danPlace))
+    .sort((a, b) => Math.abs(razlikaDana(potvrda, a)) - Math.abs(razlikaDana(potvrda, b)))[0];
+  return danUMjesecu(najbliza, 1, danPlace);
+}
+
+/** Prvi dan Plaćnog mjeseca: dan zadnje potvrde, a prije prve potvrde dan plaće prije Očekivane. */
+function pocetakPlacnogMjeseca(podaci: PodaciJezgre, danas: Datum): Datum {
+  return zadnjaPotvrda(podaci) ?? danUMjesecu(ocekivaniDatumPlace(podaci, danas), -1, postavljeno(podaci).placa.dan);
 }
 
 /** Neplaćeni Računi s rokom do (uključivo) zadanog dana, i oni koji kasne. */
@@ -819,10 +942,8 @@ export interface RacuniDoPlace {
 }
 
 export function racuni(podaci: PodaciJezgre, danas: Datum): RacuniDoPlace {
-  const { placa } = postavljeno(podaci);
-  const doPlace = neplaceniDo(podaci, sljedeciDanPlace(danas, placa.dan));
-  // PRIVREMENO (do potvrde plaće, #10): „od plaće“ je od kalendarskog dana plaće.
-  const odPlace = proslaPlaca(danas, placa.dan);
+  const doPlace = neplaceniDo(podaci, ocekivaniDatumPlace(podaci, danas));
+  const odPlace = pocetakPlacnogMjeseca(podaci, danas);
   const sve = popis(podaci, 'racuni').map((r): RacunZaPrikaz => {
     const t = trosakPlacanja(podaci, r);
     return t ? { ...r, kasni: false, placeno: { iznos: t.iznos, kada: t.kada } } : { ...r, kasni: r.rok < danas };
@@ -934,7 +1055,7 @@ function pocetakRazdoblja(
     case 'Tjedan':
       return dodajDane(danas, -((uUtc(danas).getUTCDay() + 6) % 7)); // od ponedjeljka
     case 'Mjesec':
-      return za === 'Financije' ? proslaPlaca(danas, postavljeno(podaci).placa.dan) : `${danas.slice(0, 7)}-01`;
+      return za === 'Financije' ? pocetakPlacnogMjeseca(podaci, danas) : `${danas.slice(0, 7)}-01`;
     case 'Godina':
       return `${danas.slice(0, 4)}-01-01`;
   }
@@ -1100,11 +1221,7 @@ export function dodajDane(datum: Datum, dana: number): Datum {
   return new Date(uUtc(datum).getTime() + dana * DAN_MS).toISOString().slice(0, 10);
 }
 
-/** Dan plaće prije sljedeće (PRIVREMENO do #10: iz kalendara, kao sljedeciDanPlace). */
-function proslaPlaca(danas: Datum, danPlace: number): Datum {
-  return danUMjesecu(sljedeciDanPlace(danas, danPlace), -1, danPlace);
-}
-
+/** Prvi dan plaće danas ili kasnije. */
 function sljedeciDanPlace(danas: Datum, danPlace: number): Datum {
   const ovajMjesec = danUMjesecu(danas, 0, danPlace);
   return danas <= ovajMjesec ? ovajMjesec : danUMjesecu(danas, 1, danPlace);

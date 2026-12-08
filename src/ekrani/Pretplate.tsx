@@ -62,7 +62,7 @@ export function PopisPretplata({
           </ul>
         </>
       )}
-      <p className="napomena sitno">Kad potvrdiš plaću, Pretplate će se same upisati kao Trošak (uskoro).</p>
+      <p className="napomena sitno">Kad potvrdiš plaću, Pretplate se same upišu kao Trošak.</p>
       <button type="button" className="glavni" onClick={onDodaj}>
         Dodaj Pretplatu
       </button>

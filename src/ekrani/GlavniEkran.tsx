@@ -46,7 +46,13 @@ export function GlavniEkran({
         </span>
         <span className="red-kartice sitno">
           <span>danas potrošeno {prikaziIznos(potrosenoDanas)}</span>
-          <span>{daniDoPlace === 0 ? 'plaća stiže danas' : `plaća za ${dana(daniDoPlace)}`}</span>
+          <span>
+            {slobodno.placaKasni
+              ? 'plaća kasni'
+              : daniDoPlace === 0
+                ? 'plaća stiže danas'
+                : `plaća za ${dana(daniDoPlace)}`}
+          </span>
         </span>
       </button>
 

@@ -3,9 +3,12 @@ import { dana, kratkiDatum } from './datum';
 import { prikaziIznos } from './iznos';
 
 export function BlokSlobodno({ slobodno }: { slobodno: Slobodno }) {
-  const { iznos, poDanu, daniDoPlace, datumPlace, proteklo } = slobodno;
-  const kadaPlaca =
-    daniDoPlace === 0 ? 'plaća stiže danas' : `plaća za ${dana(daniDoPlace)} (${kratkiDatum(datumPlace)})`;
+  const { iznos, poDanu, daniDoPlace, datumPlace, proteklo, placaKasni } = slobodno;
+  const kadaPlaca = placaKasni
+    ? `plaća kasni (${kratkiDatum(datumPlace)})`
+    : daniDoPlace === 0
+      ? 'plaća stiže danas'
+      : `plaća za ${dana(daniDoPlace)} (${kratkiDatum(datumPlace)})`;
 
   return (
     <section className="slobodno" aria-labelledby="slobodno-naslov">

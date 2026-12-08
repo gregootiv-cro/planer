@@ -50,6 +50,7 @@ import { danasnjiDatum, sat, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
+import { OcekivanaPlacaBlok } from './Placa';
 import { RacuniIPretplate } from './RacuniIPretplate';
 import type { Poruka } from './poruka';
 
@@ -79,7 +80,7 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
   };
 
   if (!jePostavljeno(podaci)) {
-    return <Pocetak onZapocni={(prvo) => izvrsi((p) => zapocni(p, prvo))} />;
+    return <Pocetak onZapocni={(prvo) => izvrsi((p) => zapocni(p, prvo, danasnjiDatum()))} />;
   }
 
   return <Glavno podaci={podaci} izvrsi={izvrsi} />;
@@ -186,6 +187,12 @@ function Glavno({
           {otvoreno === 'Financije' ? (
             <>
               <BlokSlobodno slobodno={slobodno(podaci, danas)} />
+              <OcekivanaPlacaBlok
+                podaci={podaci}
+                danas={danas}
+                izvrsi={izvrsi}
+                onPoruka={(p) => (p.ponisti ? setPoruka(p) : javi(p.tekst))}
+              />
               <RacuniIPretplate
                 podaci={podaci}
                 danas={danas}

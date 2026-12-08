@@ -27,6 +27,7 @@ import {
   planoviDanas,
   pregledPlanova,
   pregledFinancija,
+  potvrdiPlacu,
   stavka,
   urediStavku,
   vratiStavku,
@@ -632,10 +633,11 @@ describe('Jezgra', () => {
         expect(potroseno('Tjedan', '2026-12-06')).toBe(80);
       });
 
-      it('Mjesec je Plaćni mjesec: od prošle plaće (15.), ne od 1. u mjesecu', () => {
-        expect(potroseno('Mjesec')).toBe(600);
-        // PRIVREMENO (do potvrde plaće, #10): na dan plaće još traje prethodni Plaćni mjesec.
-        expect(potroseno('Mjesec', '2026-12-15')).toBe(600);
+      it('Mjesec je Plaćni mjesec: od potvrđene plaće (15. 11.), ne od 1. u mjesecu', () => {
+        const sPlacom = potvrdiPlacu(p, 135_000, '2026-11-15T08:00');
+        expect(pregledFinancija(sPlacom, danas, 'Mjesec').potroseno).toBe(600);
+        // dok nova plaća nije potvrđena, prethodni Plaćni mjesec traje dalje
+        expect(pregledFinancija(sPlacom, '2026-12-16', 'Mjesec').potroseno).toBe(600);
       });
 
       it('Godina je kalendarska: od 1. siječnja', () => {
