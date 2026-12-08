@@ -4,8 +4,9 @@
   --bijela: #fffef9; /* P 1-1 C: pozadina i tekst na bojama */
   --crna: #231f20; /* P 179-16 C: tekst na bijelom, traka Pregled */
   --financije: #006b51; /* P 138-7 C: Financije */
-  /* P 48-8 C: Planovi. Dovoljno tamna da iPhone sat i bateriju oboji bijelo (kao u Financijama). */
-  --planovi: #d62e2f;
+  /* Planovi: tamnoplava koju je vlasnik odabrao (HEX, bez Pantone oznake). Dovoljno tamna da iPhone
+     sat i bateriju oboji bijelo (kao u Financijama). */
+  --planovi: #052f5f;
 
   color-scheme: light;
   --bg: var(--bijela);
@@ -18,8 +19,8 @@
   --na-acc: var(--bijela);
   /* Iznos Prihoda na vremenskoj crti */
   --prihod: var(--financije);
-  /* Opasno (brisanje, kasni): tamnija nijansa boje Planova, da se čita na bijelom. */
-  --opasno: color-mix(in srgb, var(--planovi) 62%, var(--crna));
+  /* Opasno (brisanje, kasni): crvena, jer plava boja Planova ne znači opasnost. Na bojama je svjetlija. */
+  --opasno: #b3261e;
   /* Naglasak na tamnoj poruci (poruka ima obrnute boje od ekrana) */
   --sjena-odabranog: 0 1px 3px color-mix(in srgb, var(--crna) 12%, transparent);
   --acc-na-poruci: color-mix(in srgb, var(--financije) 35%, var(--bijela));
@@ -50,7 +51,7 @@ html[data-otvoreno] {
   --acc: var(--bijela);
   --na-acc: var(--tamna);
   --prihod: var(--bijela);
-  --opasno: color-mix(in srgb, var(--planovi) 40%, var(--bijela));
+  --opasno: #ffb4ab;
   --acc-na-poruci: var(--boja);
 }
 
@@ -507,7 +508,7 @@ html[data-otvoreno] .list {
   border-radius: 50%;
 }
 
-/* Na zelenoj i crvenoj pozadini točkica dobiva obrub u boji teksta, da se vidi i kad je slične boje. */
+/* Na zelenoj i plavoj pozadini točkica dobiva obrub u boji teksta, da se vidi i kad je slične boje. */
 html[data-otvoreno] .cip i {
   box-shadow: 0 0 0 1.5px currentColor;
 }

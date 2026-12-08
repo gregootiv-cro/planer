@@ -2,6 +2,6 @@
   <!-- Otiv: Glavni ekran u malom (Financije, Planovi, traka Pregled). Boje vlasnika, ADR 0002. -->
   <rect width="512" height="512" fill="#fffef9"/>
   <rect x="96" y="92" width="320" height="140" rx="30" fill="#006b51"/>
-  <rect x="96" y="252" width="320" height="140" rx="30" fill="#d62e2f"/>
+  <rect x="96" y="252" width="320" height="140" rx="30" fill="#052f5f"/>
   <path d="M0 420 L16 404 L32 420 L48 404 L64 420 L80 404 L96 420 L112 404 L128 420 L144 404 L160 420 L176 404 L192 420 L208 404 L224 420 L240 404 L256 420 L272 404 L288 420 L304 404 L320 420 L336 404 L352 420 L368 404 L384 420 L400 404 L416 420 L432 404 L448 420 L464 404 L480 420 L496 404 L512 420 L512 512 L0 512 Z" fill="#231f20"/>
 </svg>

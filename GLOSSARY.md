@@ -19,7 +19,7 @@ Dio aplikacije s **Troškovima**, **Prihodima**, **Prijenosima** i **Novčanicim
 _Izbjegavati_: Novac (kao naziv dijela aplikacije)
 
 **Planovi**:
-Dio aplikacije s **Obavezama** i **Događajima**; otvara se preko cijelog ekrana u crvenoj boji.
+Dio aplikacije s **Obavezama** i **Događajima**; otvara se preko cijelog ekrana u tamnoplavoj boji.
 _Izbjegavati_: Plan (kao naziv dijela aplikacije)
 
 **Dio**:
