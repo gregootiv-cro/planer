@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import type { Dio } from './GlavniEkran';
 
 /** Što je otvoreno preko cijelog ekrana: Dio ili Pregled. */
@@ -14,7 +14,8 @@ const BOJA: Record<PrekoEkrana, string> = { Financije: 'financije', Planovi: 'pl
  * Boje se čitaju iz stil.css, da su vlasnikove boje zapisane na jednom mjestu.
  */
 export function useBojaStranice(otvoreno: PrekoEkrana | null) {
-  useEffect(() => {
+  // Prije iscrtavanja, da se otvoreni Dio ni na tren ne pokaže u bojama Glavnog ekrana.
+  useLayoutEffect(() => {
     const html = document.documentElement;
     if (otvoreno && otvoreno !== 'Pregled') html.dataset.otvoreno = BOJA[otvoreno];
     else delete html.dataset.otvoreno;

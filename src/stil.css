@@ -190,6 +190,8 @@ h1 {
 /* Otvoreni Dio preko cijelog ekrana (boju daje html[data-otvoreno]) */
 .otvoreni-dio {
   min-height: 100dvh;
+  background: var(--bg);
+  animation: otvaranje-dijela var(--prijelaz) both;
   /* mjesto za gumb + */
   padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
@@ -740,7 +742,7 @@ html[data-otvoreno] .cip i {
   z-index: 5;
   background: var(--bg);
   color: var(--ink);
-  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--prijelaz);
 }
 
 .list-pregleda.vuce {
@@ -840,8 +842,68 @@ html[data-otvoreno] .cip i {
   color: var(--mut);
 }
 
+/* ── Prijelazi između Glavnog ekrana, Dijelova i Pregleda ──
+   Dovoljno spori da oko prati što se otvara (vlasnik: „prebrzo iskaču“). */
+:root {
+  --prijelaz: 0.55s cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+
+/* Dio se otvara iz svoje kartice: boja se širi od mjesta kartice do cijelog ekrana. */
+@keyframes otvaranje-dijela {
+  from {
+    clip-path: inset(var(--od-kartice) round 22px);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+
+html[data-otvoreno='financije'] .otvoreni-dio {
+  --od-kartice: calc(70px + env(safe-area-inset-top, 0px)) 16px 45% 16px;
+}
+
+html[data-otvoreno='planovi'] .otvoreni-dio {
+  --od-kartice: 45% 16px calc(96px + env(safe-area-inset-bottom, 0px)) 16px;
+}
+
+/* Pozadina iza stranice dobiva boju Dijela tek kad se Dio raširi; natrag na Glavni ekran odmah. */
+html[data-otvoreno],
+html[data-otvoreno] body {
+  transition: background-color 0s linear 0.55s;
+}
+
+/* Sadržaj Dijela i Glavni ekran pri povratku lagano se pojave. */
+.otvoreni-dio > *,
+.glavni-ekran,
+.plus {
+  animation: pojavljivanje 0.45s ease-out both;
+}
+
+.otvoreni-dio > *,
+.plus {
+  animation-delay: 0.15s;
+}
+
+@keyframes pojavljivanje {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .list-pregleda {
+    transition: none;
+  }
+
+  .otvoreni-dio,
+  .otvoreni-dio > *,
+  .glavni-ekran,
+  .plus {
+    animation: none;
+  }
+
+  html[data-otvoreno],
+  html[data-otvoreno] body {
     transition: none;
   }
 }
