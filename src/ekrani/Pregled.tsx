@@ -5,9 +5,9 @@ import { prikaziIznos } from './iznos';
 import { usePovlacenje } from './povlacenje';
 
 /**
- * Pregled: crna traka s cik-cak rubom na dnu Glavnog ekrana. Zatvorena pokazuje samo „pregled“;
- * dodir ili povlačenje prema gore otvara je preko cijelog ekrana, povlačenje vrha prema dolje
- * (ili „otiv“) je zatvara.
+ * Pregled: crni list s cik-cak rubom koji zatvoren viri na dnu Glavnog ekrana samo s natpisom „pregled“.
+ * Dodir ili povlačenje prema gore izvlači ga preko cijelog ekrana (cijeli list prati prst);
+ * povlačenje vrha prema dolje (ili „otiv“) ga spušta natrag.
  */
 export function Pregled({
   otvoren,
@@ -22,24 +22,35 @@ export function Pregled({
 }) {
   const gore = usePovlacenje('gore', onOtvori);
   const dolje = usePovlacenje('dolje', onZatvori);
+  const pomak = otvoren ? dolje.pomak : gore.pomak;
+  // Zatvoren list stoji ispod ekrana tako da viri samo traka; prst ga pomiče od tog mjesta.
+  const polozaj = otvoren ? `${pomak}px` : `calc(100% - var(--visina-trake-s-rubom) + ${pomak}px)`;
+
+  return (
+    <div className={pomak ? 'list-pregleda vuce' : 'list-pregleda'} style={{ transform: `translateY(${polozaj})` }}>
+      {!otvoren && (
+        <button type="button" className="traka-pregleda" aria-expanded="false" onClick={onOtvori} {...gore.hvatiste}>
+          pregled
+        </button>
+      )}
+      {/* Sadržaj se crta tek kad list izlazi, pa iz zatvorene trake ništa ne proviruje. */}
+      {(otvoren || pomak !== 0) && (
+        <SadrzajPregleda financije={financije} onZatvori={onZatvori} hvatiste={dolje.hvatiste} />
+      )}
+    </div>
+  );
+}
+
+function SadrzajPregleda({
+  financije,
+  onZatvori,
+  hvatiste,
+}: {
+  financije: (razdoblje: Razdoblje) => PregledFinancija;
+  onZatvori: () => void;
+  hvatiste: ReturnType<typeof usePovlacenje>['hvatiste'];
+}) {
   const [razdoblje, setRazdoblje] = useState<Razdoblje>('Danas');
-
-  if (!otvoren) {
-    // Sadržaj se ne crta dok je traka zatvorena, pa ništa ne proviruje.
-    return (
-      <button
-        type="button"
-        className="traka-pregleda"
-        aria-expanded="false"
-        style={gore.pomak ? { transform: `translateY(${gore.pomak}px)` } : undefined}
-        onClick={onOtvori}
-        {...gore.hvatiste}
-      >
-        pregled
-      </button>
-    );
-  }
-
   const f = financije(razdoblje);
   const brojke: [string, number][] = [
     ['Slobodno do plaće', f.slobodno],
@@ -48,13 +59,9 @@ export function Pregled({
     ['Štednja', f.stednja],
   ];
   return (
-    <section
-      className="pregled"
-      aria-labelledby="naslov-pregleda"
-      style={dolje.pomak ? { transform: `translateY(${dolje.pomak}px)` } : undefined}
-    >
+    <section className="pregled" aria-labelledby="naslov-pregleda">
       {/* Za vrh se Pregled hvata i povlači prema dolje. */}
-      <header className="zaglavlje vrh-pregleda" {...dolje.hvatiste}>
+      <header className="zaglavlje vrh-pregleda" {...hvatiste}>
         <h1 id="naslov-pregleda">Pregled</h1>
         <button type="button" className="ime-aplikacije" onClick={onZatvori}>
           otiv

@@ -38,6 +38,24 @@ test('zatvorena traka pokazuje samo „pregled“; povlačenje gore otvara, dolj
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f5f1ed');
 });
 
+test('Pregled prati prst: povlačenjem gore izlazi cijeli, a iza njega ostaje pozadina Glavnog ekrana', async ({
+  page,
+}) => {
+  const naslov = pregled(page).getByRole('heading', { level: 1, name: 'Pregled' });
+  const pozadina = 'rgb(245, 241, 237)';
+
+  await povuci(page, traka(page), -250, { pusti: false });
+  await expect(naslov).toBeInViewport(); // sadržaj izlazi zajedno s trakom, prije puštanja
+  await expect(page.locator('html')).toHaveCSS('background-color', pozadina);
+  await page.mouse.up();
+  await expect(pregled(page)).toBeVisible();
+
+  await povuci(page, naslov, 250, { pusti: false });
+  await expect(page.locator('html')).toHaveCSS('background-color', pozadina);
+  await page.mouse.up();
+  await expect(pregled(page)).toHaveCount(0);
+});
+
 test('dodir na traku otvara Pregled, „otiv“ vraća na Glavni ekran', async ({ page }) => {
   await traka(page).tap();
   await expect(pregled(page)).toBeVisible();

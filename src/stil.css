@@ -42,11 +42,13 @@ html[data-otvoreno='planovi'] {
   --boja: var(--planovi);
 }
 
-html[data-otvoreno='pregled'] {
+/* Pregled je list preko Glavnog ekrana i boji samo sebe. */
+.list-pregleda {
   --boja: var(--pregled);
 }
 
-html[data-otvoreno] {
+html[data-otvoreno],
+.list-pregleda {
   /* Tamnija nijansa: gumb +, prozor za unos */
   --tamna: color-mix(in srgb, var(--boja) 62%, var(--crna));
   --bg: var(--boja);
@@ -726,23 +728,26 @@ html[data-otvoreno] .cip i {
   --visina-trake: 64px;
 }
 
-/* Zatvorena traka: crna, s cik-cak rubom, samo „pregled“. */
-.traka-pregleda {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  height: calc(var(--visina-trake) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--crna);
-  color: var(--bijela);
-  font: 600 17px/1 Outfit, -apple-system, sans-serif;
-  touch-action: none;
-  transition: transform 0.2s;
+/* List Pregleda: preko cijelog ekrana, s cik-cak rubom na vrhu. Zatvoren je spušten tako da
+   viri samo traka „pregled“; položaj (transform) postavlja Pregled.tsx. */
+:root {
+  --visina-trake-s-rubom: calc(var(--visina-trake) + env(safe-area-inset-bottom, 0px));
 }
 
-.traka-pregleda::before {
+.list-pregleda {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: var(--bg);
+  color: var(--ink);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.list-pregleda.vuce {
+  transition: none;
+}
+
+.list-pregleda::before {
   content: '';
   position: absolute;
   left: 0;
@@ -750,32 +755,31 @@ html[data-otvoreno] .cip i {
   top: -11px;
   height: 12px;
   background:
-    linear-gradient(-45deg, var(--crna) 8px, transparent 0) 0 100% / 16px 16px repeat-x,
-    linear-gradient(45deg, var(--crna) 8px, transparent 0) 0 100% / 16px 16px repeat-x;
+    linear-gradient(-45deg, var(--bg) 8px, transparent 0) 0 100% / 16px 16px repeat-x,
+    linear-gradient(45deg, var(--bg) 8px, transparent 0) 0 100% / 16px 16px repeat-x;
 }
 
-/* Otvoren: preko cijelog ekrana; boje dolaze iz html[data-otvoreno='pregled']. */
+.traka-pregleda {
+  display: block;
+  width: 100%;
+  height: var(--visina-trake);
+  font: 600 17px/1 Outfit, -apple-system, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .pregled {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
+  height: 100%;
   overflow: auto;
-  background: var(--bg);
-  color: var(--ink);
   padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, calc((100% - 398px) / 2))
     calc(24px + env(safe-area-inset-bottom, 0px));
-  animation: pregled-gore 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes pregled-gore {
-  from {
-    transform: translateY(40%);
-    opacity: 0.4;
-  }
 }
 
 .vrh-pregleda {
   touch-action: none;
+  user-select: none; /* povlačenje ne označava tekst */
+  -webkit-user-select: none;
 }
 
 .pregled .zaglavlje h1 {
@@ -837,7 +841,7 @@ html[data-otvoreno] .cip i {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pregled {
-    animation: none;
+  .list-pregleda {
+    transition: none;
   }
 }

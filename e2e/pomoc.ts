@@ -44,8 +44,9 @@ export async function povuciDolje(page: Page, za = 250) {
   await povuci(page, page.getByRole('dialog').locator('.naslov-lista'), za);
 }
 
-/** Uhvati element prstom (mišem) i povuci ga okomito za `za` piksela (negativno je prema gore). */
-export async function povuci(page: Page, hvatiste: Locator, za: number) {
+/** Uhvati element prstom (mišem) i povuci ga okomito za `za` piksela (negativno je prema gore).
+ *  S `pusti: false` prst ostaje na ekranu (za provjeru usred povlačenja). */
+export async function povuci(page: Page, hvatiste: Locator, za: number, { pusti = true } = {}) {
   await hvatiste.click({ trial: true }); // pričeka da element stoji na mjestu (npr. kraj animacije)
   const okvir = (await hvatiste.boundingBox())!;
   const x = okvir.x + okvir.width / 2;
@@ -53,5 +54,5 @@ export async function povuci(page: Page, hvatiste: Locator, za: number) {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + za, { steps: 8 });
-  await page.mouse.up();
+  if (pusti) await page.mouse.up();
 }
