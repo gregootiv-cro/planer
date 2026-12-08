@@ -158,7 +158,7 @@ export function UnosPlana({
             type="date"
             className="polje-opis polje-datum"
             aria-label={dogadaj ? 'Datum Događaja' : 'Datum roka'}
-            min={danas}
+            min={pocetno ? undefined : danas}
             value={datum}
             onChange={(e) => setDatum(e.target.value)}
           />

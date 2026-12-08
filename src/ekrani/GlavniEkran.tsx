@@ -1,4 +1,4 @@
-import type { PlanoviDanas, Slobodno, StavkaCrte } from '../jezgra';
+import type { Dogadaj, PlanoviDanas, Slobodno } from '../jezgra';
 import { dana } from './datum';
 import { prikaziIznos } from './iznos';
 
@@ -13,14 +13,14 @@ export function GlavniEkran({
   slobodno,
   potrosenoDanas,
   planovi,
-  crta,
+  sljedeciDogadaj,
   onOtvori,
 }: {
   slobodno: Slobodno;
   potrosenoDanas: number;
   planovi: PlanoviDanas;
-  /** Današnja vremenska crta, za sljedeći Događaj na kartici. */
-  crta: readonly StavkaCrte[];
+  /** Sljedeći današnji Događaj, ako ga ima. */
+  sljedeciDogadaj?: Dogadaj;
   /** `kartica`: gdje je kartica na ekranu, da se Dio otvori iz nje. */
   onOtvori: (dio: Dio, kartica: DOMRect) => void;
 }) {
@@ -56,17 +56,15 @@ export function GlavniEkran({
         onClick={(e) => onOtvori('Planovi', e.currentTarget.getBoundingClientRect())}
       >
         <h2>Planovi</h2>
-        <SazetakPlanova planovi={planovi} crta={crta} />
+        <SazetakPlanova planovi={planovi} sljedeci={sljedeciDogadaj} />
       </button>
     </main>
   );
 }
 
 /** Na kartici Planovi: koliko je današnjih Obaveza gotovo, koliko kasni i koji je sljedeći Događaj danas. */
-function SazetakPlanova({ planovi, crta }: { planovi: PlanoviDanas; crta: readonly StavkaCrte[] }) {
+function SazetakPlanova({ planovi, sljedeci }: { planovi: PlanoviDanas; sljedeci?: Dogadaj }) {
   const { zaNapraviti, gotovo, kasni } = planovi;
-  const iza = crta.slice(crta.findIndex((s) => s.vrsta === 'sada') + 1);
-  const sljedeci = iza.find((s) => s.vrsta === 'Događaj')?.dogadaj;
   return (
     <>
       <span className="sredina">

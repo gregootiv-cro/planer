@@ -15,6 +15,7 @@ import {
   dodajObavezu,
   dodajDogadaj,
   crtaDanas,
+  sljedeciDogadajDanas,
   urediDogadaj,
   obrisiDogadaj,
   vratiDogadaj,
@@ -762,6 +763,17 @@ describe('Jezgra', () => {
       expect(opisCrte(p, '2026-12-08T08:00')).toEqual(['cijeli dan Rođendan', 'sada', '09:30 Sastanak', '18:00 Padel']);
       expect(opisCrte(p, '2026-12-08T18:00')).toEqual(['cijeli dan Rođendan', '09:30 Sastanak', '18:00 Padel', 'sada']);
       expect(opisCrte(p, '2026-12-09T06:00')).toEqual(['sada', '07:00 Teretana']);
+    });
+
+    it('sljedeći današnji Događaj je prvi iza „sada“ (Događaj za cijeli dan to nije)', () => {
+      const p = [
+        { naziv: 'Rođendan', dan: '2026-12-08' },
+        { naziv: 'Sastanak', dan: '2026-12-08', sat: '09:30' },
+        { naziv: 'Padel', dan: '2026-12-08', sat: '18:00' },
+      ].reduce(dodajDogadaj, podaci);
+      expect(sljedeciDogadajDanas(p, '2026-12-08T10:15')?.naziv).toBe('Padel');
+      expect(sljedeciDogadajDanas(p, '2026-12-08T08:00')?.naziv).toBe('Sastanak');
+      expect(sljedeciDogadajDanas(p, '2026-12-08T18:00')).toBeUndefined();
     });
 
     it('ispod danas: sljedeća tri dana s Događajima i Obavezama, pa sve kasnije', () => {

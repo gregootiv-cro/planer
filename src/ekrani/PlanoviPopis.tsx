@@ -1,8 +1,8 @@
 import type { DanPlana, Dogadaj, ObavezaZaPrikaz, PlanoviDanas, StavkaCrte, StavkaPlana } from '../jezgra';
 import { danUTjednu, kratkiDatum } from './datum';
 
-/** Planovi bez ijedne Obaveze i Događaja. */
-const PLANOVI_PRAZNI = 'Još nema Obaveza ni Događaja.';
+/** Poruka kad u Planovima nema ni Obaveza ni Događaja. */
+const PORUKA_PRAZNI_PLANOVI = 'Još nema Obaveza ni Događaja.';
 
 interface Radnje {
   onKvacica: (o: ObavezaZaPrikaz) => void;
@@ -21,7 +21,7 @@ export function PlanoviPopis({
 }: { planovi: PlanoviDanas; crta: readonly StavkaCrte[] } & Radnje) {
   const { zaNapraviti, bezRoka, sljedeciDani, kasnije } = planovi;
   if (crta.length + zaNapraviti.length + bezRoka.length + sljedeciDani.length + kasnije.length === 0) {
-    return <p className="napomena">{PLANOVI_PRAZNI}</p>;
+    return <p className="napomena">{PORUKA_PRAZNI_PLANOVI}</p>;
   }
   return (
     <>
@@ -35,6 +35,9 @@ export function PlanoviPopis({
     </>
   );
 }
+
+/** „18:30“ ili „cijeli dan“ */
+const satDogadaja = (d: Dogadaj) => d.sat ?? 'cijeli dan';
 
 const kaoStavka = (obaveza: ObavezaZaPrikaz): StavkaPlana => ({ vrsta: 'Obaveza', obaveza });
 
@@ -58,7 +61,7 @@ function Crta({ crta, onUredi }: { crta: readonly StavkaCrte[]; onUredi: (d: Dog
           ) : (
             <li key={s.dogadaj.id}>
               <button type="button" className="red-crte" onClick={() => onUredi(s.dogadaj)}>
-                <span className={s.dogadaj.sat ? 'sat broj' : 'sat cijeli-dan'}>{s.dogadaj.sat ?? 'cijeli dan'}</span>
+                <span className={s.dogadaj.sat ? 'sat broj' : 'sat cijeli-dan'}>{satDogadaja(s.dogadaj)}</span>
                 <span className="kategorija-naziv">{s.dogadaj.naziv}</span>
               </button>
             </li>
@@ -73,7 +76,7 @@ function RedDogadaja({ dogadaj, datum, onUredi }: { dogadaj: Dogadaj; datum?: st
   return (
     <li className="obaveza dogadaj">
       {/* Događaj nema kvačicu: na njenom mjestu je sat. */}
-      <span className="sat-dogadaja broj">{dogadaj.sat ?? 'cijeli dan'}</span>
+      <span className="sat-dogadaja broj">{satDogadaja(dogadaj)}</span>
       <button type="button" className="obaveza-red" onClick={() => onUredi(dogadaj)}>
         <span className="naziv-obaveze">{dogadaj.naziv}</span>
         {datum && <span className="rok broj">{datum}</span>}

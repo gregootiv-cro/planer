@@ -50,6 +50,7 @@ _Izbjegavati_: termin, sastanak (kao opći naziv)
 
 **Vremenska crta**:
 Današnji **Događaji** u otvorenim **Planovima**, poredani po satu (cijeli dan prvi), s oznakom „sada“ između prošlih i budućih.
+_Izbjegavati_: raspored, kalendar
 
 **Ponavljajući**:
 Svojstvo **Obaveze** ili **Događaja** koji se redovito ponavlja (npr. teretana pon/sri/pet); samo takve stavke ulaze u **Konstantnost**.

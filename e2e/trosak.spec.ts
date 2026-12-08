@@ -42,10 +42,14 @@ test('Novčanik je Tekući, a može se promijeniti; Trošak ostaje nakon ponovno
 
   await page.reload();
   await otvori(page, 'Financije');
-  await expect(page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem')).toHaveText(['10:00Hrana−12 €']);
+  await expect(page.getByRole('list', { name: 'Današnje Stavke' }).getByRole('listitem')).toHaveText([
+    '10:00Hrana−12 €',
+  ]);
 });
 
-test('Spremi čeka iznos i Kategoriju; dodir izvan ne zatvara; povlačenje dolje zatvara bez spremanja', async ({ page }) => {
+test('Spremi čeka iznos i Kategoriju; dodir izvan ne zatvara; povlačenje dolje zatvara bez spremanja', async ({
+  page,
+}) => {
   await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
   const brziUnos = page.getByRole('dialog', { name: 'Novi Trošak' });
   const spremi = brziUnos.getByRole('button', { name: 'Spremi' });
@@ -183,6 +187,8 @@ test.describe('brisanje Troška', () => {
   test('novi Trošak nema gumb za brisanje', async ({ page }) => {
     await povuciDolje(page);
     await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
-    await expect(page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('button', { name: 'Obriši Trošak' })).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog', { name: 'Novi Trošak' }).getByRole('button', { name: 'Obriši Trošak' }),
+    ).toHaveCount(0);
   });
 });

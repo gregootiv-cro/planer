@@ -71,7 +71,13 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font:
+    16px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -93,7 +99,6 @@ button {
   padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
-
 .zaglavlje {
   display: flex;
   justify-content: space-between;
@@ -104,7 +109,10 @@ button {
 
 /* Ime aplikacije, malim slovima, gore desno */
 .ime-aplikacije {
-  font: 600 30px/1 Outfit, -apple-system, sans-serif;
+  font:
+    600 30px/1 Outfit,
+    -apple-system,
+    sans-serif;
   letter-spacing: -0.02em;
   color: var(--ink);
   margin: 0;
@@ -156,7 +164,10 @@ h1 {
 
 .kartica h2,
 .otvoreni-dio h1 {
-  font: 600 28px/1.05 Outfit, -apple-system, sans-serif;
+  font:
+    600 28px/1.05 Outfit,
+    -apple-system,
+    sans-serif;
   letter-spacing: -0.02em;
   margin: 0;
 }
@@ -172,7 +183,10 @@ h1 {
 }
 
 .kartica .velik {
-  font: 700 clamp(36px, 11vw, 52px)/1 Outfit, -apple-system, sans-serif;
+  font:
+    700 clamp(36px, 11vw, 52px)/1 Outfit,
+    -apple-system,
+    sans-serif;
   letter-spacing: -0.02em;
 }
 
@@ -770,7 +784,10 @@ html[data-otvoreno] .opasno {
   display: block;
   width: 100%;
   height: var(--visina-trake);
-  font: 600 17px/1 Outfit, -apple-system, sans-serif;
+  font:
+    600 17px/1 Outfit,
+    -apple-system,
+    sans-serif;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -790,7 +807,10 @@ html[data-otvoreno] .opasno {
 }
 
 .pregled .zaglavlje h1 {
-  font: 600 30px/1 Outfit, -apple-system, sans-serif;
+  font:
+    600 30px/1 Outfit,
+    -apple-system,
+    sans-serif;
   margin: 0;
 }
 
@@ -803,7 +823,10 @@ html[data-otvoreno] .opasno {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 600 20px/1.1 Outfit, -apple-system, sans-serif;
+  font:
+    600 20px/1.1 Outfit,
+    -apple-system,
+    sans-serif;
   margin: 0 0 10px;
 }
 
@@ -839,7 +862,10 @@ html[data-otvoreno] .opasno {
 
 .brojke b {
   display: block;
-  font: 600 22px/1.1 Outfit, -apple-system, sans-serif;
+  font:
+    600 22px/1.1 Outfit,
+    -apple-system,
+    sans-serif;
 }
 
 .brojke span {
@@ -981,7 +1007,9 @@ html[data-otvoreno] body {
   height: 24px;
   border-radius: 50%;
   border: 2px solid var(--mut);
-  transition: background-color 0.2s, border-color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
 }
 
 .kasni-obaveza .kvacica {

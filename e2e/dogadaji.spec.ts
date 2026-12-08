@@ -93,3 +93,14 @@ test('kartica Planovi pokazuje sljedeći današnji Događaj', async ({ page }) =
 
   await expect(kartica(page, 'Planovi')).toContainText('sljedeće: Padel 18:30');
 });
+
+test('„sada“ se pomiče kako vrijeme prolazi, bez ponovnog otvaranja', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T10:00:00') });
+  await page.reload();
+  await otvori(page, 'Planovi');
+  await dodajDogadaj(page, 'Sastanak', { sat: '10:30' });
+  await expect(lista(page, 'Danas').getByRole('listitem')).toHaveText(['sada', '10:30Sastanak']);
+
+  await page.clock.runFor(45 * 60_000);
+  await expect(lista(page, 'Danas').getByRole('listitem')).toHaveText(['10:30Sastanak', 'sada']);
+});

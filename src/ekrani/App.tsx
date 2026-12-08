@@ -17,6 +17,7 @@ import {
   obrisiDogadaj,
   vratiDogadaj,
   crtaDanas,
+  sljedeciDogadajDanas,
   type Dogadaj,
   type Obaveza,
   oznaciGotovom,
@@ -97,6 +98,7 @@ function Glavno({
   /** Prozor za unos u Planove: nova Obaveza ili Događaj, ili postojeći (uređivanje). */
   const [unosPlana, setUnosPlana] = useState<UredjivanjePlana | 'novo' | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
+  useOsvjeziSvakeMinute();
   const danas = danasnjiDatum();
   const sada = trenutniTrenutak();
   const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
@@ -131,7 +133,7 @@ function Glavno({
             slobodno={slobodno(podaci, danas)}
             potrosenoDanas={danasFinancije(podaci, danas).potroseno}
             planovi={planoviDanas(podaci, danas)}
-            crta={crtaDanas(podaci, sada)}
+            sljedeciDogadaj={sljedeciDogadajDanas(podaci, sada)}
             onOtvori={(dio, kartica) => {
               zatvoriPorukuBezPonisti();
               setOdKartice(insetKartice(kartica));
@@ -351,3 +353,18 @@ function nacinBrzogUnosa(brziUnos: OtvoreniBrziUnos, podaci: PodaciJezgre) {
 
 /** Postojeća Obaveza ili Događaj otvoren za uređivanje. */
 type UredjivanjePlana = { vrsta: 'Obaveza'; stavka: Obaveza } | { vrsta: 'Događaj'; stavka: Dogadaj };
+
+/** Ponovno iscrtavanje svake minute i pri povratku u aplikaciju, da „sada“ i današnji dan ostanu točni. */
+function useOsvjeziSvakeMinute() {
+  const [, setTik] = useState(0);
+  useEffect(() => {
+    const osvjezi = () => setTik((t) => t + 1);
+    const t = setInterval(osvjezi, 60_000);
+    const priPovratku = () => document.visibilityState === 'visible' && osvjezi();
+    document.addEventListener('visibilitychange', priPovratku);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', priPovratku);
+    };
+  }, []);
+}

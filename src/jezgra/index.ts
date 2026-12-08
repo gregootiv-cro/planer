@@ -492,7 +492,6 @@ export type ObavezaZaPrikaz = Obaveza & {
   readonly kasni: boolean;
 };
 
-/** Obaveze u Planovima: što je za napraviti danas (i što kasni), što nema roka i što dolazi. */
 /** Događaj ili Obaveza u popisu dana. */
 export type StavkaPlana =
   | { readonly vrsta: 'Događaj'; readonly dogadaj: Dogadaj }
@@ -507,6 +506,7 @@ export interface DanPlana {
 /** Koliko se dana nakon današnjeg pokazuje pojedinačno. */
 const SLJEDECIH_DANA = 3;
 
+/** Planovi: Obaveze za napraviti danas (i one koje kasne), Obaveze bez roka i što dolazi u sljedećim danima. */
 export interface PlanoviDanas {
   /** Rok danas ili ranije: prvo one koje kasne, pa današnje; gotove danas ostaju (s kvačicom). */
   readonly zaNapraviti: readonly ObavezaZaPrikaz[];
@@ -564,8 +564,15 @@ export function crtaDanas(podaci: PodaciJezgre, sada: Trenutak): readonly Stavka
   if (danasnji.length === 0) return [];
   const prosli = danasnji.filter((d) => d.sat === undefined || d.sat <= sat);
   const buduci = danasnji.filter((d) => d.sat !== undefined && d.sat > sat);
-  const red = (dogadaj: Dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const;
-  return [...prosli.map(red), { vrsta: 'sada' }, ...buduci.map(red)];
+  const naCrti = (dogadaj: Dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const;
+  return [...prosli.map(naCrti), { vrsta: 'sada' }, ...buduci.map(naCrti)];
+}
+
+/** Prvi današnji Događaj iza oznake „sada“ (za karticu Planovi). */
+export function sljedeciDogadajDanas(podaci: PodaciJezgre, sada: Trenutak): Dogadaj | undefined {
+  const crta = crtaDanas(podaci, sada);
+  const iza = crta.slice(crta.findIndex((s) => s.vrsta === 'sada') + 1);
+  return iza.find((s) => s.vrsta === 'Događaj')?.dogadaj;
 }
 
 /** Događaji po danu i satu; cijeli dan ide prije onih sa satom. */

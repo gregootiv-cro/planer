@@ -11,4 +11,3 @@ export function pritisni(tekst: string, tipka: Tipka): string {
   if (euri === '0') return tipka;
   return euri.length < 6 ? tekst + tipka : tekst;
 }
-
