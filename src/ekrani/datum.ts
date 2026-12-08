@@ -27,3 +27,11 @@ export function trenutniTrenutak(sada = new Date()): Trenutak {
 export function sat(trenutak: Trenutak): string {
   return trenutak.slice(11, 16);
 }
+
+const DANI_U_TJEDNU = ['nedjelja', 'ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota'];
+
+/** '2026-12-09' → „srijeda“ */
+export function danUTjednu(datum: Datum): string {
+  const [g, m, d] = datum.split('-').map(Number);
+  return DANI_U_TJEDNU[new Date(Date.UTC(g, m - 1, d)).getUTCDay()];
+}

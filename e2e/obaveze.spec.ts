@@ -53,7 +53,7 @@ test('Obaveza bez roka i Obaveza za sutra', async ({ page }) => {
   await dodajObavezu(page, 'Nazvati vodoinstalatera', 'Sutra');
 
   await expect(lista(page, 'Bez roka')).toContainText('Odnijeti jaknu na čišćenje');
-  await expect(lista(page, 'Kasnije')).toContainText('Nazvati vodoinstalatera9. 12.');
+  await expect(lista(page, 'srijeda 9. 12.')).toContainText('Nazvati vodoinstalatera');
   await expect(lista(page, 'Za napraviti')).toHaveCount(0);
 });
 

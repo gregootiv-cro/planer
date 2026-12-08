@@ -48,6 +48,9 @@ _Izbjegavati_: režija, uplatnica
 **Stavka** koja se dogodi u određeno vrijeme i nema stanje „gotovo“; **Ponavljajući** događaj nakon svog vremena dobiva **Ishod**.
 _Izbjegavati_: termin, sastanak (kao opći naziv)
 
+**Vremenska crta**:
+Današnji **Događaji** u otvorenim **Planovima**, poredani po satu (cijeli dan prvi), s oznakom „sada“ između prošlih i budućih.
+
 **Ponavljajući**:
 Svojstvo **Obaveze** ili **Događaja** koji se redovito ponavlja (npr. teretana pon/sri/pet); samo takve stavke ulaze u **Konstantnost**.
 _Izbjegavati_: navika (kao naziv stavke), rutina

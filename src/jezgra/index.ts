@@ -101,6 +101,18 @@ export interface NovaObaveza {
   readonly rok?: Datum;
 }
 
+/** Događaj: nešto što se dogodi u određeno vrijeme (dan i sat, ili cijeli dan); nema kvačicu. */
+export interface NoviDogadaj {
+  readonly naziv: string;
+  readonly dan: Datum;
+  /** 'HH:MM'; bez sata Događaj traje cijeli dan. */
+  readonly sat?: string;
+}
+
+export interface Dogadaj extends NoviDogadaj {
+  readonly id: string;
+}
+
 export interface Obaveza extends NovaObaveza {
   readonly id: string;
   /** Kad je označena kao gotova; bez toga još nije gotova. */
@@ -124,6 +136,7 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   /** Kategorije troškova koje je korisnik dodao; žive samo na uređaju. */
   readonly dodaneKategorije?: readonly Kategorija[];
   readonly obaveze?: readonly Obaveza[];
+  readonly dogadaji?: readonly Dogadaj[];
 }
 
 export function noviPodaci(): PodaciJezgre {
@@ -255,6 +268,48 @@ function provjerenaObaveza(nova: NovaObaveza): NovaObaveza {
     throw new GreskaJezgre(`Naziv Obaveze može imati najviše ${NAJDULJI_NAZIV_OBAVEZE} znakova.`);
   }
   return { naziv, ...(nova.rok ? { rok: nova.rok } : {}) };
+}
+
+export function dodajDogadaj(podaci: PodaciJezgre, novi: NoviDogadaj): PodaciJezgre {
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  const dogadaj: Dogadaj = { id: String(id), ...provjereniDogadaj(novi) };
+  return { ...podaci, dogadaji: [...dogadaji(podaci), dogadaj], zadnjiId: id };
+}
+
+/** Novi naziv, dan i sat (bez sata: cijeli dan). */
+export function urediDogadaj(podaci: PodaciJezgre, id: string, promjena: NoviDogadaj): PodaciJezgre {
+  if (!dogadaji(podaci).some((d) => d.id === id)) throw new Error(`Događaj ${id} ne postoji.`);
+  const novi = provjereniDogadaj(promjena);
+  return { ...podaci, dogadaji: dogadaji(podaci).map((d) => (d.id === id ? { id, ...novi } : d)) };
+}
+
+export function obrisiDogadaj(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  if (!dogadaji(podaci).some((d) => d.id === id)) throw new Error(`Događaj ${id} ne postoji.`);
+  return { ...podaci, dogadaji: dogadaji(podaci).filter((d) => d.id !== id) };
+}
+
+/** Vraća obrisani Događaj točno kakav je bio (Poništi). */
+export function vratiDogadaj(podaci: PodaciJezgre, obrisan: Dogadaj): PodaciJezgre {
+  if (dogadaji(podaci).some((d) => d.id === obrisan.id)) throw new Error(`Događaj ${obrisan.id} već postoji.`);
+  return { ...podaci, dogadaji: [...dogadaji(podaci), obrisan] };
+}
+
+export const NAJDULJI_NAZIV_DOGADAJA = 60;
+
+/** Pravila za naziv, dan i sat, ista pri dodavanju i uređivanju. */
+function provjereniDogadaj(novi: NoviDogadaj): NoviDogadaj {
+  const naziv = srediNaziv(novi.naziv);
+  if (!naziv) throw new GreskaJezgre('Upiši naziv Događaja.');
+  if (naziv.length > NAJDULJI_NAZIV_DOGADAJA) {
+    throw new GreskaJezgre(`Naziv Događaja može imati najviše ${NAJDULJI_NAZIV_DOGADAJA} znakova.`);
+  }
+  if (novi.sat !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(novi.sat))
+    throw new GreskaJezgre('Upiši sat kao 18:30.');
+  return { naziv, dan: novi.dan, ...(novi.sat ? { sat: novi.sat } : {}) };
+}
+
+function dogadaji(podaci: PodaciJezgre): readonly Dogadaj[] {
+  return podaci.dogadaji ?? [];
 }
 
 /** Kvačica: Obaveza je gotova u trenutku `kada`. */
@@ -438,13 +493,29 @@ export type ObavezaZaPrikaz = Obaveza & {
 };
 
 /** Obaveze u Planovima: što je za napraviti danas (i što kasni), što nema roka i što dolazi. */
+/** Događaj ili Obaveza u popisu dana. */
+export type StavkaPlana =
+  | { readonly vrsta: 'Događaj'; readonly dogadaj: Dogadaj }
+  | { readonly vrsta: 'Obaveza'; readonly obaveza: ObavezaZaPrikaz };
+
+export interface DanPlana {
+  readonly dan: Datum;
+  /** Prvo Događaji po satu, pa Obaveze. */
+  readonly stavke: readonly StavkaPlana[];
+}
+
+/** Koliko se dana nakon današnjeg pokazuje pojedinačno. */
+const SLJEDECIH_DANA = 3;
+
 export interface PlanoviDanas {
   /** Rok danas ili ranije: prvo one koje kasne, pa današnje; gotove danas ostaju (s kvačicom). */
   readonly zaNapraviti: readonly ObavezaZaPrikaz[];
   /** Obaveze bez roka koje nisu gotove (ili su gotove danas). */
   readonly bezRoka: readonly ObavezaZaPrikaz[];
-  /** Rok poslije danas, po roku. */
-  readonly kasnije: readonly ObavezaZaPrikaz[];
+  /** Sljedeća tri dana s Događajima i Obavezama (dani bez ičega se preskaču). */
+  readonly sljedeciDani: readonly DanPlana[];
+  /** Sve poslije sljedeća tri dana, po datumu. */
+  readonly kasnije: readonly StavkaPlana[];
   /** Koliko je Obaveza iz „Za napraviti“ gotovo. */
   readonly gotovo: number;
   /** Koliko Obaveza kasni. */
@@ -457,13 +528,49 @@ export function planoviDanas(podaci: PodaciJezgre, danas: Datum): PlanoviDanas {
     .map((o) => ({ ...o, kasni: !o.gotova && o.rok !== undefined && o.rok < danas }))
     .sort((a, b) => (a.rok ?? '').localeCompare(b.rok ?? ''));
   const zaNapraviti = vidljive.filter((o) => o.rok !== undefined && o.rok <= danas);
+  // Buduće Stavke po datumu: na isti dan prvo Događaji (po satu), pa Obaveze.
+  const buduce: { dan: Datum; stavka: StavkaPlana }[] = [
+    ...poVremenu(dogadaji(podaci).filter((d) => d.dan > danas)).map((dogadaj) => ({
+      dan: dogadaj.dan,
+      stavka: { vrsta: 'Događaj', dogadaj } as const,
+    })),
+    ...vidljive
+      .filter((o) => o.rok !== undefined && o.rok > danas)
+      .map((obaveza) => ({ dan: obaveza.rok!, stavka: { vrsta: 'Obaveza', obaveza } as const })),
+  ].sort((a, b) => a.dan.localeCompare(b.dan)); // stabilno: unutar dana ostaje redoslijed gore
+  const zadnjiBlizi = dodajDane(danas, SLJEDECIH_DANA);
+  const sljedeciDani = Array.from({ length: SLJEDECIH_DANA }, (_, i) => dodajDane(danas, i + 1))
+    .map((dan) => ({ dan, stavke: buduce.filter((b) => b.dan === dan).map((b) => b.stavka) }))
+    .filter((d) => d.stavke.length > 0);
   return {
     zaNapraviti,
     bezRoka: vidljive.filter((o) => o.rok === undefined),
-    kasnije: vidljive.filter((o) => o.rok !== undefined && o.rok > danas),
+    sljedeciDani,
+    kasnije: buduce.filter((b) => b.dan > zadnjiBlizi).map((b) => b.stavka),
     gotovo: zaNapraviti.filter((o) => o.gotova).length,
     kasni: zaNapraviti.filter((o) => o.kasni).length,
   };
+}
+
+/** Red na današnjoj vremenskoj crti: Događaj ili oznaka „sada“. */
+export type StavkaCrte = { readonly vrsta: 'Događaj'; readonly dogadaj: Dogadaj } | { readonly vrsta: 'sada' };
+
+/** Današnji Događaji po vremenu (cijeli dan prvi) s oznakom „sada“ iza onih kojima je sat prošao.
+ *  Bez današnjih Događaja crta je prazna. */
+export function crtaDanas(podaci: PodaciJezgre, sada: Trenutak): readonly StavkaCrte[] {
+  const danas = sada.slice(0, 10);
+  const sat = sada.slice(11, 16);
+  const danasnji = poVremenu(dogadaji(podaci).filter((d) => d.dan === danas));
+  if (danasnji.length === 0) return [];
+  const prosli = danasnji.filter((d) => d.sat === undefined || d.sat <= sat);
+  const buduci = danasnji.filter((d) => d.sat !== undefined && d.sat > sat);
+  const red = (dogadaj: Dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const;
+  return [...prosli.map(red), { vrsta: 'sada' }, ...buduci.map(red)];
+}
+
+/** Događaji po danu i satu; cijeli dan ide prije onih sa satom. */
+function poVremenu(d: readonly Dogadaj[]): Dogadaj[] {
+  return [...d].sort((a, b) => a.dan.localeCompare(b.dan) || (a.sat ?? '').localeCompare(b.sat ?? ''));
 }
 
 function zaPrikaz(podaci: PodaciJezgre, s: Stavka): StavkaZaPrikaz {

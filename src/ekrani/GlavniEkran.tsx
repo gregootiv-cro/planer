@@ -1,4 +1,4 @@
-import type { PlanoviDanas, Slobodno } from '../jezgra';
+import type { PlanoviDanas, Slobodno, StavkaCrte } from '../jezgra';
 import { dana } from './datum';
 import { prikaziIznos } from './iznos';
 
@@ -13,11 +13,14 @@ export function GlavniEkran({
   slobodno,
   potrosenoDanas,
   planovi,
+  crta,
   onOtvori,
 }: {
   slobodno: Slobodno;
   potrosenoDanas: number;
   planovi: PlanoviDanas;
+  /** Današnja vremenska crta, za sljedeći Događaj na kartici. */
+  crta: readonly StavkaCrte[];
   /** `kartica`: gdje je kartica na ekranu, da se Dio otvori iz nje. */
   onOtvori: (dio: Dio, kartica: DOMRect) => void;
 }) {
@@ -53,32 +56,38 @@ export function GlavniEkran({
         onClick={(e) => onOtvori('Planovi', e.currentTarget.getBoundingClientRect())}
       >
         <h2>Planovi</h2>
-        <SazetakPlanova planovi={planovi} />
+        <SazetakPlanova planovi={planovi} crta={crta} />
       </button>
     </main>
   );
 }
 
-/** Na kartici Planovi: koliko je današnjih Obaveza gotovo i koliko kasni. */
-function SazetakPlanova({ planovi }: { planovi: PlanoviDanas }) {
+/** Na kartici Planovi: koliko je današnjih Obaveza gotovo, koliko kasni i koji je sljedeći Događaj danas. */
+function SazetakPlanova({ planovi, crta }: { planovi: PlanoviDanas; crta: readonly StavkaCrte[] }) {
   const { zaNapraviti, gotovo, kasni } = planovi;
-  if (zaNapraviti.length === 0) {
-    return (
-      <span className="sredina">
-        <span className="sitno">Danas nema Obaveza.</span>
-      </span>
-    );
-  }
+  const iza = crta.slice(crta.findIndex((s) => s.vrsta === 'sada') + 1);
+  const sljedeci = iza.find((s) => s.vrsta === 'Događaj')?.dogadaj;
   return (
     <>
       <span className="sredina">
-        <span className="velik broj">
-          {gotovo} / {zaNapraviti.length}
-        </span>
-        <span className="sitno">Obaveza za napraviti gotovo</span>
+        {zaNapraviti.length === 0 ? (
+          <span className="sitno">Danas nema Obaveza.</span>
+        ) : (
+          <>
+            <span className="velik broj">
+              {gotovo} / {zaNapraviti.length}
+            </span>
+            <span className="sitno">Obaveza za napraviti gotovo</span>
+          </>
+        )}
       </span>
       <span className="red-kartice sitno">
         <span>{kasni > 0 ? `${kasni} kasni` : '\u00a0'}</span>
+        {sljedeci && (
+          <span>
+            sljedeće: {sljedeci.naziv} <span className="broj">{sljedeci.sat}</span>
+          </span>
+        )}
       </span>
     </>
   );

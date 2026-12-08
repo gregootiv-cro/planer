@@ -13,6 +13,11 @@ import {
   kategorijeVrste,
   obrisiStavku,
   dodajObavezu,
+  dodajDogadaj,
+  crtaDanas,
+  urediDogadaj,
+  obrisiDogadaj,
+  vratiDogadaj,
   oznaciGotovom,
   urediObavezu,
   obrisiObavezu,
@@ -123,48 +128,108 @@ describe('Jezgra', () => {
 
     it('postoje početne Kategorije troškova', () => {
       expect(kategorijeTroskova(podaci).map((k) => k.naziv)).toEqual([
-        'Hrana', 'Računi', 'Izlasci', 'Auto', 'Kućanstvo', 'Zdravlje', 'Odjeća', 'Pretplate', 'Razno',
+        'Hrana',
+        'Računi',
+        'Izlasci',
+        'Auto',
+        'Kućanstvo',
+        'Zdravlje',
+        'Odjeća',
+        'Pretplate',
+        'Razno',
       ]);
     });
 
     it('smanjuje Stanje svog Novčanika i Slobodno', () => {
-      const nakon = dodajStavku(podaci, { vrsta: 'Trošak', iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
+      const nakon = dodajStavku(podaci, {
+        vrsta: 'Trošak',
+        iznos: 250,
+        kategorija: 'izlasci',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T21:15',
+      });
       expect(stanje(nakon, 'Tekući')).toBe(79_750);
       expect(stanje(nakon, 'Gotovina')).toBe(5_000);
       expect(slobodno(nakon, '2026-12-07').iznos).toBe(84_750);
     });
 
     it('može imati Opis; razmaci se uklanjaju, a prazan Opis znači da ga nema', () => {
-      const t = { vrsta: 'Trošak', iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', kada: '2026-12-07T13:10' } as const;
+      const t = {
+        vrsta: 'Trošak',
+        iznos: 1_450,
+        kategorija: 'hrana',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T13:10',
+      } as const;
       let p = dodajStavku(podaci, { ...t, opis: '  Ručak s kolegama ' });
       p = dodajStavku(p, { ...t, opis: '   ' });
       p = dodajStavku(p, t);
-      expect(danasFinancije(p, '2026-12-07').stavke.map((x) => x.opis)).toEqual(['Ručak s kolegama', undefined, undefined]);
+      expect(danasFinancije(p, '2026-12-07').stavke.map((x) => x.opis)).toEqual([
+        'Ručak s kolegama',
+        undefined,
+        undefined,
+      ]);
     });
 
     it('odbija Opis dulji od 80 znakova', () => {
-      const t = { vrsta: 'Trošak', iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', kada: '2026-12-07T13:10' } as const;
+      const t = {
+        vrsta: 'Trošak',
+        iznos: 1_450,
+        kategorija: 'hrana',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T13:10',
+      } as const;
       expect(() => dodajStavku(podaci, { ...t, opis: 'a'.repeat(81) })).toThrow('Opis može imati najviše 80 znakova.');
       expect(dodajStavku(podaci, { ...t, opis: 'a'.repeat(80) }).stavke).toHaveLength(1);
     });
 
     it('s Gotovine smanjuje Gotovinu, a Tekući ostaje isti', () => {
-      const nakon = dodajStavku(podaci, { vrsta: 'Trošak', iznos: 1_000, kategorija: 'hrana', novcanik: 'Gotovina', kada: '2026-12-07T09:00' });
+      const nakon = dodajStavku(podaci, {
+        vrsta: 'Trošak',
+        iznos: 1_000,
+        kategorija: 'hrana',
+        novcanik: 'Gotovina',
+        kada: '2026-12-07T09:00',
+      });
       expect(stanje(nakon, 'Gotovina')).toBe(4_000);
       expect(stanje(nakon, 'Tekući')).toBe(80_000);
     });
 
     it('odbija iznos koji nije pozitivan cijeli broj centi i nepoznatu Kategoriju', () => {
-      const t = { vrsta: 'Trošak', iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' } as const;
+      const t = {
+        vrsta: 'Trošak',
+        iznos: 250,
+        kategorija: 'izlasci',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T21:15',
+      } as const;
       expect(() => dodajStavku(podaci, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
       expect(() => dodajStavku(podaci, { ...t, iznos: 2.5 })).toThrow('Upiši iznos.');
       expect(() => dodajStavku(podaci, { ...t, kategorija: 'nepostojeca' })).toThrow('Odaberi Kategoriju.');
     });
 
     it('Današnje Financije pokazuju današnje Troškove po vremenu i ukupno potrošeno', () => {
-      let p = dodajStavku(podaci, { vrsta: 'Trošak', iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
-      p = dodajStavku(p, { vrsta: 'Trošak', iznos: 1_299, kategorija: 'hrana', novcanik: 'Gotovina', kada: '2026-12-07T08:05' });
-      p = dodajStavku(p, { vrsta: 'Trošak', iznos: 5_000, kategorija: 'auto', novcanik: 'Tekući', kada: '2026-12-06T18:00' });
+      let p = dodajStavku(podaci, {
+        vrsta: 'Trošak',
+        iznos: 250,
+        kategorija: 'izlasci',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T21:15',
+      });
+      p = dodajStavku(p, {
+        vrsta: 'Trošak',
+        iznos: 1_299,
+        kategorija: 'hrana',
+        novcanik: 'Gotovina',
+        kada: '2026-12-07T08:05',
+      });
+      p = dodajStavku(p, {
+        vrsta: 'Trošak',
+        iznos: 5_000,
+        kategorija: 'auto',
+        novcanik: 'Tekući',
+        kada: '2026-12-06T18:00',
+      });
 
       const danas = danasFinancije(p, '2026-12-07');
       expect(danas.stavke.map((t) => [t.kada, nazivKategorije(t), t.iznos])).toEqual([
@@ -185,19 +250,30 @@ describe('Jezgra', () => {
 
       const hobi = kategorijeTroskova(p).at(-1)!;
       expect(hobi.boja).toBe('#ae3ec9');
-      const sTroskom = dodajStavku(p, { vrsta: 'Trošak', iznos: 900, kategorija: hobi.id, novcanik: 'Tekući', kada: '2026-12-07T18:00' });
+      const sTroskom = dodajStavku(p, {
+        vrsta: 'Trošak',
+        iznos: 900,
+        kategorija: hobi.id,
+        novcanik: 'Tekući',
+        kada: '2026-12-07T18:00',
+      });
       expect(nazivKategorije(danasFinancije(sTroskom, '2026-12-07').stavke[0])).toBe('Hobi');
     });
 
     it('svaka nova Kategorija ima svoj stalni id', () => {
-      const p = dodajKategoriju(dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' }), { naziv: 'Sport', boja: '#2b8a3e' });
+      const p = dodajKategoriju(dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' }), {
+        naziv: 'Sport',
+        boja: '#2b8a3e',
+      });
       const ids = kategorijeTroskova(p).map((k) => k.id);
       expect(new Set(ids).size).toBe(ids.length);
     });
 
     it('odbija Kategoriju bez naziva ili s nazivom koji već postoji', () => {
       expect(() => dodajKategoriju(podaci, { naziv: '  ', boja: '#ae3ec9' })).toThrow('Upiši naziv Kategorije.');
-      expect(() => dodajKategoriju(podaci, { naziv: 'hrana', boja: '#ae3ec9' })).toThrow('Kategorija Hrana već postoji.');
+      expect(() => dodajKategoriju(podaci, { naziv: 'hrana', boja: '#ae3ec9' })).toThrow(
+        'Kategorija Hrana već postoji.',
+      );
       const p = dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' });
       expect(() => dodajKategoriju(p, { naziv: 'HOBI', boja: '#ae3ec9' })).toThrow('Kategorija Hobi već postoji.');
     });
@@ -220,12 +296,21 @@ describe('Jezgra', () => {
     const podaci = zapocni(noviPodaci(), pocetak); // Tekući 800 €, Gotovina 50 €
     const sTroskom = dodajStavku(podaci, {
       vrsta: 'Trošak',
-      iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', kada: '2026-12-07T13:10',
+      iznos: 1_450,
+      kategorija: 'hrana',
+      novcanik: 'Tekući',
+      kada: '2026-12-07T13:10',
     });
     const id = danasFinancije(sTroskom, '2026-12-07').stavke[0].id;
 
     it('mijenja iznos, Novčanik, Kategoriju i Opis, a zadržava id i vrijeme', () => {
-      const p = urediStavku(sTroskom, id, { vrsta: 'Trošak', iznos: 2_000, kategorija: 'izlasci', novcanik: 'Gotovina', opis: ' Kino ' });
+      const p = urediStavku(sTroskom, id, {
+        vrsta: 'Trošak',
+        iznos: 2_000,
+        kategorija: 'izlasci',
+        novcanik: 'Gotovina',
+        opis: ' Kino ',
+      });
       const [t] = danasFinancije(p, '2026-12-07').stavke;
       expect(t).toMatchObject({ id, kada: '2026-12-07T13:10', iznos: 2_000, novcanik: 'Gotovina', opis: 'Kino' });
       expect(nazivKategorije(t)).toBe('Izlasci');
@@ -241,8 +326,20 @@ describe('Jezgra', () => {
     });
 
     it('brisanjem Opisa Trošak ostaje bez Opisa', () => {
-      const sOpisom = urediStavku(sTroskom, id, { vrsta: 'Trošak', iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', opis: 'Ručak' });
-      const bez = urediStavku(sOpisom, id, { vrsta: 'Trošak', iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući', opis: '' });
+      const sOpisom = urediStavku(sTroskom, id, {
+        vrsta: 'Trošak',
+        iznos: 1_450,
+        kategorija: 'hrana',
+        novcanik: 'Tekući',
+        opis: 'Ručak',
+      });
+      const bez = urediStavku(sOpisom, id, {
+        vrsta: 'Trošak',
+        iznos: 1_450,
+        kategorija: 'hrana',
+        novcanik: 'Tekući',
+        opis: '',
+      });
       expect(danasFinancije(bez, '2026-12-07').stavke[0].opis).toBeUndefined();
     });
 
@@ -250,7 +347,9 @@ describe('Jezgra', () => {
       const t = { vrsta: 'Trošak', iznos: 1_450, kategorija: 'hrana', novcanik: 'Tekući' } as const;
       expect(() => urediStavku(sTroskom, id, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
       expect(() => urediStavku(sTroskom, id, { ...t, kategorija: 'nepostojeca' })).toThrow('Odaberi Kategoriju.');
-      expect(() => urediStavku(sTroskom, id, { ...t, opis: 'a'.repeat(81) })).toThrow('Opis može imati najviše 80 znakova.');
+      expect(() => urediStavku(sTroskom, id, { ...t, opis: 'a'.repeat(81) })).toThrow(
+        'Opis može imati najviše 80 znakova.',
+      );
       expect(() => urediStavku(sTroskom, 'nema', t)).toThrow();
     });
   });
@@ -259,7 +358,11 @@ describe('Jezgra', () => {
     const podaci = zapocni(noviPodaci(), pocetak); // Tekući 800 €, Gotovina 50 €
     const sTroskom = dodajStavku(podaci, {
       vrsta: 'Trošak',
-      iznos: 1_450, kategorija: 'hrana', novcanik: 'Gotovina', kada: '2026-12-07T13:10', opis: 'Ručak',
+      iznos: 1_450,
+      kategorija: 'hrana',
+      novcanik: 'Gotovina',
+      kada: '2026-12-07T13:10',
+      opis: 'Ručak',
     });
     const id = danasFinancije(sTroskom, '2026-12-07').stavke[0].id;
 
@@ -280,7 +383,13 @@ describe('Jezgra', () => {
     it('novi Trošak nakon brisanja ne dobiva id obrisanog, pa se obrisani može vratiti', () => {
       const obrisani = stavka(sTroskom, id)!;
       let p = obrisiStavku(sTroskom, id);
-      p = dodajStavku(p, { vrsta: 'Trošak', iznos: 300, kategorija: 'razno', novcanik: 'Tekući', kada: '2026-12-07T14:00' });
+      p = dodajStavku(p, {
+        vrsta: 'Trošak',
+        iznos: 300,
+        kategorija: 'razno',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T14:00',
+      });
       p = vratiStavku(p, obrisani);
       expect(danasFinancije(p, '2026-12-07').stavke.map((t) => t.iznos)).toEqual([1_450, 300]);
     });
@@ -304,20 +413,38 @@ describe('Jezgra', () => {
     });
 
     it('povećava Stanje odabranog Novčanika i Slobodno', () => {
-      const p = dodajStavku(podaci, { vrsta: 'Prihod', iznos: 10_000, kategorija: 'prihod-razno', novcanik: 'Gotovina', kada: '2026-12-07T10:00' });
+      const p = dodajStavku(podaci, {
+        vrsta: 'Prihod',
+        iznos: 10_000,
+        kategorija: 'prihod-razno',
+        novcanik: 'Gotovina',
+        kada: '2026-12-07T10:00',
+      });
       expect(stanje(p, 'Gotovina')).toBe(15_000);
       expect(stanje(p, 'Tekući')).toBe(80_000);
       expect(slobodno(p, '2026-12-07').iznos).toBe(95_000);
     });
 
     it('Prihod u Štedni ne mijenja Slobodno', () => {
-      const p = dodajStavku(podaci, { vrsta: 'Prihod', iznos: 10_000, kategorija: 'prihod-razno', novcanik: 'Štedni', kada: '2026-12-07T10:00' });
+      const p = dodajStavku(podaci, {
+        vrsta: 'Prihod',
+        iznos: 10_000,
+        kategorija: 'prihod-razno',
+        novcanik: 'Štedni',
+        kada: '2026-12-07T10:00',
+      });
       expect(stanje(p, 'Štedni')).toBe(210_000);
       expect(slobodno(p, '2026-12-07').iznos).toBe(85_000);
     });
 
     it('prima samo Kategorije prihoda, a vrijede ista pravila za iznos i Opis', () => {
-      const t = { vrsta: 'Prihod', iznos: 10_000, kategorija: 'prihod-placa', novcanik: 'Tekući', kada: '2026-12-07T10:00' } as const;
+      const t = {
+        vrsta: 'Prihod',
+        iznos: 10_000,
+        kategorija: 'prihod-placa',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T10:00',
+      } as const;
       expect(() => dodajStavku(podaci, { ...t, kategorija: 'hrana' })).toThrow('Odaberi Kategoriju.');
       expect(() => dodajStavku(podaci, { ...t, iznos: 0 })).toThrow('Upiši iznos.');
       expect(() => dodajStavku(podaci, { ...t, opis: 'a'.repeat(81) })).toThrow('Opis može imati najviše 80 znakova.');
@@ -325,15 +452,40 @@ describe('Jezgra', () => {
 
     it('Trošak ne prima Kategoriju prihoda', () => {
       expect(() =>
-        dodajStavku(podaci, { vrsta: 'Trošak', iznos: 100, kategorija: 'prihod-placa', novcanik: 'Tekući', kada: '2026-12-07T10:00' }),
+        dodajStavku(podaci, {
+          vrsta: 'Trošak',
+          iznos: 100,
+          kategorija: 'prihod-placa',
+          novcanik: 'Tekući',
+          kada: '2026-12-07T10:00',
+        }),
       ).toThrow('Odaberi Kategoriju.');
     });
 
     it('može se urediti, obrisati i vratiti', () => {
-      let p = dodajStavku(podaci, { vrsta: 'Prihod', iznos: 10_000, kategorija: 'prihod-razno', novcanik: 'Tekući', kada: '2026-12-07T10:00' });
+      let p = dodajStavku(podaci, {
+        vrsta: 'Prihod',
+        iznos: 10_000,
+        kategorija: 'prihod-razno',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T10:00',
+      });
       const id = p.stavke[0].id;
-      p = urediStavku(p, id, { vrsta: 'Prihod', iznos: 20_000, kategorija: 'prihod-placa', novcanik: 'Gotovina', opis: 'Honorar' });
-      expect(stavka(p, id)).toMatchObject({ vrsta: 'Prihod', iznos: 20_000, kategorija: 'prihod-placa', novcanik: 'Gotovina', opis: 'Honorar', kada: '2026-12-07T10:00' });
+      p = urediStavku(p, id, {
+        vrsta: 'Prihod',
+        iznos: 20_000,
+        kategorija: 'prihod-placa',
+        novcanik: 'Gotovina',
+        opis: 'Honorar',
+      });
+      expect(stavka(p, id)).toMatchObject({
+        vrsta: 'Prihod',
+        iznos: 20_000,
+        kategorija: 'prihod-placa',
+        novcanik: 'Gotovina',
+        opis: 'Honorar',
+        kada: '2026-12-07T10:00',
+      });
       expect(stanje(p, 'Gotovina')).toBe(25_000);
       const obrisani = stavka(p, id)!;
       const bez = obrisiStavku(p, id);
@@ -342,7 +494,13 @@ describe('Jezgra', () => {
     });
 
     it('uređivanje ne mijenja vrstu Stavke', () => {
-      const p = dodajStavku(podaci, { vrsta: 'Prihod', iznos: 10_000, kategorija: 'prihod-razno', novcanik: 'Tekući', kada: '2026-12-07T10:00' });
+      const p = dodajStavku(podaci, {
+        vrsta: 'Prihod',
+        iznos: 10_000,
+        kategorija: 'prihod-razno',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T10:00',
+      });
       expect(() =>
         urediStavku(p, p.stavke[0].id, { vrsta: 'Trošak', iznos: 100, kategorija: 'hrana', novcanik: 'Tekući' }),
       ).toThrow();
@@ -389,8 +547,19 @@ describe('Jezgra', () => {
     it('može se urediti uz ista pravila', () => {
       const p = dodajStavku(podaci, prijenos);
       const id = p.stavke[0].id;
-      const uredjen = urediStavku(p, id, { vrsta: 'Prijenos', iznos: 1_000, iz: 'Tekući', u: 'Gotovina', opis: 'Bankomat' });
-      expect(stavka(uredjen, id)).toMatchObject({ iznos: 1_000, u: 'Gotovina', opis: 'Bankomat', kada: '2026-12-07T11:00' });
+      const uredjen = urediStavku(p, id, {
+        vrsta: 'Prijenos',
+        iznos: 1_000,
+        iz: 'Tekući',
+        u: 'Gotovina',
+        opis: 'Bankomat',
+      });
+      expect(stavka(uredjen, id)).toMatchObject({
+        iznos: 1_000,
+        u: 'Gotovina',
+        opis: 'Bankomat',
+        kada: '2026-12-07T11:00',
+      });
       expect(stanje(uredjen, 'Štedni')).toBe(200_000);
       expect(() => urediStavku(p, id, { vrsta: 'Prijenos', iznos: 1_000, iz: 'Gotovina', u: 'Gotovina' })).toThrow(
         'Odaberi dva različita Novčanika.',
@@ -400,8 +569,20 @@ describe('Jezgra', () => {
 
   it('Današnje Financije pokazuju Troškove, Prihode i Prijenose zajedno po vremenu', () => {
     let p = zapocni(noviPodaci(), pocetak);
-    p = dodajStavku(p, { vrsta: 'Trošak', iznos: 250, kategorija: 'izlasci', novcanik: 'Tekući', kada: '2026-12-07T21:15' });
-    p = dodajStavku(p, { vrsta: 'Prihod', iznos: 5_000, kategorija: 'prihod-razno', novcanik: 'Gotovina', kada: '2026-12-07T09:00' });
+    p = dodajStavku(p, {
+      vrsta: 'Trošak',
+      iznos: 250,
+      kategorija: 'izlasci',
+      novcanik: 'Tekući',
+      kada: '2026-12-07T21:15',
+    });
+    p = dodajStavku(p, {
+      vrsta: 'Prihod',
+      iznos: 5_000,
+      kategorija: 'prihod-razno',
+      novcanik: 'Gotovina',
+      kada: '2026-12-07T09:00',
+    });
     p = dodajStavku(p, { vrsta: 'Prijenos', iznos: 10_000, iz: 'Tekući', u: 'Štedni', kada: '2026-12-07T12:00' });
     const danas = danasFinancije(p, '2026-12-07');
     expect(danas.stavke.map((s) => s.vrsta)).toEqual(['Prihod', 'Prijenos', 'Trošak']);
@@ -473,7 +654,9 @@ describe('Jezgra', () => {
         { naziv: 'Vratiti knjigu', rok: '2026-12-10' },
       ].reduce(dodajObavezu, podaci);
       expect(nazivi(planoviDanas(p, danas).zaNapraviti)).toEqual(['Platiti vrtić']);
-      expect(nazivi(planoviDanas(p, danas).kasnije)).toEqual(['Vratiti knjigu']);
+      expect(planoviDanas(p, danas).sljedeciDani).toMatchObject([
+        { dan: '2026-12-10', stavke: [{ obaveza: { naziv: 'Vratiti knjigu' } }] },
+      ]);
       expect(planoviDanas(p, danas)).toMatchObject({ gotovo: 0, kasni: 0 });
       expect(nazivi(planoviDanas(p, '2026-12-10').zaNapraviti)).toEqual(['Platiti vrtić', 'Vratiti knjigu']);
     });
@@ -503,8 +686,10 @@ describe('Jezgra', () => {
 
     it('Obaveza može biti bez roka; tada nikad ne kasni', () => {
       const p = dodajObavezu(podaci, { naziv: 'Odnijeti jaknu na čišćenje' });
-      expect(planoviDanas(p, danas)).toMatchObject({ zaNapraviti: [], kasnije: [] });
-      expect(planoviDanas(p, '2027-06-01').bezRoka).toMatchObject([{ naziv: 'Odnijeti jaknu na čišćenje', kasni: false }]);
+      expect(planoviDanas(p, danas)).toMatchObject({ zaNapraviti: [], sljedeciDani: [], kasnije: [] });
+      expect(planoviDanas(p, '2027-06-01').bezRoka).toMatchObject([
+        { naziv: 'Odnijeti jaknu na čišćenje', kasni: false },
+      ]);
     });
 
     it('Pregled: koliko je Obaveza gotovo u razdoblju i koliko ih sada kasni', () => {
@@ -529,7 +714,9 @@ describe('Jezgra', () => {
       const id = p.obaveze![0].id;
       p = oznaciGotovom(p, id, '2026-12-08T09:00');
       p = urediObavezu(p, id, { naziv: 'Platiti vrtić za siječanj', rok: '2026-12-08' });
-      expect(planoviDanas(p, danas).zaNapraviti).toMatchObject([{ naziv: 'Platiti vrtić za siječanj', gotova: '2026-12-08T09:00' }]);
+      expect(planoviDanas(p, danas).zaNapraviti).toMatchObject([
+        { naziv: 'Platiti vrtić za siječanj', gotova: '2026-12-08T09:00' },
+      ]);
 
       p = urediObavezu(p, id, { naziv: 'Platiti vrtić za siječanj' }); // makni rok
       expect(planoviDanas(p, danas).bezRoka).toHaveLength(1);
@@ -547,8 +734,79 @@ describe('Jezgra', () => {
 
     it('naziv je obavezan, sređen i najviše 60 znakova', () => {
       expect(() => dodajObavezu(podaci, { naziv: '   ' })).toThrow('Upiši naziv Obaveze.');
-      expect(() => dodajObavezu(podaci, { naziv: 'a'.repeat(61) })).toThrow('Naziv Obaveze može imati najviše 60 znakova.');
-      expect(nazivi(planoviDanas(dodajObavezu(podaci, { naziv: '  Nazvati   mamu ' }), danas).bezRoka)).toEqual(['Nazvati mamu']);
+      expect(() => dodajObavezu(podaci, { naziv: 'a'.repeat(61) })).toThrow(
+        'Naziv Obaveze može imati najviše 60 znakova.',
+      );
+      expect(nazivi(planoviDanas(dodajObavezu(podaci, { naziv: '  Nazvati   mamu ' }), danas).bezRoka)).toEqual([
+        'Nazvati mamu',
+      ]);
+    });
+  });
+
+  describe('Događaji', () => {
+    const podaci = zapocni(noviPodaci(), pocetak);
+    const opisCrte = (p: typeof podaci, sada: string) =>
+      crtaDanas(p, sada).map((x) =>
+        x.vrsta === 'sada' ? 'sada' : `${x.dogadaj.sat ?? 'cijeli dan'} ${x.dogadaj.naziv}`,
+      );
+
+    it('Događaj je na svom danu i satu; „sada“ je između prošlih i budućih', () => {
+      const p = [
+        { naziv: 'Padel', dan: '2026-12-08', sat: '18:00' },
+        { naziv: 'Sastanak', dan: '2026-12-08', sat: '09:30' },
+        { naziv: 'Rođendan', dan: '2026-12-08' }, // cijeli dan
+        { naziv: 'Teretana', dan: '2026-12-09', sat: '07:00' },
+      ].reduce(dodajDogadaj, podaci);
+
+      expect(opisCrte(p, '2026-12-08T10:15')).toEqual(['cijeli dan Rođendan', '09:30 Sastanak', 'sada', '18:00 Padel']);
+      expect(opisCrte(p, '2026-12-08T08:00')).toEqual(['cijeli dan Rođendan', 'sada', '09:30 Sastanak', '18:00 Padel']);
+      expect(opisCrte(p, '2026-12-08T18:00')).toEqual(['cijeli dan Rođendan', '09:30 Sastanak', '18:00 Padel', 'sada']);
+      expect(opisCrte(p, '2026-12-09T06:00')).toEqual(['sada', '07:00 Teretana']);
+    });
+
+    it('ispod danas: sljedeća tri dana s Događajima i Obavezama, pa sve kasnije', () => {
+      let p = [
+        { naziv: 'Teretana', dan: '2026-12-09', sat: '07:00' },
+        { naziv: 'Padel', dan: '2026-12-11', sat: '19:00' },
+        { naziv: 'Rođendan', dan: '2026-12-20' },
+        { naziv: 'Jučerašnji sastanak', dan: '2026-12-07', sat: '10:00' },
+      ].reduce(dodajDogadaj, podaci);
+      p = [
+        { naziv: 'Vratiti knjigu', rok: '2026-12-09' },
+        { naziv: 'Registrirati auto', rok: '2026-12-15' },
+      ].reduce(dodajObavezu, p);
+
+      const { sljedeciDani, kasnije } = planoviDanas(p, '2026-12-08');
+      const opis = (x: (typeof kasnije)[number]) => (x.vrsta === 'Događaj' ? x.dogadaj.naziv : x.obaveza.naziv);
+      expect(sljedeciDani.map((d) => [d.dan, d.stavke.map(opis)])).toEqual([
+        ['2026-12-09', ['Teretana', 'Vratiti knjigu']],
+        ['2026-12-11', ['Padel']],
+      ]); // dan bez ičega (10. 12.) se preskače
+      expect(kasnije.map(opis)).toEqual(['Registrirati auto', 'Rođendan']);
+    });
+
+    it('Događaj se može urediti i obrisati (Poništi ga vraća)', () => {
+      let p = dodajDogadaj(podaci, { naziv: 'Padel', dan: '2026-12-08', sat: '18:00' });
+      const padel = p.dogadaji![0];
+      p = urediDogadaj(p, padel.id, { naziv: 'Padel s Markom', dan: '2026-12-08' }); // sada cijeli dan
+      expect(p.dogadaji).toEqual([{ id: padel.id, naziv: 'Padel s Markom', dan: '2026-12-08' }]);
+      const obrisan = p.dogadaji![0];
+      p = obrisiDogadaj(p, obrisan.id);
+      expect(crtaDanas(p, '2026-12-08T10:00')).toEqual([]);
+      expect(vratiDogadaj(p, obrisan).dogadaji).toEqual([obrisan]);
+    });
+
+    it('naziv je obavezan i najviše 60 znakova; sat je HH:MM', () => {
+      const d = { naziv: 'Padel', dan: '2026-12-08' };
+      expect(() => dodajDogadaj(podaci, { ...d, naziv: ' ' })).toThrow('Upiši naziv Događaja.');
+      expect(() => dodajDogadaj(podaci, { ...d, naziv: 'a'.repeat(61) })).toThrow(
+        'Naziv Događaja može imati najviše 60 znakova.',
+      );
+      expect(() => dodajDogadaj(podaci, { ...d, sat: '25:00' })).toThrow('Upiši sat kao 18:30.');
+    });
+
+    it('bez današnjih Događaja crta je prazna', () => {
+      expect(crtaDanas(podaci, '2026-12-08T10:00')).toEqual([]);
     });
   });
 });

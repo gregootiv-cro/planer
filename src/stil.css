@@ -1036,8 +1036,81 @@ html[data-otvoreno] body {
   margin-bottom: 4px;
 }
 
-.novcanici.rokovi {
+.novcanici.dani-4 {
   grid-template-columns: repeat(4, 1fr);
+}
+
+.novcanici.vrste-plana {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* Događaj: na mjestu kvačice stoji sat */
+.obaveza .sat-dogadaja {
+  flex: none;
+  width: 56px;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+/* Planovi: crta Događaja ima mjesta za sat lijevo, kao u Financijama */
+.obaveze ul.crta {
+  padding-left: 64px;
+}
+
+/* Planovi: oznaka „sada“ na današnjoj vremenskoj crti, crta preko cijele širine */
+.crta li.sada {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.crta li.sada::before {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+
+.crta li.sada::after {
+  content: '';
+  order: -1;
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+/* Događaj koji traje cijeli dan: umjesto sata, sitno u dva reda */
+.crta .sat.cijeli-dan {
+  font-size: 12px;
+  line-height: 1.1;
+  font-weight: 500;
+}
+
+/* Sat Događaja i „Cijeli dan“ u unosu */
+.sat-unosa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.sat-unosa .polje-opis {
+  flex: 1;
+  margin: 0;
+}
+
+.sat-unosa .polje-opis:disabled {
+  opacity: 0.4;
+}
+
+.cijeli-dan-izbor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 .list .polje-datum {

@@ -12,6 +12,12 @@ import {
   obrisiObavezu,
   urediObavezu,
   vratiObavezu,
+  dodajDogadaj,
+  urediDogadaj,
+  obrisiDogadaj,
+  vratiDogadaj,
+  crtaDanas,
+  type Dogadaj,
   type Obaveza,
   oznaciGotovom,
   planoviDanas,
@@ -31,10 +37,10 @@ import { BlokSlobodno } from './BlokSlobodno';
 import { BrziUnos } from './BrziUnos';
 import { DanasFinancije, nazivStavke } from './DanasFinancije';
 import { GlavniEkran, insetKartice, OtvoreniDio, type Dio } from './GlavniEkran';
-import { ObavezeDanas } from './ObavezeDanas';
-import { UnosObaveze } from './UnosObaveze';
+import { PlanoviPopis } from './PlanoviPopis';
+import { UnosPlana, type NovaStavkaPlana } from './UnosPlana';
 import { imeBoje, useBojaStranice } from './bojaStranice';
-import { danasnjiDatum, trenutniTrenutak } from './datum';
+import { danasnjiDatum, sat, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
@@ -88,10 +94,11 @@ function Glavno({
   /** Gdje je kartica otvorenog Dijela: iz nje se Dio otvara i u nju se zatvara. */
   const [odKartice, setOdKartice] = useState<string>();
   const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
-  /** Prozor za Obavezu: nova ili postojeća (uređivanje). */
-  const [unosObaveze, setUnosObaveze] = useState<'nova' | Obaveza | null>(null);
+  /** Prozor za unos u Planove: nova Obaveza ili Događaj, ili postojeći (uređivanje). */
+  const [unosPlana, setUnosPlana] = useState<UredjivanjePlana | 'novo' | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
+  const sada = trenutniTrenutak();
   const nacin = brziUnos && nacinBrzogUnosa(brziUnos, podaci);
 
   /** Obična poruka se makne čim se nešto otvori; poruka s Poništi ostaje svojih 5 sekundi. */
@@ -124,6 +131,7 @@ function Glavno({
             slobodno={slobodno(podaci, danas)}
             potrosenoDanas={danasFinancije(podaci, danas).potroseno}
             planovi={planoviDanas(podaci, danas)}
+            crta={crtaDanas(podaci, sada)}
             onOtvori={(dio, kartica) => {
               zatvoriPorukuBezPonisti();
               setOdKartice(insetKartice(kartica));
@@ -178,11 +186,16 @@ function Glavno({
               />
             </>
           ) : (
-            <ObavezeDanas
+            <PlanoviPopis
               planovi={planoviDanas(podaci, danas)}
-              onUredi={(o) => {
+              crta={crtaDanas(podaci, sada)}
+              onUrediObavezu={(obaveza) => {
                 zatvoriPorukuBezPonisti();
-                setUnosObaveze(o);
+                setUnosPlana({ vrsta: 'Obaveza', stavka: obaveza });
+              }}
+              onUrediDogadaj={(dogadaj) => {
+                zatvoriPorukuBezPonisti();
+                setUnosPlana({ vrsta: 'Događaj', stavka: dogadaj });
               }}
               onKvacica={(o) =>
                 izvrsi((p) => (o.gotova ? ponistiGotovo(p, o.id) : oznaciGotovom(p, o.id, trenutniTrenutak())))
@@ -199,35 +212,53 @@ function Glavno({
           onClick={() => {
             zatvoriPorukuBezPonisti();
             if (otvoreno === 'Financije') setBrziUnos({ novi: true });
-            else setUnosObaveze('nova');
+            else setUnosPlana('novo');
           }}
         >
           +
         </button>
       )}
-      {unosObaveze && (
-        <UnosObaveze
-          key={unosObaveze === 'nova' ? 'nova' : unosObaveze.id}
+      {unosPlana && (
+        <UnosPlana
+          key={unosPlana === 'novo' ? 'novo' : unosPlana.stavka.id}
           danas={danas}
-          pocetna={unosObaveze === 'nova' ? undefined : unosObaveze}
-          onZatvori={() => setUnosObaveze(null)}
-          onSpremi={async (promjena) => {
-            await izvrsi((p) =>
-              unosObaveze === 'nova' ? dodajObavezu(p, promjena) : urediObavezu(p, unosObaveze.id, promjena),
-            );
-            setUnosObaveze(null);
-            javi(`Spremljeno: ${promjena.naziv.trim()}`);
+          sada={sat(sada)}
+          pocetno={
+            unosPlana === 'novo' ? undefined : ({ vrsta: unosPlana.vrsta, ...unosPlana.stavka } as NovaStavkaPlana)
+          }
+          onZatvori={() => setUnosPlana(null)}
+          onSpremi={async (nova) => {
+            const id = unosPlana === 'novo' ? undefined : unosPlana.stavka.id;
+            await izvrsi((p) => {
+              if (nova.vrsta === 'Događaj') {
+                const { vrsta: _, ...dogadaj } = nova;
+                return id ? urediDogadaj(p, id, dogadaj) : dodajDogadaj(p, dogadaj);
+              }
+              const { vrsta: _, ...obaveza } = nova;
+              return id ? urediObavezu(p, id, obaveza) : dodajObavezu(p, obaveza);
+            });
+            setUnosPlana(null);
+            javi(`Spremljeno: ${nova.naziv.trim()}`);
           }}
           onObrisi={
-            unosObaveze === 'nova'
+            unosPlana === 'novo'
               ? undefined
               : async () => {
-                  const obrisana = unosObaveze;
-                  await izvrsi((p) => obrisiObavezu(p, obrisana.id));
-                  setUnosObaveze(null);
+                  const obrisano = unosPlana;
+                  await izvrsi((p) =>
+                    obrisano.vrsta === 'Događaj'
+                      ? obrisiDogadaj(p, obrisano.stavka.id)
+                      : obrisiObavezu(p, obrisano.stavka.id),
+                  );
+                  setUnosPlana(null);
                   setPoruka({
-                    tekst: `Obrisano: ${obrisana.naziv}`,
-                    ponisti: () => izvrsi((p) => vratiObavezu(p, obrisana)),
+                    tekst: `Obrisano: ${obrisano.stavka.naziv}`,
+                    ponisti: () =>
+                      izvrsi((p) =>
+                        obrisano.vrsta === 'Događaj'
+                          ? vratiDogadaj(p, obrisano.stavka)
+                          : vratiObavezu(p, obrisano.stavka),
+                      ),
                   });
                 }
           }
@@ -317,3 +348,6 @@ function nacinBrzogUnosa(brziUnos: OtvoreniBrziUnos, podaci: PodaciJezgre) {
     naredba: (promjena: PromjenaStavke) => (p: PodaciJezgre) => urediStavku(p, id, promjena),
   };
 }
+
+/** Postojeća Obaveza ili Događaj otvoren za uređivanje. */
+type UredjivanjePlana = { vrsta: 'Obaveza'; stavka: Obaveza } | { vrsta: 'Događaj'; stavka: Dogadaj };
