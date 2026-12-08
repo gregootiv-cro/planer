@@ -38,9 +38,9 @@ body.pla .kartica.fin{background:color-mix(in srgb,var(--pla) 82%,#7a2a2e)}
 .kartica li .sto{flex:1}
 .kartica li b{white-space:nowrap}
 .kartica li small{display:block;opacity:.8;font-size:13px}
-.uzan{flex:0 0 72px!important;justify-content:center}
-.uzan ul,.uzan .red{display:none!important}
-.uzan h2{font-size:22px!important}
+/* Dok je pregled otvoren, ništa iza njega se ne može dodirnuti; dodir iznad ga zatvara. */
+.zastor{position:fixed;inset:0;z-index:4;background:rgba(35,31,32,.35);opacity:0;pointer-events:none;transition:opacity .3s}
+.zastor.vidljiv{opacity:1;pointer-events:auto}
 .red{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:auto}
 .traka{position:fixed;left:0;right:0;bottom:0;height:78%;background:var(--traka,var(--crna));color:var(--bijela);border-radius:0;transform:translateY(calc(100% - 64px - env(safe-area-inset-bottom,0px)));transition:transform .3s cubic-bezier(.2,.8,.2,1),background .35s;touch-action:none;z-index:5}
 .traka.vuce{transition:none}
@@ -76,6 +76,7 @@ body.pla .kartica.fin{background:color-mix(in srgb,var(--pla) 82%,#7a2a2e)}
   <button class="kartica pla" id="k-pla"></button>
 </div>
 
+<div class="zastor" id="zastor"></div>
 <section class="traka" id="traka" aria-label="Sažetak">
   <button class="rucka" id="rucka">pregled</button>
   <div class="sadrzaj-trake" id="sadrzaj-trake"></div>
@@ -148,8 +149,8 @@ function prikazi() {
   for (const k of ['fin', 'pla']) {
     const el = $(`k-${k}`);
     el.innerHTML = kartica(k);
-    el.style.flex = odabrano === k ? '3' : '1';
-    el.classList.toggle('uzan', varijanta === 'a' && odabrano !== null && odabrano !== k);
+    // Odabrana kartica preuzima cijelo polje, druga potpuno nestaje.
+    el.hidden = odabrano !== null && odabrano !== k;
   }
   $('sadrzaj-trake').innerHTML = traka();
 }
@@ -176,6 +177,7 @@ const zatvorenY = () => el.offsetHeight - 64 - (parseFloat(getComputedStyle(el).
 function postavi(o) {
   otvorena = o; el.style.transform = o ? 'translateY(0)' : '';
   el.classList.toggle('otvorena', o);
+  $('zastor').classList.toggle('vidljiv', o);
 }
 el.addEventListener('pointerdown', (e) => {
   if (otvorena && !e.target.closest('.rucka') && $('sadrzaj-trake').scrollTop > 0) return;
@@ -195,6 +197,9 @@ addEventListener('pointerup', () => {
   if (pomaknuto) postavi(otvorena ? pomak < 60 : pomak < -60);
 });
 $('rucka').onclick = () => { if (!pomaknuto) postavi(!otvorena); };
+$('zastor').onclick = () => postavi(false);
+// Dodir na „otiv“ vraća glavni ekran s obje kartice.
+document.querySelector('.ime').onclick = () => { odabrano = null; prikazi(); };
 
 prikazi();
 }
