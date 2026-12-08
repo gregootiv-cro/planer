@@ -1,19 +1,33 @@
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0b0c0f);
-  --card: light-dark(#f3f4f7, #17191f);
-  --ink: light-dark(#111216, #f2f3f6);
-  --mut: light-dark(#62656e, #9a9ea9);
-  --line: light-dark(#e3e5ea, #262932);
-  --acc: light-dark(#1d45e0, #6f8cff);
-  --crvena: light-dark(#d6262b, #ff6b6b);
-  --zelena: light-dark(#2b8a3e, #51cf66);
+  /* Četiri boje vlasnika (Pantone → približni HEX, ADR 0002); sve ostalo su njihove nijanse.
+     Izgled je samo svijetli: tako ga je vlasnik zamislio. */
+  --bijela: #fffef9; /* P 1-1 C: pozadina i tekst na bojama */
+  --crna: #231f20; /* P 179-16 C: tekst na bijelom, traka Pregled */
+  --fin: #006b51; /* P 138-7 C: Financije */
+  --pla: #f27178; /* P 59-5 C: Planovi */
+
+  color-scheme: light;
+  --bg: var(--bijela);
+  --ink: var(--crna);
+  --card: color-mix(in srgb, var(--crna) 5%, var(--bijela));
+  --mut: color-mix(in srgb, var(--crna) 68%, var(--bijela));
+  --line: color-mix(in srgb, var(--crna) 12%, var(--bijela));
+  /* Naglasak je za sada boja Financija; Planovi dobivaju svoju u #23. */
+  --acc: var(--fin);
+  --zelena: var(--fin);
+  /* Opasno (brisanje, kasni): tamnija nijansa boje Planova, da se čita na bijelom. */
+  --crvena: color-mix(in srgb, var(--pla) 62%, var(--crna));
   /* Naglasak na tamnoj poruci (poruka ima obrnute boje od ekrana) */
-  --acc-na-poruci: light-dark(#8fa8ff, #1d45e0);
+  --acc-na-poruci: color-mix(in srgb, var(--fin) 35%, var(--bijela));
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Pozadina iza stranice (vidi se kad iPhone „rasteže“ ekran) prati ono što je otvoreno. */
+html {
+  background: var(--bg);
 }
 
 body {
@@ -37,6 +51,20 @@ button {
   max-width: 430px;
   margin: 0 auto;
   padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.zaglavlje {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Ime aplikacije, malim slovima, gore desno */
+.ime-aplikacije {
+  font: 600 30px/1 Outfit, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 h1 {
@@ -65,7 +93,7 @@ h1 {
 .prekidac .odabrano {
   background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--crna) 12%, transparent);
 }
 
 .sadrzaj {
@@ -115,10 +143,10 @@ h1 {
   white-space: nowrap;
 }
 
-/* Plavi blok Slobodno do plaće */
+/* Zeleni blok Slobodno do plaće (boja Financija) */
 .slobodno {
   background: var(--acc);
-  color: #fff;
+  color: var(--bijela);
   border-radius: 22px;
   padding: 16px 20px 14px;
   margin-top: 14px;
@@ -138,7 +166,7 @@ h1 {
 
 .traka-place {
   height: 6px;
-  background: rgba(255, 255, 255, 0.3);
+  background: color-mix(in srgb, var(--bijela) 30%, transparent);
   border-radius: 3px;
   margin: 12px 0 8px;
 }
@@ -146,7 +174,7 @@ h1 {
 .traka-place b {
   display: block;
   height: 100%;
-  background: #fff;
+  background: var(--bijela);
   border-radius: 3px;
 }
 
@@ -214,7 +242,7 @@ h1 {
   padding: 14px;
   border-radius: 14px;
   background: var(--acc);
-  color: #fff;
+  color: var(--bijela);
   font-weight: 600;
   font-size: 17px;
 }
@@ -322,7 +350,7 @@ h1 {
   height: 60px;
   border-radius: 50%;
   background: var(--acc);
-  color: #fff;
+  color: var(--bijela);
   font-size: 32px;
   line-height: 1;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--acc) 40%, transparent);
@@ -333,7 +361,7 @@ h1 {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgba(0, 0, 0, 0.35);
+  background: color-mix(in srgb, var(--crna) 35%, transparent);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -399,7 +427,7 @@ h1 {
 
 .cip[aria-checked='true'] {
   background: var(--acc);
-  color: #fff;
+  color: var(--bijela);
 }
 
 .polje-opis {
@@ -453,7 +481,7 @@ h1 {
 .novcanici [aria-checked='true'] {
   background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--crna) 12%, transparent);
 }
 
 /* Trošak | Prihod | Prijenos na vrhu brzog unosa */
@@ -550,7 +578,7 @@ h1 {
 
 .sporedni {
   background: var(--acc);
-  color: #fff;
+  color: var(--bijela);
   font-weight: 600;
   border-radius: 10px;
   padding: 8px 14px;
@@ -586,7 +614,7 @@ h1 {
 
 .opasno {
   background: var(--crvena);
-  color: #fff;
+  color: var(--bijela);
   font-weight: 600;
   border-radius: 10px;
   padding: 8px 14px;

@@ -99,7 +99,10 @@ function Glavno({
   return (
     <>
       <main className="ekran">
-        <h1>{ekran}</h1>
+        <div className="zaglavlje">
+          <h1>{ekran}</h1>
+          <span className="ime-aplikacije">otiv</span>
+        </div>
         <BlokSlobodno slobodno={slobodno(podaci, danas)} />
         <PrekidacStrane strana={strana} onPromjena={setStrana} />
         <section

@@ -40,7 +40,7 @@ test('može se dodati na početni zaslon iPhonea', async ({ page, request }) => 
 
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
   const manifest = await (await request.get(new URL(manifestHref!, page.url()).href)).json();
-  expect(manifest).toMatchObject({ name: 'Planer', display: 'standalone', start_url: '/planer/' });
+  expect(manifest).toMatchObject({ name: 'Otiv', display: 'standalone', start_url: '/planer/' });
 });
 
 test('radi bez interneta nakon prvog otvaranja', async ({ page, context }) => {
