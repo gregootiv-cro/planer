@@ -57,6 +57,17 @@ test('Obaveza bez roka i Obaveza za sutra', async ({ page }) => {
   await expect(lista(page, 'Za napraviti')).toHaveCount(0);
 });
 
+test('rok može biti bilo koji datum', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj u Planove' }).tap();
+  const d = page.getByRole('dialog', { name: 'Nova Obaveza' });
+  await d.getByRole('textbox', { name: 'Naziv' }).fill('Registrirati auto');
+  await d.getByRole('radio', { name: 'Datum' }).tap();
+  await d.getByLabel('Datum roka').fill('2026-12-20');
+  await d.getByRole('button', { name: 'Spremi' }).tap();
+
+  await expect(lista(page, 'Kasnije')).toContainText('Registrirati auto20. 12.');
+});
+
 test('kartica Planovi na Glavnom ekranu pokazuje današnje Obaveze', async ({ page }) => {
   await dodajObavezu(page, 'Platiti vrtić');
   await dodajObavezu(page, 'Kupiti poklon');
@@ -64,5 +75,5 @@ test('kartica Planovi na Glavnom ekranu pokazuje današnje Obaveze', async ({ pa
   await naGlavniEkran(page);
 
   await expect(kartica(page, 'Planovi')).toContainText('1 / 2');
-  await expect(kartica(page, 'Planovi')).toContainText('današnje Obaveze gotove');
+  await expect(kartica(page, 'Planovi')).toContainText('Obaveza za napraviti gotovo');
 });

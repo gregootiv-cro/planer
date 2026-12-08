@@ -471,6 +471,7 @@ describe('Jezgra', () => {
       ].reduce(dodajObavezu, podaci);
       expect(nazivi(planoviDanas(p, danas).zaNapraviti)).toEqual(['Platiti vrtić']);
       expect(nazivi(planoviDanas(p, danas).kasnije)).toEqual(['Vratiti knjigu']);
+      expect(planoviDanas(p, danas)).toMatchObject({ gotovo: 0, kasni: 0 });
       expect(nazivi(planoviDanas(p, '2026-12-10').zaNapraviti)).toEqual(['Platiti vrtić', 'Vratiti knjigu']);
     });
 
@@ -480,6 +481,7 @@ describe('Jezgra', () => {
       expect(o).toMatchObject({ naziv: 'Platiti vrtić', kasni: true });
       expect(planoviDanas(p, '2027-01-20').zaNapraviti).toHaveLength(1);
       expect(planoviDanas(p, '2026-12-05').zaNapraviti[0].kasni).toBe(false); // na dan roka ne kasni
+      expect(planoviDanas(p, danas).kasni).toBe(1);
     });
 
     it('kvačica označava gotovo (danas ostaje vidljiva) i može se poništiti', () => {
@@ -488,6 +490,7 @@ describe('Jezgra', () => {
 
       const gotova = oznaciGotovom(p, id, '2026-12-08T09:30');
       expect(planoviDanas(gotova, danas).zaNapraviti[0]).toMatchObject({ gotova: '2026-12-08T09:30', kasni: false });
+      expect(planoviDanas(gotova, danas)).toMatchObject({ gotovo: 1, kasni: 0 });
       expect(planoviDanas(gotova, '2026-12-09').zaNapraviti).toEqual([]); // sutra je više nema
 
       const vracena = ponistiGotovo(gotova, id);

@@ -363,7 +363,7 @@ export interface PregledFinancija {
 }
 
 export function pregledFinancija(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): PregledFinancija {
-  const od = pocetakRazdoblja(podaci, danas, razdoblje);
+  const od = pocetakRazdoblja(podaci, danas, razdoblje, 'Financije');
   const uRazdoblju = podaci.stavke.filter((s) => datumStavke(s) >= od && datumStavke(s) <= danas);
   return {
     slobodno: slobodno(podaci, danas).iznos,
@@ -380,24 +380,31 @@ export interface PregledPlanova {
 }
 
 export function pregledPlanova(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): PregledPlanova {
-  // Za plan je Mjesec kalendarski (rječnik: Mjesec), za novac Plaćni mjesec.
-  const od = razdoblje === 'Mjesec' ? `${danas.slice(0, 7)}-01` : pocetakRazdoblja(podaci, danas, razdoblje);
+  const od = pocetakRazdoblja(podaci, danas, razdoblje, 'Planovi');
   return {
-    gotovo: obaveze(podaci).filter((o) => o.gotova && o.gotova.slice(0, 10) >= od && o.gotova.slice(0, 10) <= danas)
-      .length,
-    kasni: planoviDanas(podaci, danas).zaNapraviti.filter((o) => o.kasni).length,
+    gotovo: obaveze(podaci).filter((o) => {
+      const dan = datumGotove(o);
+      return dan !== undefined && dan >= od && dan <= danas;
+    }).length,
+    kasni: planoviDanas(podaci, danas).kasni,
   };
 }
 
-/** Prvi dan razdoblja (uključivo); Mjesec je ovdje Plaćni mjesec (za Financije). */
-function pocetakRazdoblja(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): Datum {
+/** Prvi dan razdoblja (uključivo). Mjesec je za Financije Plaćni mjesec (ADR 0001),
+ *  a za Planove kalendarski (rječnik: Mjesec). */
+function pocetakRazdoblja(
+  podaci: PodaciJezgre,
+  danas: Datum,
+  razdoblje: Razdoblje,
+  za: 'Financije' | 'Planovi',
+): Datum {
   switch (razdoblje) {
     case 'Danas':
       return danas;
     case 'Tjedan':
       return dodajDane(danas, -((uUtc(danas).getUTCDay() + 6) % 7)); // od ponedjeljka
-    case 'Mjesec': // Plaćni mjesec (ADR 0001)
-      return proslaPlaca(danas, postavljeno(podaci).placa.dan);
+    case 'Mjesec':
+      return za === 'Financije' ? proslaPlaca(danas, postavljeno(podaci).placa.dan) : `${danas.slice(0, 7)}-01`;
     case 'Godina':
       return `${danas.slice(0, 4)}-01-01`;
   }
@@ -416,17 +423,24 @@ export interface PlanoviDanas {
   readonly bezRoka: readonly ObavezaZaPrikaz[];
   /** Rok poslije danas, po roku. */
   readonly kasnije: readonly ObavezaZaPrikaz[];
+  /** Koliko je Obaveza iz „Za napraviti“ gotovo. */
+  readonly gotovo: number;
+  /** Koliko Obaveza kasni. */
+  readonly kasni: number;
 }
 
 export function planoviDanas(podaci: PodaciJezgre, danas: Datum): PlanoviDanas {
   const vidljive = obaveze(podaci)
-    .filter((o) => !o.gotova || o.gotova.slice(0, 10) === danas)
+    .filter((o) => !o.gotova || datumGotove(o) === danas)
     .map((o) => ({ ...o, kasni: !o.gotova && o.rok !== undefined && o.rok < danas }))
     .sort((a, b) => (a.rok ?? '').localeCompare(b.rok ?? ''));
+  const zaNapraviti = vidljive.filter((o) => o.rok !== undefined && o.rok <= danas);
   return {
-    zaNapraviti: vidljive.filter((o) => o.rok !== undefined && o.rok <= danas),
+    zaNapraviti,
     bezRoka: vidljive.filter((o) => o.rok === undefined),
     kasnije: vidljive.filter((o) => o.rok !== undefined && o.rok > danas),
+    gotovo: zaNapraviti.filter((o) => o.gotova).length,
+    kasni: zaNapraviti.filter((o) => o.kasni).length,
   };
 }
 
@@ -440,6 +454,11 @@ function zaPrikaz(podaci: PodaciJezgre, s: Stavka): StavkaZaPrikaz {
 /** Štednja je Prijenos u Štedni Novčanik. */
 function jeStednja(s: Stavka): boolean {
   return s.vrsta === 'Prijenos' && s.u === 'Štedni';
+}
+
+/** Dan kad je Obaveza označena kao gotova. */
+function datumGotove(o: Obaveza): Datum | undefined {
+  return o.gotova?.slice(0, 10);
 }
 
 /** Dan kad se Stavka dogodila. */
@@ -477,7 +496,8 @@ function razlikaDana(od: Datum, do_: Datum): number {
   return (uUtc(do_).getTime() - uUtc(od).getTime()) / DAN_MS;
 }
 
-function dodajDane(datum: Datum, dana: number): Datum {
+/** Datum `dana` dana poslije (ili prije, ako je negativno). */
+export function dodajDane(datum: Datum, dana: number): Datum {
   return new Date(uUtc(datum).getTime() + dana * DAN_MS).toISOString().slice(0, 10);
 }
 

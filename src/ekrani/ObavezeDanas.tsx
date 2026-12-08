@@ -1,6 +1,8 @@
 import type { ObavezaZaPrikaz, PlanoviDanas } from '../jezgra';
 import { kratkiDatum } from './datum';
-import { PLANOVI_PRAZNI } from './GlavniEkran';
+
+/** Planovi bez ijedne Obaveze (i, od #7, Događaja). */
+const PLANOVI_PRAZNI = 'Još nema Obaveza ni Događaja.';
 
 /** Obaveze u otvorenim Planovima: Za napraviti (s onima koje kasne), Bez roka i Kasnije. */
 export function ObavezeDanas({
@@ -46,7 +48,7 @@ function Popis({
               type="button"
               role="checkbox"
               aria-checked={o.gotova !== undefined}
-              className="obaveza"
+              className={o.kasni ? 'obaveza kasni-obaveza' : 'obaveza'}
               onClick={() => onKvacica(o)}
             >
               <span className="kvacica" aria-hidden="true" />

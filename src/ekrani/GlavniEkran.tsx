@@ -5,9 +5,6 @@ import { prikaziIznos } from './iznos';
 /** Dio aplikacije koji se otvara preko cijelog ekrana (rječnik: Dio). */
 export type Dio = 'Financije' | 'Planovi';
 
-/** Planovi bez ijedne Obaveze (i, od #7, Događaja). */
-export const PLANOVI_PRAZNI = 'Još nema Obaveza ni Događaja.';
-
 /**
  * Glavni ekran: „otiv“ i dvije kartice s glavnim brojkama. Ovdje se ništa ne uređuje;
  * dodir na karticu otvara taj Dio preko cijelog ekrana.
@@ -64,7 +61,7 @@ export function GlavniEkran({
 
 /** Na kartici Planovi: koliko je današnjih Obaveza gotovo i koliko kasni. */
 function SazetakPlanova({ planovi }: { planovi: PlanoviDanas }) {
-  const { zaNapraviti } = planovi;
+  const { zaNapraviti, gotovo, kasni } = planovi;
   if (zaNapraviti.length === 0) {
     return (
       <span className="sredina">
@@ -72,15 +69,13 @@ function SazetakPlanova({ planovi }: { planovi: PlanoviDanas }) {
       </span>
     );
   }
-  const gotovo = zaNapraviti.filter((o) => o.gotova).length;
-  const kasni = zaNapraviti.filter((o) => o.kasni).length;
   return (
     <>
       <span className="sredina">
         <span className="velik broj">
           {gotovo} / {zaNapraviti.length}
         </span>
-        <span className="sitno">današnje Obaveze gotove</span>
+        <span className="sitno">Obaveza za napraviti gotovo</span>
       </span>
       <span className="red-kartice sitno">
         <span>{kasni > 0 ? `${kasni} kasni` : '\u00a0'}</span>

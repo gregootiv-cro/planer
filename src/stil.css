@@ -963,6 +963,10 @@ html[data-otvoreno] body {
   transition: background-color 0.2s, border-color 0.2s;
 }
 
+.kasni-obaveza .kvacica {
+  border-color: var(--opasno);
+}
+
 .obaveza[aria-checked='true'] .kvacica {
   background: var(--ink);
   border-color: var(--ink);
@@ -993,7 +997,8 @@ html[data-otvoreno] body {
   text-decoration: line-through;
 }
 
-/* Zakašnjela Obaveza: crveno, dok se ne riješi */
+/* Zakašnjela Obaveza: crvena, dok se ne riješi */
+.kasni-obaveza .naziv-obaveze,
 .kasni {
   color: var(--opasno);
   font-size: 14px;
@@ -1008,4 +1013,12 @@ html[data-otvoreno] body {
 
 .list .polje-naziv {
   margin-bottom: 4px;
+}
+
+.novcanici.rokovi {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.list .polje-datum {
+  margin-top: 10px;
 }

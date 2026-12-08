@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { GreskaJezgre, NAJDULJI_NAZIV_OBAVEZE, type Datum, type NovaObaveza } from '../jezgra';
-import { sutra } from './datum';
+import { dodajDane, GreskaJezgre, NAJDULJI_NAZIV_OBAVEZE, type Datum, type NovaObaveza } from '../jezgra';
 import { usePovlacenje } from './povlacenje';
 
-const ROKOVI = ['Danas', 'Sutra', 'Bez roka'] as const;
-type Rok = (typeof ROKOVI)[number];
+/** Što se nudi za rok; „Datum“ otvara izbor bilo kojeg dana. */
+const IZBORI_ROKA = ['Danas', 'Sutra', 'Datum', 'Bez roka'] as const;
+type IzborRoka = (typeof IZBORI_ROKA)[number];
 
 /**
- * Unos Obaveze u Planove: naziv i rok (zadano danas; sutra ili bez roka), Spremi.
+ * Unos Obaveze u Planove: naziv i rok (zadano danas; sutra, bilo koji datum ili bez roka), Spremi.
  * Zatvara se povlačenjem vrha prema dolje, kao brzi unos u Financijama.
  */
 export function UnosObaveze({
@@ -20,14 +20,21 @@ export function UnosObaveze({
   onZatvori: () => void;
 }) {
   const [naziv, setNaziv] = useState('');
-  const [rok, setRok] = useState<Rok>('Danas');
+  const [izbor, setIzbor] = useState<IzborRoka>('Danas');
+  const [datum, setDatum] = useState<Datum>(dodajDane(danas, 7));
   const [greska, setGreska] = useState<string | null>(null);
   const { pomak, hvatiste } = usePovlacenje('dolje', onZatvori);
-  const datumRoka: Record<Rok, Datum | undefined> = { Danas: danas, Sutra: sutra(danas), 'Bez roka': undefined };
+  const rok: Record<IzborRoka, Datum | undefined> = {
+    Danas: danas,
+    Sutra: dodajDane(danas, 1),
+    Datum: datum || undefined,
+    'Bez roka': undefined,
+  };
+  const spremno = naziv.trim() !== '' && (izbor !== 'Datum' || datum !== '');
 
   async function spremi() {
     try {
-      await onSpremi({ naziv, rok: datumRoka[rok] });
+      if (spremno) await onSpremi({ naziv, rok: rok[izbor] });
     } catch (e) {
       setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
     }
@@ -63,20 +70,30 @@ export function UnosObaveze({
           onKeyDown={(e) => e.key === 'Enter' && spremi()}
         />
 
-        <div role="radiogroup" aria-label="Rok" className="novcanici">
-          {ROKOVI.map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={r === rok} onClick={() => setRok(r)}>
+        <div role="radiogroup" aria-label="Rok" className="novcanici rokovi">
+          {IZBORI_ROKA.map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={r === izbor} onClick={() => setIzbor(r)}>
               {r}
             </button>
           ))}
         </div>
+        {izbor === 'Datum' && (
+          <input
+            type="date"
+            className="polje-opis polje-datum"
+            aria-label="Datum roka"
+            min={danas}
+            value={datum}
+            onChange={(e) => setDatum(e.target.value)}
+          />
+        )}
 
         {greska && (
           <p role="alert" className="greska">
             {greska}
           </p>
         )}
-        <button type="button" className="glavni" disabled={!naziv.trim()} onClick={spremi}>
+        <button type="button" className="glavni" disabled={!spremno} onClick={spremi}>
           Spremi
         </button>
       </div>
