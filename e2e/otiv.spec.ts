@@ -12,7 +12,7 @@ test('aplikacija se zove Otiv: naslov, ikona na početnom zaslonu i natpis na ek
   await expect(page.getByText('otiv', { exact: true })).toBeVisible();
 });
 
-test('boje vlasnika: Glavni ekran bijel, kartice zelena i plava', async ({ page }) => {
+test('boje vlasnika: Glavni ekran na pozadini #F5F1ED, kartice zelena i plava', async ({ page }) => {
   await page.goto('./');
   await zapocni(page);
 
@@ -27,8 +27,8 @@ test('područje sata i pozadina iza stranice prate ono što je otvoreno', async 
   const tema = page.locator('meta[name="theme-color"]');
   const html = page.locator('html');
 
-  await expect(tema).toHaveAttribute('content', '#fffef9');
-  await expect(html).toHaveCSS('background-color', 'rgb(255, 254, 249)');
+  await expect(tema).toHaveAttribute('content', '#f5f1ed');
+  await expect(html).toHaveCSS('background-color', 'rgb(245, 241, 237)');
 
   await otvori(page, 'Financije');
   await expect(tema).toHaveAttribute('content', '#006b51');
@@ -40,5 +40,5 @@ test('područje sata i pozadina iza stranice prate ono što je otvoreno', async 
   await expect(html).toHaveCSS('background-color', 'rgb(5, 47, 95)');
 
   await naGlavniEkran(page);
-  await expect(tema).toHaveAttribute('content', '#fffef9');
+  await expect(tema).toHaveAttribute('content', '#f5f1ed');
 });

@@ -1,7 +1,8 @@
 :root {
   /* Četiri boje vlasnika (Pantone → približni HEX, ADR 0002); sve ostalo su njihove nijanse.
      Izgled je samo svijetli: tako ga je vlasnik zamislio. */
-  --bijela: #fffef9; /* P 1-1 C: pozadina i tekst na bojama */
+  --pozadina: #f5f1ed; /* pozadina Glavnog ekrana (vlasnik ju je odabrao kao HEX) */
+  --bijela: #fffef9; /* P 1-1 C: tekst na bojama */
   --crna: #231f20; /* P 179-16 C: tekst na bijelom, traka Pregled */
   --financije: #006b51; /* P 138-7 C: Financije */
   /* Planovi: tamnoplava koju je vlasnik odabrao (HEX, bez Pantone oznake). Dovoljno tamna da iPhone
@@ -9,11 +10,11 @@
   --planovi: #052f5f;
 
   color-scheme: light;
-  --bg: var(--bijela);
+  --bg: var(--pozadina);
   --ink: var(--crna);
-  --card: color-mix(in srgb, var(--crna) 5%, var(--bijela));
-  --mut: color-mix(in srgb, var(--crna) 68%, var(--bijela));
-  --line: color-mix(in srgb, var(--crna) 12%, var(--bijela));
+  --card: color-mix(in srgb, var(--crna) 5%, var(--pozadina));
+  --mut: color-mix(in srgb, var(--crna) 68%, var(--pozadina));
+  --line: color-mix(in srgb, var(--crna) 12%, var(--pozadina));
   --acc: var(--financije);
   /* Tekst na naglasku (npr. na gumbu Spremi) */
   --na-acc: var(--bijela);
