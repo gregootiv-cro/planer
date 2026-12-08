@@ -25,6 +25,9 @@ export function usePovlacenje(smjer: 'dolje' | 'gore', onPovuceno: () => void) {
     /** Za element za koji se hvata (vrh prozora, traka). */
     hvatiste: {
       onPointerDown: (e: PointerEvent<HTMLElement>) => {
+        // Gumb unutar hvatišta (npr. „otiv“) ostaje gumb: hvatanje bi mu oduzelo dodir.
+        const gumb = (e.target as Element).closest('button');
+        if (gumb && gumb !== e.currentTarget) return;
         pocetak.current = e.clientY;
         e.currentTarget.setPointerCapture?.(e.pointerId);
       },

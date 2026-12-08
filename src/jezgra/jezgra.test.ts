@@ -405,11 +405,11 @@ describe('Jezgra', () => {
     const danas = '2026-12-08';
     const trosak = (iznos: number, kada: string) =>
       ({ vrsta: 'Trošak', iznos, kategorija: 'hrana', novcanik: 'Tekući', kada }) as const;
-    const s = (...stavke: Parameters<typeof dodajStavku>[1][]) =>
+    const saStavkama = (...stavke: Parameters<typeof dodajStavku>[1][]) =>
       stavke.reduce(dodajStavku, zapocni(noviPodaci(), pocetak));
 
     it('Danas: potrošeno, prihodi i Štednja samo od danas; Prijenos nije ni potrošeno ni prihod', () => {
-      const p = s(
+      const p = saStavkama(
         trosak(1_200, '2026-12-08T09:00'),
         trosak(5_000, '2026-12-07T09:00'),
         { vrsta: 'Prihod', iznos: 10_000, kategorija: 'prihod-razno', novcanik: 'Gotovina', kada: '2026-12-08T10:00' },
@@ -425,7 +425,7 @@ describe('Jezgra', () => {
     });
 
     describe('razdoblja (potrošeno)', () => {
-      const p = s(
+      const p = saStavkama(
         trosak(1, '2025-12-31T12:00'),
         trosak(10, '2026-01-01T08:00'),
         trosak(20, '2026-11-14T12:00'), // dan prije prošle plaće

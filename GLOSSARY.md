@@ -30,6 +30,10 @@ _Izbjegavati_: strana, modul, sekcija
 Sažetak **Financija** i **Planova** za Danas, Tjedan, **Mjesec** ili Godinu; traka na dnu **Glavnog ekrana** koja se povlači prema gore. Tjedan počinje u ponedjeljak, Godina je kalendarska, a za **Financije** je Mjesec **Plaćni mjesec**.
 _Izbjegavati_: statistika, izvještaj
 
+**Razdoblje**:
+Ono što se u **Pregledu** bira: Danas, Tjedan, **Mjesec** ili Godina.
+_Izbjegavati_: raspon, period
+
 ### Vrijeme
 
 **Obaveza**:
@@ -58,7 +62,7 @@ _Izbjegavati_: uspješnost, score, streak (kao glavni naziv)
 
 **Mjesec**:
 Kalendarski mjesec; jedinica pregleda za plan i **Konstantnost**. Za novac se koristi **Plaćni mjesec**.
-_Izbjegavati_: razdoblje
+_Izbjegavati_: razdoblje (kao naziv za Mjesec; **Razdoblje** je izbor u **Pregledu**)
 
 ### Novac
 

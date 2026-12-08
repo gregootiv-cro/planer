@@ -295,7 +295,7 @@ export interface DanasFinancije {
 
 export function danasFinancije(podaci: PodaciJezgre, danas: Datum): DanasFinancije {
   const danasnje = podaci.stavke
-    .filter((s) => s.kada.startsWith(`${danas}T`))
+    .filter((s) => datumStavke(s) === danas)
     .sort((a, b) => a.kada.localeCompare(b.kada));
   return {
     stavke: danasnje.map((s) => zaPrikaz(podaci, s)),
@@ -320,12 +320,12 @@ export interface PregledFinancija {
 
 export function pregledFinancija(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): PregledFinancija {
   const od = pocetakRazdoblja(podaci, danas, razdoblje);
-  const uRazdoblju = podaci.stavke.filter((s) => s.kada.slice(0, 10) >= od && s.kada.slice(0, 10) <= danas);
+  const uRazdoblju = podaci.stavke.filter((s) => datumStavke(s) >= od && datumStavke(s) <= danas);
   return {
     slobodno: slobodno(podaci, danas).iznos,
     potroseno: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Trošak')),
     prihodi: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Prihod')),
-    stednja: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Prijenos' && s.u === 'Štedni')),
+    stednja: zbroj(uRazdoblju.filter(jeStednja)),
   };
 }
 
@@ -344,10 +344,20 @@ function pocetakRazdoblja(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdobl
 }
 
 function zaPrikaz(podaci: PodaciJezgre, s: Stavka): StavkaZaPrikaz {
-  if (s.vrsta === 'Prijenos') return { ...s, stednja: s.u === 'Štedni' };
+  if (s.vrsta === 'Prijenos') return { ...s, stednja: jeStednja(s) };
   // Nepoznata Kategorija (ne bi se smjelo dogoditi) prikazuje se kao Razno, koje je zadnje u popisu.
   const kategorije = kategorijeVrste(podaci, s.vrsta);
   return { ...s, kategorija: kategorije.find((k) => k.id === s.kategorija) ?? razno(kategorije) };
+}
+
+/** Štednja je Prijenos u Štedni Novčanik. */
+function jeStednja(s: Stavka): boolean {
+  return s.vrsta === 'Prijenos' && s.u === 'Štedni';
+}
+
+/** Dan kad se Stavka dogodila. */
+function datumStavke(s: Stavka): Datum {
+  return s.kada.slice(0, 10);
 }
 
 function razno(kategorije: readonly Kategorija[]): Kategorija {

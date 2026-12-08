@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { kartica, otvori, povuci, zapocni } from './pomoc';
+import { kartica, naGlavniEkran, otvori, povuci, zapocni } from './pomoc';
 
 const traka = (page: Page) => page.getByRole('button', { name: 'pregled', exact: true });
 const pregled = (page: Page) => page.getByRole('region', { name: 'Pregled' });
@@ -84,5 +84,8 @@ test('Danas / Tjedan / Mjesec / Godina mijenja brojke Financija; Prijenos nije n
 
 test('Pregled se ne vidi kad su otvorene Financije ili Planovi', async ({ page }) => {
   await otvori(page, 'Financije');
+  await expect(traka(page)).toHaveCount(0);
+  await naGlavniEkran(page);
+  await otvori(page, 'Planovi');
   await expect(traka(page)).toHaveCount(0);
 });
