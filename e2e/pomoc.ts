@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import type { Dio } from '../src/ekrani/GlavniEkran';
 
 /** Prođe prvo pokretanje s izmišljenim iznosima. */
@@ -41,8 +41,13 @@ export async function procitajManifest(page: Page, request: APIRequestContext) {
 
 /** Povuci prozor (dijalog) prema dolje za `za` piksela, hvatajući ga za vrh (naslov). */
 export async function povuciDolje(page: Page, za = 250) {
-  const naslov = page.getByRole('dialog').locator('.naslov-lista');
-  const okvir = (await naslov.boundingBox())!;
+  await povuci(page, page.getByRole('dialog').locator('.naslov-lista'), za);
+}
+
+/** Uhvati element prstom (mišem) i povuci ga okomito za `za` piksela (negativno je prema gore). */
+export async function povuci(page: Page, hvatiste: Locator, za: number) {
+  await hvatiste.click({ trial: true }); // pričeka da element stoji na mjestu (npr. kraj animacije)
+  const okvir = (await hvatiste.boundingBox())!;
   const x = okvir.x + okvir.width / 2;
   const y = okvir.y + okvir.height / 2;
   await page.mouse.move(x, y);

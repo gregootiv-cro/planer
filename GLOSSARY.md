@@ -27,7 +27,7 @@ _Izbjegavati_: Plan (kao naziv dijela aplikacije)
 _Izbjegavati_: strana, modul, sekcija
 
 **Pregled**:
-Sažetak **Financija** i **Planova** za Danas, Tjedan, **Mjesec** ili Godinu; traka na dnu **Glavnog ekrana** koja se povlači prema gore.
+Sažetak **Financija** i **Planova** za Danas, Tjedan, **Mjesec** ili Godinu; traka na dnu **Glavnog ekrana** koja se povlači prema gore. Tjedan počinje u ponedjeljak, Godina je kalendarska, a za **Financije** je Mjesec **Plaćni mjesec**.
 _Izbjegavati_: statistika, izvještaj
 
 ### Vrijeme

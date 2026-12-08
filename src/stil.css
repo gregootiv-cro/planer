@@ -4,6 +4,7 @@
   --pozadina: #f5f1ed; /* pozadina Glavnog ekrana (vlasnik ju je odabrao kao HEX) */
   --bijela: #fffef9; /* P 1-1 C: tekst na bojama */
   --crna: #231f20; /* P 179-16 C: tekst na bijelom, traka Pregled */
+  --pregled: var(--crna);
   --financije: #006b51; /* P 138-7 C: Financije */
   /* Planovi: tamnoplava koju je vlasnik odabrao (HEX, bez Pantone oznake). Dovoljno tamna da iPhone
      sat i bateriju oboji bijelo (kao u Financijama). */
@@ -39,6 +40,10 @@ html[data-otvoreno='financije'] {
 
 html[data-otvoreno='planovi'] {
   --boja: var(--planovi);
+}
+
+html[data-otvoreno='pregled'] {
+  --boja: var(--pregled);
 }
 
 html[data-otvoreno] {
@@ -114,9 +119,10 @@ h1 {
   white-space: nowrap;
 }
 
-/* Glavni ekran: „otiv“ i kartice Financije i Planovi, preko cijele visine */
+/* Glavni ekran: „otiv“ i kartice Financije i Planovi, preko cijele visine (iznad trake Pregled) */
 .glavni-ekran {
   min-height: 100dvh;
+  padding-bottom: calc(var(--visina-trake) + 18px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -712,4 +718,126 @@ html[data-otvoreno] .cip i {
 .ponisti {
   color: var(--acc-na-poruci);
   font-weight: 700;
+}
+
+/* ── Pregled ── */
+
+:root {
+  --visina-trake: 64px;
+}
+
+/* Zatvorena traka: crna, s cik-cak rubom, samo „pregled“. */
+.traka-pregleda {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  height: calc(var(--visina-trake) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--crna);
+  color: var(--bijela);
+  font: 600 17px/1 Outfit, -apple-system, sans-serif;
+  touch-action: none;
+  transition: transform 0.2s;
+}
+
+.traka-pregleda::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -11px;
+  height: 12px;
+  background:
+    linear-gradient(-45deg, var(--crna) 8px, transparent 0) 0 100% / 16px 16px repeat-x,
+    linear-gradient(45deg, var(--crna) 8px, transparent 0) 0 100% / 16px 16px repeat-x;
+}
+
+/* Otvoren: preko cijelog ekrana; boje dolaze iz html[data-otvoreno='pregled']. */
+.pregled {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--ink);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, calc((100% - 398px) / 2))
+    calc(24px + env(safe-area-inset-bottom, 0px));
+  animation: pregled-gore 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes pregled-gore {
+  from {
+    transform: translateY(40%);
+    opacity: 0.4;
+  }
+}
+
+.vrh-pregleda {
+  touch-action: none;
+}
+
+.pregled .zaglavlje h1 {
+  font: 600 30px/1 Outfit, -apple-system, sans-serif;
+  margin: 0;
+}
+
+.novcanici.razdoblja {
+  grid-template-columns: repeat(4, 1fr);
+  margin: 16px 0 22px;
+}
+
+.blok-pregleda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 20px/1.1 Outfit, -apple-system, sans-serif;
+  margin: 0 0 10px;
+}
+
+.blok-pregleda i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px currentColor;
+}
+
+.tocka-financije {
+  background: var(--financije);
+}
+
+.tocka-planovi {
+  background: var(--planovi);
+}
+
+.brojke {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.brojke li {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.brojke b {
+  display: block;
+  font: 600 22px/1.1 Outfit, -apple-system, sans-serif;
+}
+
+.brojke span {
+  font-size: 13px;
+  color: var(--mut);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pregled {
+    animation: none;
+  }
 }

@@ -12,6 +12,7 @@ import {
   zapocni,
   kategorijeVrste,
   obrisiStavku,
+  pregledFinancija,
   stavka,
   urediStavku,
   vratiStavku,
@@ -397,5 +398,59 @@ describe('Jezgra', () => {
     const danas = danasFinancije(p, '2026-12-07');
     expect(danas.stavke.map((s) => s.vrsta)).toEqual(['Prihod', 'Prijenos', 'Trošak']);
     expect(danas.potroseno).toBe(250);
+  });
+
+  describe('Pregled', () => {
+    // Utorak 8. 12. 2026; plaća stiže 15., pa Plaćni mjesec traje od 15. 11.
+    const danas = '2026-12-08';
+    const trosak = (iznos: number, kada: string) =>
+      ({ vrsta: 'Trošak', iznos, kategorija: 'hrana', novcanik: 'Tekući', kada }) as const;
+    const s = (...stavke: Parameters<typeof dodajStavku>[1][]) =>
+      stavke.reduce(dodajStavku, zapocni(noviPodaci(), pocetak));
+
+    it('Danas: potrošeno, prihodi i Štednja samo od danas; Prijenos nije ni potrošeno ni prihod', () => {
+      const p = s(
+        trosak(1_200, '2026-12-08T09:00'),
+        trosak(5_000, '2026-12-07T09:00'),
+        { vrsta: 'Prihod', iznos: 10_000, kategorija: 'prihod-razno', novcanik: 'Gotovina', kada: '2026-12-08T10:00' },
+        { vrsta: 'Prijenos', iznos: 20_000, iz: 'Tekući', u: 'Štedni', kada: '2026-12-08T11:00' },
+        { vrsta: 'Prijenos', iznos: 3_000, iz: 'Tekući', u: 'Gotovina', kada: '2026-12-08T12:00' },
+      );
+      expect(pregledFinancija(p, danas, 'Danas')).toEqual({
+        slobodno: 68_800, // 850 € − 62 € + 100 € − 200 € u Štedni
+        potroseno: 1_200,
+        prihodi: 10_000,
+        stednja: 20_000,
+      });
+    });
+
+    describe('razdoblja (potrošeno)', () => {
+      const p = s(
+        trosak(1, '2025-12-31T12:00'),
+        trosak(10, '2026-01-01T08:00'),
+        trosak(20, '2026-11-14T12:00'), // dan prije prošle plaće
+        trosak(40, '2026-11-15T12:00'), // dan prošle plaće
+        trosak(80, '2026-12-06T12:00'), // nedjelja
+        trosak(160, '2026-12-07T12:00'), // ponedjeljak
+        trosak(320, '2026-12-08T12:00'),
+      );
+      const potroseno = (razdoblje: Parameters<typeof pregledFinancija>[2], dan = danas) =>
+        pregledFinancija(p, dan, razdoblje).potroseno;
+
+      it('Tjedan počinje u ponedjeljak', () => {
+        expect(potroseno('Tjedan')).toBe(480);
+        expect(potroseno('Tjedan', '2026-12-06')).toBe(80);
+      });
+
+      it('Mjesec je Plaćni mjesec: od prošle plaće (15.), ne od 1. u mjesecu', () => {
+        expect(potroseno('Mjesec')).toBe(600);
+        // PRIVREMENO (do potvrde plaće, #10): na dan plaće još traje prethodni Plaćni mjesec.
+        expect(potroseno('Mjesec', '2026-12-15')).toBe(600);
+      });
+
+      it('Godina je kalendarska: od 1. siječnja', () => {
+        expect(potroseno('Godina')).toBe(630);
+      });
+    });
   });
 });

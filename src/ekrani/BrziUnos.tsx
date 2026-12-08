@@ -13,7 +13,7 @@ import {
 } from '../jezgra';
 import { procitajIznos, tekstIznosa } from './iznos';
 import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
-import { usePovlacenjeDolje } from './povlacenje';
+import { usePovlacenje } from './povlacenje';
 import { pritisni, TIPKE, type Tipka } from './tipkovnica';
 
 const NAZIV_TIPKE: Partial<Record<string, string>> = {
@@ -69,7 +69,7 @@ export function BrziUnos({
   const [novaOtvorena, setNovaOtvorena] = useState(false);
   const [potvrdaBrisanja, setPotvrdaBrisanja] = useState(false);
   const [brise, setBrise] = useState(false);
-  const { pomak, hvatiste } = usePovlacenjeDolje(onZatvori);
+  const { pomak, hvatiste } = usePovlacenje('dolje', onZatvori);
 
   async function obrisi() {
     if (!onObrisi || brise) return; // dvostruki dodir briše samo jednom

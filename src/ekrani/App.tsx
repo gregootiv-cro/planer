@@ -8,6 +8,7 @@ import {
   kategorijeVrste,
   noviPodaci,
   obrisiStavku,
+  pregledFinancija,
   slobodno,
   stavka,
   urediStavku,
@@ -25,6 +26,7 @@ import { useBojaStranice } from './bojaStranice';
 import { danasnjiDatum, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
+import { Pregled } from './Pregled';
 
 export function App({ spremiste }: { spremiste: Spremiste }) {
   const [podaci, setPodaci] = useState<PodaciJezgre | null>(null);
@@ -67,7 +69,9 @@ function Glavno({
 }) {
   /** Glavni ekran (null) ili Dio otvoren preko cijelog ekrana. */
   const [otvoreno, setOtvoreno] = useState<Dio | null>(null);
-  useBojaStranice(otvoreno);
+  /** Pregled preko Glavnog ekrana. */
+  const [pregled, setPregled] = useState(false);
+  useBojaStranice(pregled ? 'Pregled' : otvoreno);
   const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const danas = danasnjiDatum();
@@ -98,14 +102,25 @@ function Glavno({
   return (
     <>
       {otvoreno === null && (
-        <GlavniEkran
-          slobodno={slobodno(podaci, danas)}
-          potrosenoDanas={danasFinancije(podaci, danas).potroseno}
-          onOtvori={(dio) => {
-            zatvoriPorukuBezPonisti();
-            setOtvoreno(dio);
-          }}
-        />
+        <>
+          <GlavniEkran
+            slobodno={slobodno(podaci, danas)}
+            potrosenoDanas={danasFinancije(podaci, danas).potroseno}
+            onOtvori={(dio) => {
+              zatvoriPorukuBezPonisti();
+              setOtvoreno(dio);
+            }}
+          />
+          <Pregled
+            otvoren={pregled}
+            onOtvori={() => {
+              zatvoriPorukuBezPonisti();
+              setPregled(true);
+            }}
+            onZatvori={() => setPregled(false)}
+            financije={(r) => pregledFinancija(podaci, danas, r)}
+          />
+        </>
       )}
       {otvoreno !== null && (
         <OtvoreniDio

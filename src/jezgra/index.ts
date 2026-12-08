@@ -269,14 +269,14 @@ export function slobodno(podaci: PodaciJezgre, danas: Datum): Slobodno {
   const { placa } = postavljeno(podaci);
   const iznos = stanje(podaci, 'Tekući') + stanje(podaci, 'Gotovina');
   const datumPlace = sljedeciDanPlace(danas, placa.dan);
-  const proslaPlaca = danPlaceUMjesecu(datumPlace, -1, placa.dan);
+  const prosla = proslaPlaca(danas, placa.dan);
   const daniDoPlace = razlikaDana(danas, datumPlace);
   return {
     iznos,
     datumPlace,
     daniDoPlace,
     poDanu: Math.floor(iznos / Math.max(daniDoPlace, 1) / EURO) * EURO,
-    proteklo: razlikaDana(proslaPlaca, danas) / razlikaDana(proslaPlaca, datumPlace),
+    proteklo: razlikaDana(prosla, danas) / razlikaDana(prosla, datumPlace),
   };
 }
 
@@ -301,6 +301,46 @@ export function danasFinancije(podaci: PodaciJezgre, danas: Datum): DanasFinanci
     stavke: danasnje.map((s) => zaPrikaz(podaci, s)),
     potroseno: zbroj(danasnje.filter((s) => s.vrsta === 'Trošak')),
   };
+}
+
+/** Razdoblja Pregleda. */
+export const RAZDOBLJA = ['Danas', 'Tjedan', 'Mjesec', 'Godina'] as const;
+export type Razdoblje = (typeof RAZDOBLJA)[number];
+
+/** Financije u Pregledu: Slobodno sada, a potrošeno, prihodi i Štednja u odabranom razdoblju. */
+export interface PregledFinancija {
+  readonly slobodno: Iznos;
+  /** Zbroj Troškova (Prijenosi se ne broje). */
+  readonly potroseno: Iznos;
+  /** Zbroj Prihoda (Prijenosi se ne broje). */
+  readonly prihodi: Iznos;
+  /** Zbroj Prijenosa u Štedni. */
+  readonly stednja: Iznos;
+}
+
+export function pregledFinancija(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): PregledFinancija {
+  const od = pocetakRazdoblja(podaci, danas, razdoblje);
+  const uRazdoblju = podaci.stavke.filter((s) => s.kada.slice(0, 10) >= od && s.kada.slice(0, 10) <= danas);
+  return {
+    slobodno: slobodno(podaci, danas).iznos,
+    potroseno: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Trošak')),
+    prihodi: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Prihod')),
+    stednja: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Prijenos' && s.u === 'Štedni')),
+  };
+}
+
+/** Prvi dan razdoblja (uključivo). */
+function pocetakRazdoblja(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): Datum {
+  switch (razdoblje) {
+    case 'Danas':
+      return danas;
+    case 'Tjedan':
+      return dodajDane(danas, -((uUtc(danas).getUTCDay() + 6) % 7)); // od ponedjeljka
+    case 'Mjesec': // Plaćni mjesec (ADR 0001)
+      return proslaPlaca(danas, postavljeno(podaci).placa.dan);
+    case 'Godina':
+      return `${danas.slice(0, 4)}-01-01`;
+  }
 }
 
 function zaPrikaz(podaci: PodaciJezgre, s: Stavka): StavkaZaPrikaz {
@@ -338,6 +378,15 @@ function uUtc(datum: Datum): Date {
 
 function razlikaDana(od: Datum, do_: Datum): number {
   return (uUtc(do_).getTime() - uUtc(od).getTime()) / DAN_MS;
+}
+
+function dodajDane(datum: Datum, dana: number): Datum {
+  return new Date(uUtc(datum).getTime() + dana * DAN_MS).toISOString().slice(0, 10);
+}
+
+/** Dan plaće prije sljedeće (PRIVREMENO do #10: iz kalendara, kao sljedeciDanPlace). */
+function proslaPlaca(danas: Datum, danPlace: number): Datum {
+  return danPlaceUMjesecu(sljedeciDanPlace(danas, danPlace), -1, danPlace);
 }
 
 function sljedeciDanPlace(danas: Datum, danPlace: number): Datum {
