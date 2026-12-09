@@ -65,7 +65,7 @@ Ono što se dogodilo s jednim terminom **praćenog** Događaja: odrađeno, propu
 _Izbjegavati_: status, rezultat
 
 **Konstantnost**:
-Koliko je termina **praćenih** Obaveza i Događaja istog naziva odrađeno od planiranih u kalendarskom mjesecu (npr. Teretana 9/12, bez obzira na dane i sate), uz niz uzastopno odrađenih. Označen dan se uvijek broji, i kad se poslije promijene sat, dani ili raspored; promjena svih termina vrijedi od tog termina nadalje.
+Koliko je termina **praćenih** Obaveza i Događaja istog naziva odrađeno od planiranih u kalendarskom mjesecu (npr. Teretana 9/12, bez obzira na dane i sate), uz niz uzastopno odrađenih. Bitan je dan: više praćenih stavki istog naziva u jednom danu je jedan termin, a gotova Obaveza broji se na dan kad je napravljena. Označen dan se uvijek broji, i kad se poslije promijene sat, dani ili raspored; promjena svih termina vrijedi od tog termina nadalje.
 _Izbjegavati_: uspješnost, score, streak (kao glavni naziv)
 
 **Mjesec**:

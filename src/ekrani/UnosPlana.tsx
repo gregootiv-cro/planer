@@ -51,7 +51,7 @@ export function UnosPlana({
   sada,
   pocetno,
   terminPonavljajuceg = false,
-  pratiSeNaziv,
+  pracenaPoNazivu,
   onSpremi,
   onObrisi,
   onZatvori,
@@ -63,7 +63,7 @@ export function UnosPlana({
   /** Uređuje se jedan termin Ponavljajućeg Događaja: nudi „samo ovaj“ i „sve termine“. */
   terminPonavljajuceg?: boolean;
   /** Je li zadnja stavka tog naziva bila praćena: pri novom upisu prekidač se postavi sam. */
-  pratiSeNaziv: (naziv: string) => boolean;
+  pracenaPoNazivu: (naziv: string) => boolean;
   /** `samoOvaj`: promjena samo ovog termina Ponavljajućeg Događaja. */
   onSpremi: (nova: NovaStavkaPlana, samoOvaj: boolean) => Promise<void>;
   /** Samo pri uređivanju: briše Obavezu ili Događaj (nakon potvrde); `samoOvaj` kao kod spremanja. */
@@ -85,7 +85,7 @@ export function UnosPlana({
 
   function promijeniNaziv(novi: string) {
     setNaziv(novi);
-    if (!pratiDirnut) setPrati(pratiSeNaziv(novi));
+    if (!pratiDirnut) setPrati(pracenaPoNazivu(novi));
   }
 
   const dogadaj = vrsta === 'Događaj';

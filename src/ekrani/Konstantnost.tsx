@@ -57,11 +57,11 @@ export function KonstantnostPopis({ stavke, onIshod }: { stavke: readonly Konsta
               {k.prosliMjesec && ` · prošli Mjesec ${k.prosliMjesec.odradeno}/${k.prosliMjesec.planirano}`}
             </p>
             <ol className="oznake" aria-label={`Termini ${k.naziv}`}>
-              {k.termini.map((t, i) => {
+              {k.termini.map((t) => {
                 const opis = `${kratkiDatum(t.dan)} ${t.oznaka}`;
                 const { ishodZa } = t;
                 return (
-                  <li key={i} className={`oznaka ${t.oznaka}`}>
+                  <li key={t.dan} className={`oznaka ${t.oznaka}`}>
                     {ishodZa && t.oznaka !== 'dolazi' ? (
                       <button
                         type="button"

@@ -1248,41 +1248,31 @@ export interface Konstantnost extends OdradenoOdPlaniranih {
   readonly prosliMjesec?: OdradenoOdPlaniranih;
 }
 
-/** Konstantnost praćenih Obaveza i Događaja koji imaju termina u Mjesecu od `sada`, po nazivu. */
+/** Konstantnost praćenih Obaveza i Događaja koji imaju termina u Mjesecu od `sada`, po nazivu.
+ *  Bitan je dan, ne sat: više praćenih stavki istog naziva u jednom danu čini jedan termin. */
 export function konstantnost(podaci: PodaciJezgre, sada: Trenutak): readonly Konstantnost[] {
   const danas = datumTrenutka(sada);
   const pocetak = danUMjesecu(danas, 0, 1);
   const kraj = danUMjesecu(danas, 0, 31);
   const prosli = (t: TerminKonstantnosti) => t.dan >= danUMjesecu(danas, -1, 1) && t.dan < pocetak;
-  const poNazivu = new Map<string, { naziv: string; termini: { sat?: string; termin: TerminKonstantnosti }[] }>();
-  const dodaj = (naziv: string, termini: { sat?: string; termin: TerminKonstantnosti }[]) => {
-    const kljuc = naziv.toLocaleLowerCase('hr');
-    const skupina = poNazivu.get(kljuc) ?? { naziv, termini: [] };
-    poNazivu.set(kljuc, { naziv, termini: [...skupina.termini, ...termini] }); // naziv zadnje dodane
+  /** Po ključu naziva: naziv najnovije stavke (po id-u) i svi njezini termini. */
+  const poNazivu = new Map<string, { naziv: string; id: number; termini: TerminKonstantnosti[] }>();
+  const dodaj = (stavka: { id: string; naziv: string }, termini: readonly TerminKonstantnosti[]) => {
+    if (termini.length === 0) return;
+    const kljuc = kljucNaziva(stavka.naziv);
+    const prije = poNazivu.get(kljuc);
+    const id = Number(stavka.id);
+    const novija = !prije || id > prije.id;
+    poNazivu.set(kljuc, {
+      naziv: novija ? stavka.naziv : prije.naziv,
+      id: novija ? id : prije.id,
+      termini: [...(prije?.termini ?? []), ...termini],
+    });
   };
-  for (const d of dogadaji(podaci)) {
-    const prvi = [d.dan, ...(d.ranije ?? []).map((r) => r.dan), ...Object.keys(d.ishodi ?? {})].sort()[0];
-    const termini = terminiSaIshodom(d, prvi, kraj).map((t) => ({
-      sat: t.sat,
-      termin: {
-        dan: t.dan,
-        oznaka: t.ishodi?.[t.dan] ?? bezIshoda(jeProsao(t, sada)),
-        ...(jeProsao(t, sada) ? { ishodZa: t.id } : {}),
-      },
-    }));
-    if (termini.length) dodaj(d.naziv, termini);
-  }
-  for (const o of obaveze(podaci).filter((o) => o.pratiKonstantnost)) {
-    // Obaveza je odrađena kvačicom; bez roka broji se samo gotova, na dan kad je napravljena.
-    const dan = o.rok ?? datumGotove(o);
-    if (dan && dan <= kraj) {
-      dodaj(o.naziv, [{ termin: { dan, oznaka: o.gotova ? 'odrađeno' : bezIshoda(dan < danas) } }]);
-    }
-  }
-  return [...poNazivu.values()].flatMap(({ naziv, termini: sTerminima }) => {
-    const termini = sTerminima
-      .sort((a, b) => a.termin.dan.localeCompare(b.termin.dan) || (a.sat ?? '').localeCompare(b.sat ?? ''))
-      .map((t) => t.termin);
+  for (const d of dogadaji(podaci)) dodaj(d, terminiPracenogDogadaja(d, kraj, sada));
+  for (const o of obaveze(podaci)) if (o.pratiKonstantnost) dodaj(o, terminiPraceneObaveze(o, kraj, danas));
+  return [...poNazivu.values()].flatMap(({ naziv, termini: sviTermini }) => {
+    const termini = poDanu(sviTermini);
     const ovaj = termini.filter((t) => t.dan >= pocetak);
     if (ovaj.length === 0) return [];
     const uProslom = termini.filter(prosli);
@@ -1298,12 +1288,51 @@ export function konstantnost(podaci: PodaciJezgre, sada: Trenutak): readonly Kon
   });
 }
 
+/** Termini praćenog Događaja do `do_` (i po ranijim pravilima i označeni dani), s Ishodom. */
+function terminiPracenogDogadaja(d: Dogadaj, do_: Datum, sada: Trenutak): TerminKonstantnosti[] {
+  const prvi = [d.dan, ...(d.ranije ?? []).map((r) => r.dan), ...Object.keys(d.ishodi ?? {})].sort()[0];
+  return terminiSaIshodom(d, prvi, do_).map((t) => ({
+    dan: t.dan,
+    oznaka: t.ishodi?.[t.dan] ?? bezIshoda(jeProsao(t, sada)),
+    ...(jeProsao(t, sada) ? { ishodZa: t.id } : {}),
+  }));
+}
+
+/** Praćena Obaveza: gotova je odrađena na dan kad je napravljena; negotova čeka na roku (bez roka se
+ *  ne broji). Negotova Ponavljajuća planira i daljnje termine pravila do `do_`. */
+function terminiPraceneObaveze(o: Obaveza, do_: Datum, danas: Datum): TerminKonstantnosti[] {
+  if (o.gotova) return [{ dan: datumGotove(o)!, oznaka: 'odrađeno' }];
+  if (!o.rok) return [];
+  const daljnji = o.ponavljanje ? terminiOdDo(o.ponavljanje, dodajDane(o.rok, 1), do_) : [];
+  return [o.rok, ...daljnji].filter((dan) => dan <= do_).map((dan) => ({ dan, oznaka: bezIshoda(dan < danas) }));
+}
+
+/** Jedan termin po danu: odrađeno ako je išta tog dana odrađeno, pa propušteno, neoznačeno, dolazi. */
+function poDanu(termini: readonly TerminKonstantnosti[]): TerminKonstantnosti[] {
+  const prednost: readonly OznakaTermina[] = ['odrađeno', 'propušteno', 'neoznačeno', 'dolazi'];
+  const najvazniji = new Map<Datum, TerminKonstantnosti>();
+  for (const t of termini) {
+    const prije = najvazniji.get(t.dan);
+    const vazniji = !prije || prednost.indexOf(t.oznaka) < prednost.indexOf(prije.oznaka);
+    const izabran = vazniji ? t : prije;
+    // Ishod se mijenja na Događaju tog dana, i kad je dan odrađen kvačicom na Obavezi.
+    const ishodZa = izabran.ishodZa ?? (vazniji ? prije?.ishodZa : t.ishodZa);
+    najvazniji.set(t.dan, { ...izabran, ...(ishodZa ? { ishodZa } : {}) });
+  }
+  return [...najvazniji.values()].sort((a, b) => a.dan.localeCompare(b.dan));
+}
+
+/** Isti naziv bez obzira na velika slova i razmake na rubovima. */
+function kljucNaziva(naziv: string): string {
+  return srediNaziv(naziv).toLocaleLowerCase('hr');
+}
+
 /** Je li zadnja Obaveza ili zadnji Događaj tog naziva bio praćen: prijedlog za prekidač pri novom upisu. */
 export function pratiSeKonstantnost(podaci: PodaciJezgre, naziv: string): boolean {
-  const kljuc = srediNaziv(naziv).toLocaleLowerCase('hr');
+  const kljuc = kljucNaziva(naziv);
   if (!kljuc) return false;
   const zadnja = [...obaveze(podaci), ...dogadaji(podaci)]
-    .filter((x) => x.naziv.toLocaleLowerCase('hr') === kljuc)
+    .filter((x) => kljucNaziva(x.naziv) === kljuc)
     .sort((a, b) => Number(b.id) - Number(a.id))[0];
   return !!zadnja?.pratiKonstantnost;
 }

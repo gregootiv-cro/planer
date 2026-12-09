@@ -168,20 +168,20 @@ describe('Konstantnost', () => {
     p = dodajDogadaj(p, { naziv: 'Zubar', dan: '2026-12-01', sat: '10:00' });
     p = dodajObavezu(p, { naziv: 'Pošta', rok: '2026-12-03' });
     p = dodajDogadaj(p, { naziv: 'Joga', dan: '2026-12-01', ponavljanje: { vrsta: 'Dnevno' } });
-    // dodatna Teretana u subotu i još jedna u srijedu ujutro (dvaput u danu: dva termina)
+    // dodatna Teretana u subotu i još jedna u srijedu ujutro (dvaput u danu je jedan termin: bitan je dan)
     p = dodajDogadaj(p, { naziv: 'teretana ', dan: '2026-12-05', sat: '10:00', pratiKonstantnost: true });
     p = dodajDogadaj(p, { naziv: 'Teretana', dan: '2026-12-09', sat: '07:00', pratiKonstantnost: true });
     p = oznaciIshod(p, id, '2026-12-09', 'odrađeno', SADA);
     p = oznaciIshod(p, String(p.zadnjiId), '2026-12-09', 'odrađeno', SADA);
     const k = konstantnost(p, SADA);
     expect(k.map((x) => x.naziv)).toEqual(['Teretana']);
-    expect(k[0]).toMatchObject({ odradeno: 2, planirano: 15, niz: 2 });
+    expect(k[0]).toMatchObject({ odradeno: 1, planirano: 14, niz: 1 });
     expect(oznake(p).slice(1, 6)).toEqual([
       '04 neoznačeno',
       '05 neoznačeno',
       '07 neoznačeno',
       '09 odrađeno',
-      '09 odrađeno',
+      '11 dolazi',
     ]);
   });
 
@@ -246,7 +246,14 @@ describe('Konstantnost', () => {
       pratiKonstantnost: true,
     });
     p = oznaciGotovom(p, String(p.zadnjiId), '2026-12-01T09:00');
-    expect(konstantnost(p, SADA)[0]).toMatchObject({ odradeno: 1, planirano: 2 });
+    // 1. gotova, 8. na čekanju, a 15., 22. i 29. dolaze
+    expect(konstantnost(p, SADA)[0]).toMatchObject({ odradeno: 1, planirano: 5 });
+  });
+
+  it('Obaveza se broji na dan kad je napravljena', () => {
+    let p = dodajObavezu(podaci, { naziv: 'Učenje', rok: '2027-01-05', pratiKonstantnost: true });
+    p = oznaciGotovom(p, String(p.zadnjiId), '2026-12-06T20:00'); // napravljena prije roka
+    expect(oznake(p)).toEqual(['06 odrađeno']);
   });
 
   it('prekidač se pri novom upisu postavi kao kod zadnje stavke tog naziva', () => {
