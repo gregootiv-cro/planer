@@ -9,6 +9,7 @@ import {
   noviPodaci,
   obrisiStavku,
   potvrdiPlacu,
+  razlikaUskladivanja,
   stanje,
   stavka,
   stavkeMjeseca,
@@ -53,12 +54,29 @@ describe('Mjesec u Financijama (Plaćni mjesec)', () => {
     const m = mjesecFinancija(sPrometom(), DANAS);
     expect(m).toMatchObject({
       od: '2026-12-15',
+      do: '2027-01-14',
       ocekivanaPlaca: '2027-01-15',
       potroseno: 4_500,
       prihodi: 135_000,
       stednja: 5_000,
       prosli: { od: '2026-11-15', do: '2026-12-14', potroseno: 4_000, prihodi: 135_000, stednja: 10_000 },
     });
+  });
+
+  it('plaća koja kasni: prošli traje do dana prije potvrde, a ovaj do danas dok se plaća čeka', () => {
+    let p = zapocni(noviPodaci(), pocetak, '2026-11-01');
+    p = potvrdiPlacu(p, 135_000, '2026-11-15T09:00');
+    expect(mjesecFinancija(p, '2026-12-17')).toMatchObject({ od: '2026-11-15', do: '2026-12-17' }); // plaća kasni
+    p = potvrdiPlacu(p, 135_000, '2026-12-18T09:00');
+    expect(mjesecFinancija(p, '2026-12-20')).toMatchObject({
+      od: '2026-12-18',
+      prosli: { od: '2026-11-15', do: '2026-12-17' },
+    });
+  });
+
+  it('prvi prošli Plaćni mjesec počinje danom prvog pokretanja', () => {
+    const p = potvrdiPlacu(zapocni(noviPodaci(), pocetak, '2026-11-01'), 135_000, '2026-11-15T09:00');
+    expect(mjesecFinancija(p, '2026-11-20').prosli).toMatchObject({ od: '2026-11-01', do: '2026-11-14' });
   });
 
   it('prije prve potvrde plaće nema prošlog Plaćnog mjeseca', () => {
@@ -69,6 +87,12 @@ describe('Mjesec u Financijama (Plaćni mjesec)', () => {
   it('potrošnja po Kategorijama: samo Troškovi ovog Plaćnog mjeseca, od najveće', () => {
     const m = mjesecFinancija(sPrometom(), DANAS);
     expect(m.poKategorijama.map((k) => `${k.kategorija.naziv} ${k.iznos}`)).toEqual(['Izlasci 2500', 'Hrana 2000']);
+    // za filtar: Kategorije koje se ovaj Plaćni mjesec pojavljuju (i Prihoda)
+    expect(m.kategorije.map((k) => `${k.vrsta} ${k.kategorija.naziv}`)).toEqual([
+      'Prihod Plaća',
+      'Trošak Hrana',
+      'Trošak Izlasci',
+    ]);
   });
 
   it('popis Stavki od najnovije, s filtrom po Kategoriji i po Novčaniku', () => {
@@ -119,6 +143,12 @@ describe('Usklađivanje', () => {
     });
   });
 
+  it('pregled razlike prije usklađivanja', () => {
+    expect(razlikaUskladivanja(p, 'Gotovina', 3_250)).toEqual({ vrsta: 'Trošak', iznos: 1_750 });
+    expect(razlikaUskladivanja(p, 'Gotovina', 6_000)).toEqual({ vrsta: 'Prihod', iznos: 1_000 });
+    expect(razlikaUskladivanja(p, 'Gotovina', 5_000)).toBeUndefined();
+  });
+
   it('isto stanje ne treba usklađivanje; stanje može biti i negativno', () => {
     expect(() => uskladiNovcanik(p, 'Tekući', 80_000, '2026-12-09T10:00')).toThrow('već');
     expect(stanje(uskladiNovcanik(p, 'Tekući', -2_000, '2026-12-09T10:00'), 'Tekući')).toBe(-2_000);
@@ -158,5 +188,18 @@ describe('Mjesec u Planovima (kalendarski)', () => {
     expect(k.filter((d) => d.stavke.length).map((d) => d.dan.slice(8))).toEqual(['01', '08', '15', '22', '29']);
     const struja = k[7].stavke[2];
     expect(struja.vrsta === 'Račun' && struja.racun.kasni).toBe(true);
+    expect(k[0].danUTjednu).toBe(2); // 1. 12. 2026. je utorak
+  });
+
+  it('Ponavljajuća Obaveza koja nije gotova vidi se i na daljnjim terminima Mjeseca', () => {
+    const p = dodajObavezu(sPlacama(), {
+      naziv: 'Zalij cvijeće',
+      rok: '2026-12-22',
+      ponavljanje: { vrsta: 'Tjedno', dani: [2] },
+    });
+    const dani = kalendarMjeseca(p, DANAS)
+      .filter((d) => d.stavke.length)
+      .map((d) => d.dan.slice(8));
+    expect(dani).toEqual(['22', '29']);
   });
 });

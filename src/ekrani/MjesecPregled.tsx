@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import {
   NOVCANICI,
+  type Datum,
   type DanKalendara,
+  type KategorijaStavke,
   type FiltarStavki,
   type MjesecFinancija,
   type Novcanik,
   type StavkaKalendara,
   type StavkaZaPrikaz,
 } from '../jezgra';
-import { nazivStavke } from './DanasFinancije';
+import { nazivStavke, predznak } from './DanasFinancije';
 import { kratkiDatum } from './datum';
 import { prikaziIznos } from './iznos';
 import { nazivDana, satDogadaja } from './PlanoviPopis';
@@ -19,7 +21,7 @@ export function FinancijeMjeseca({ mjesec: m }: { mjesec: MjesecFinancija }) {
   return (
     <div className="mjesec-financija">
       <p className="sitno">
-        Plaćni mjesec od {kratkiDatum(m.od)} · plaća {kratkiDatum(m.ocekivanaPlaca)}
+        Plaćni mjesec {kratkiDatum(m.od)}–{kratkiDatum(m.do)} · plaća {kratkiDatum(m.ocekivanaPlaca)}
       </p>
       {m.prosli && (
         <ul className="usporedba" aria-label="Prošli Plaćni mjesec">
@@ -51,16 +53,18 @@ export function FinancijeMjeseca({ mjesec: m }: { mjesec: MjesecFinancija }) {
 const SVE = '';
 
 /** Sve Stavke ovog Plaćnog mjeseca, s filtrom po Kategoriji i Novčaniku (samo za pogled). */
-export function StavkeMjeseca({ stavke }: { stavke: (filtar: FiltarStavki) => readonly StavkaZaPrikaz[] }) {
+export function StavkeMjeseca({
+  stavke,
+  kategorije,
+}: {
+  stavke: (filtar: FiltarStavki) => readonly StavkaZaPrikaz[];
+  kategorije: readonly KategorijaStavke[];
+}) {
   const [kategorija, setKategorija] = useState(SVE);
-  const [novcanik, setNovcanik] = useState(SVE);
-  // Ponuđene su Kategorije koje se ovaj Plaćni mjesec pojavljuju.
-  const kategorije = [
-    ...new Map(stavke({}).flatMap((s) => (s.vrsta === 'Prijenos' ? [] : ([[s.kategorija.id, s]] as const)))).values(),
-  ].map((s) => ({ id: s.kategorija.id, naziv: nazivStavke(s) }));
+  const [novcanik, setNovcanik] = useState<Novcanik | typeof SVE>(SVE);
   const popis = stavke({
     ...(kategorija !== SVE ? { kategorija } : {}),
-    ...(novcanik !== SVE ? { novcanik: novcanik as Novcanik } : {}),
+    ...(novcanik !== SVE ? { novcanik } : {}),
   });
   return (
     <section className="stavke-mjeseca" aria-label="Stavke Plaćnog mjeseca">
@@ -68,12 +72,16 @@ export function StavkeMjeseca({ stavke }: { stavke: (filtar: FiltarStavki) => re
         <select aria-label="Kategorija" value={kategorija} onChange={(e) => setKategorija(e.target.value)}>
           <option value={SVE}>Sve Kategorije</option>
           {kategorije.map((k) => (
-            <option key={k.id} value={k.id}>
-              {k.naziv}
+            <option key={k.kategorija.id} value={k.kategorija.id}>
+              {nazivStavke(k)}
             </option>
           ))}
         </select>
-        <select aria-label="Novčanik" value={novcanik} onChange={(e) => setNovcanik(e.target.value)}>
+        <select
+          aria-label="Novčanik"
+          value={novcanik}
+          onChange={(e) => setNovcanik(NOVCANICI.find((n) => n === e.target.value) ?? SVE)}
+        >
           <option value={SVE}>Svi Novčanici</option>
           {NOVCANICI.map((n) => (
             <option key={n}>{n}</option>
@@ -92,7 +100,7 @@ export function StavkeMjeseca({ stavke }: { stavke: (filtar: FiltarStavki) => re
                 {s.vrsta !== 'Prijenos' && s.uskladivanje && <span className="sitno"> · Usklađivanje</span>}
               </span>
               <b className="broj">
-                {s.vrsta === 'Trošak' ? '−' : s.vrsta === 'Prihod' ? '+' : ''}
+                {predznak(s.vrsta)}
                 {prikaziIznos(s.iznos)}
               </b>
             </li>
@@ -106,9 +114,9 @@ export function StavkeMjeseca({ stavke }: { stavke: (filtar: FiltarStavki) => re
 const DANI_ZAGLAVLJA = ['pon', 'uto', 'sri', 'čet', 'pet', 'sub', 'ned'];
 
 /** Kalendar kalendarskog Mjeseca: točka za svaku stavku dana; dodir na dan pokazuje njegove stavke. */
-export function KalendarMjeseca({ dani, danas }: { dani: readonly DanKalendara[]; danas: string }) {
+export function KalendarMjeseca({ dani, danas }: { dani: readonly DanKalendara[]; danas: Datum }) {
   const [odabran, setOdabran] = useState(danas);
-  const prazno = (new Date(`${dani[0].dan}T00:00:00Z`).getUTCDay() + 6) % 7; // dani prije 1. u prvom tjednu
+  const prazno = dani[0].danUTjednu - 1; // dani prije 1. u prvom tjednu
   const dan = dani.find((d) => d.dan === odabran) ?? dani[0];
   return (
     <div className="kalendar">
@@ -133,7 +141,7 @@ export function KalendarMjeseca({ dani, danas }: { dani: readonly DanKalendara[]
             <span className="broj">{Number(d.dan.slice(8))}</span>
             <span className="tockice" aria-hidden="true">
               {d.stavke.slice(0, 3).map((s, i) => (
-                <i key={i} className={`tockica ${klasaTockice(s)}`} />
+                <i key={i} className={`tockica ${prikaz(s).tockica}`} />
               ))}
             </span>
           </button>
@@ -144,10 +152,10 @@ export function KalendarMjeseca({ dani, danas }: { dani: readonly DanKalendara[]
         <p className="napomena">Ništa.</p>
       ) : (
         <ul className="stavke-dana" aria-label={nazivDana(dan.dan)}>
-          {dan.stavke.map((s) => (
-            <li key={kljuc(s)}>
-              <span className="sat">{oznaka(s)}</span>
-              {naziv(s)}
+          {dan.stavke.map(prikaz).map((p) => (
+            <li key={p.kljuc}>
+              <span className="sat">{p.oznaka}</span>
+              {p.naziv}
             </li>
           ))}
         </ul>
@@ -156,24 +164,23 @@ export function KalendarMjeseca({ dani, danas }: { dani: readonly DanKalendara[]
   );
 }
 
-function klasaTockice(s: StavkaKalendara): string {
-  return s.vrsta === 'Događaj' ? 'dogadaj' : s.vrsta === 'Obaveza' ? 'obaveza' : 'racun';
-}
-
-function kljuc(s: StavkaKalendara): string {
-  if (s.vrsta === 'Događaj') return `d-${s.dogadaj.id}`;
-  return s.vrsta === 'Obaveza' ? `o-${s.obaveza.id}` : `r-${s.racun.id}`;
-}
-
-/** Sat Događaja; ✓, ! ili ○ za Obavezu; „Račun“ za Račun. */
-function oznaka(s: StavkaKalendara): string {
-  if (s.vrsta === 'Događaj') return satDogadaja(s.dogadaj);
-  if (s.vrsta === 'Račun') return s.racun.placeno ? '✓ Račun' : 'Račun';
-  return s.obaveza.gotova ? '✓' : s.obaveza.kasni ? '!' : '○';
-}
-
-function naziv(s: StavkaKalendara): string {
-  if (s.vrsta === 'Događaj') return s.dogadaj.naziv;
-  if (s.vrsta === 'Račun') return `${s.racun.naziv} ${prikaziIznos(s.racun.iznos)}`;
-  return s.obaveza.naziv;
+/** Kako se stavka kalendara prikazuje: ključ, vrsta točkice, oznaka (sat, ✓ ! ○ ili „Račun“) i naziv. */
+function prikaz(s: StavkaKalendara): { kljuc: string; tockica: string; oznaka: string; naziv: string } {
+  switch (s.vrsta) {
+    case 'Događaj':
+      return { kljuc: `d-${s.dogadaj.id}`, tockica: 'dogadaj', oznaka: satDogadaja(s.dogadaj), naziv: s.dogadaj.naziv };
+    case 'Obaveza': {
+      const o = s.obaveza;
+      return { kljuc: `o-${o.id}`, tockica: 'obaveza', oznaka: o.gotova ? '✓' : o.kasni ? '!' : '○', naziv: o.naziv };
+    }
+    case 'Račun': {
+      const r = s.racun;
+      return {
+        kljuc: `r-${r.id}`,
+        tockica: 'racun',
+        oznaka: r.placeno ? '✓ Račun' : 'Račun',
+        naziv: `${r.naziv} ${prikaziIznos(r.iznos)}`,
+      };
+    }
+  }
 }

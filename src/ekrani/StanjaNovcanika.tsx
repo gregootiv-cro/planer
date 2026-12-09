@@ -3,6 +3,7 @@ import {
   GreskaJezgre,
   NOVCANICI,
   obrisiStavku,
+  razlikaUskladivanja,
   stanje,
   uskladiNovcanik,
   type Iznos,
@@ -40,8 +41,8 @@ export function StanjaNovcanika({
       </ul>
       {uskladuje && (
         <Uskladivanje
+          podaci={podaci}
           novcanik={uskladuje}
-          uAplikaciji={stanje(podaci, uskladuje)}
           onZatvori={() => setUskladuje(null)}
           onUskladi={async (stvarno) => {
             const nakon = await izvrsi((p) => uskladiNovcanik(p, uskladuje, stvarno, trenutniTrenutak()));
@@ -57,24 +58,25 @@ export function StanjaNovcanika({
 
 /** Upis stvarnog stanja Novčanika; razlika postaje Trošak ili Prihod u Kategoriji Razno. */
 function Uskladivanje({
+  podaci,
   novcanik,
-  uAplikaciji,
   onZatvori,
   onUskladi,
 }: {
+  podaci: PodaciJezgre;
   novcanik: Novcanik;
-  uAplikaciji: Iznos;
   onZatvori: () => void;
   onUskladi: (stvarno: Iznos) => Promise<void>;
 }) {
+  const uAplikaciji = stanje(podaci, novcanik);
   const [tekst, setTekst] = useState(tekstIznosa(Math.abs(uAplikaciji)));
   const [uMinusu, setUMinusu] = useState(uAplikaciji < 0);
   const [greska, setGreska] = useState<string | null>(null);
   const stvarno = (uMinusu ? -1 : 1) * iznosIzTeksta(tekst);
-  const razlika = stvarno - uAplikaciji;
+  const razlika = razlikaUskladivanja(podaci, novcanik, stvarno);
 
   async function uskladi() {
-    if (razlika === 0) return;
+    if (!razlika) return;
     try {
       await onUskladi(stvarno);
     } catch (e) {
@@ -92,18 +94,16 @@ function Uskladivanje({
         <input type="checkbox" checked={uMinusu} onChange={(e) => setUMinusu(e.target.checked)} />U minusu
       </label>
       <p className="sitno" aria-live="polite">
-        {razlika === 0
-          ? 'Stanje je točno, nema razlike.'
-          : razlika < 0
-            ? `Upisat će se Trošak ${prikaziIznos(-razlika)} (Razno).`
-            : `Upisat će se Prihod ${prikaziIznos(razlika)} (Razno).`}
+        {razlika
+          ? `Upisat će se ${razlika.vrsta} ${prikaziIznos(razlika.iznos)} (Razno).`
+          : 'Stanje je točno, nema razlike.'}
       </p>
       {greska && (
         <p role="alert" className="greska">
           {greska}
         </p>
       )}
-      <button type="button" className="glavni" disabled={razlika === 0} onClick={uskladi}>
+      <button type="button" className="glavni" disabled={!razlika} onClick={uskladi}>
         Uskladi
       </button>
     </Prozor>

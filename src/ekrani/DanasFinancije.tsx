@@ -41,6 +41,9 @@ const IZGLED = {
   Prijenos: { predznak: '', klasa: 'vrsta-prijenos' },
 } as const;
 
+/** „−“ za Trošak, „+“ za Prihod, ništa za Prijenos. */
+export const predznak = (vrsta: keyof typeof IZGLED) => IZGLED[vrsta].predznak;
+
 /** Kako se Stavka zove na crti i u porukama: Kategorija Troška, „Prihod“ (ili Plaća), smjer Prijenosa. */
 export function nazivStavke(
   s: Pick<NoviPrijenos, 'vrsta' | 'iz' | 'u'> | { vrsta: 'Trošak' | 'Prihod'; kategorija: Kategorija },

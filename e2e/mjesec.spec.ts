@@ -50,7 +50,7 @@ test('Pregled → Mjesec: Plaćni mjesec, Kategorije, Stavke s filtrom i kalenda
   await page.getByRole('button', { name: 'pregled', exact: true }).tap();
   const pregled = page.getByRole('region', { name: 'Pregled' });
   await pregled.getByRole('radiogroup', { name: 'Razdoblje' }).getByRole('radio', { name: 'Mjesec' }).tap();
-  await expect(pregled).toContainText('Plaćni mjesec od 15. 11. · plaća 15. 12.');
+  await expect(pregled).toContainText('Plaćni mjesec 15. 11.–14. 12. · plaća 15. 12.');
   await expect(pregled.getByRole('list', { name: 'Potrošnja po Kategorijama' }).getByRole('listitem')).toHaveText([
     'Izlasci30 €',
     'Hrana12 €',

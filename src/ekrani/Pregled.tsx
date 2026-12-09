@@ -10,6 +10,7 @@ import {
   type FiltarStavki,
   type StavkaZaPrikaz,
   type DanKalendara,
+  type Datum,
 } from '../jezgra';
 import { FinancijeMjeseca, KalendarMjeseca, StavkeMjeseca } from './MjesecPregled';
 import { PotrosnjaPoDanima, PlanoviTjedna } from './TjedanPregled';
@@ -59,10 +60,12 @@ interface PodaciPregleda {
   /** Konstantnost je uvijek za kalendarski Mjesec, bez obzira na odabrano Razdoblje. */
   konstantnost: readonly Konstantnost[];
   /** Kad je odabran Mjesec: Plaćni mjesec u Financijama, kalendarski u Planovima. */
-  mjesecFinancija: MjesecFinancija;
-  stavkeMjeseca: (filtar: FiltarStavki) => readonly StavkaZaPrikaz[];
-  kalendar: readonly DanKalendara[];
-  danas: string;
+  mjesec: {
+    financije: MjesecFinancija;
+    stavke: (filtar: FiltarStavki) => readonly StavkaZaPrikaz[];
+    kalendar: readonly DanKalendara[];
+  };
+  danas: Datum;
   /** Naziv kalendarskog Mjeseca, npr. „prosinac“. */
   nazivMjeseca: string;
   onIshod: OznaciIshod;
@@ -73,9 +76,7 @@ function SadrzajPregleda({
   planovi,
   tjedan,
   konstantnost,
-  mjesecFinancija,
-  stavkeMjeseca,
-  kalendar,
+  mjesec,
   danas,
   nazivMjeseca,
   onIshod,
@@ -127,8 +128,8 @@ function SadrzajPregleda({
       {razdoblje === 'Tjedan' && <PotrosnjaPoDanima tjedan={tjedan} />}
       {razdoblje === 'Mjesec' && (
         <>
-          <FinancijeMjeseca mjesec={mjesecFinancija} />
-          <StavkeMjeseca stavke={stavkeMjeseca} />
+          <FinancijeMjeseca mjesec={mjesec.financije} />
+          <StavkeMjeseca stavke={mjesec.stavke} kategorije={mjesec.financije.kategorije} />
         </>
       )}
 
@@ -147,7 +148,7 @@ function SadrzajPregleda({
         </li>
       </ul>
       {razdoblje === 'Tjedan' && <PlanoviTjedna tjedan={tjedan} />}
-      {razdoblje === 'Mjesec' && <KalendarMjeseca dani={kalendar} danas={danas} />}
+      {razdoblje === 'Mjesec' && <KalendarMjeseca dani={mjesec.kalendar} danas={danas} />}
 
       <h3 className="podnaslov">Konstantnost · {nazivMjeseca}</h3>
       <KonstantnostPopis stavke={konstantnost} onIshod={onIshod} />

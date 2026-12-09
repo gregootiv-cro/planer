@@ -52,6 +52,10 @@ _Izbjegavati_: termin, sastanak (kao opći naziv)
 Današnji **Događaji** u otvorenim **Planovima**, poredani po satu (cijeli dan prvi), s oznakom „sada“ između prošlih i budućih.
 _Izbjegavati_: raspored, kalendar
 
+**Kalendar Mjeseca**:
+Mreža dana kalendarskog **Mjeseca** (od ponedjeljka) u **Pregledu**, sa svim **Obavezama**, **Računima** i **Događajima**; dodir na dan pokazuje njegove stavke.
+_Izbjegavati_: kalendar (za Vremensku crtu)
+
 **Ponavljajući**:
 Svojstvo **Obaveze**, **Događaja** ili **Računa** koji se redovito ponavlja (dnevno, tjedno na odabrane dane, mjesečno ili godišnje; npr. teretana pon/sri/pet). Svako pojavljivanje je jedan termin. Ponavljajuća Obaveza dobiva sljedeću kad se označi gotovom, a Račun kad se plati (sa zadnjim plaćenim iznosom). Jedan termin Događaja može se promijeniti ili obrisati bez ostalih.
 _Izbjegavati_: navika (kao naziv stavke), rutina
@@ -114,16 +118,12 @@ _Izbjegavati_: ostatak, višak (to je razlika prihoda i troškova, ne štednja)
 Koliko novca trenutno ima u jednom **Novčaniku**, prema aplikaciji. Počinje od **Početnog stanja**.
 _Izbjegavati_: saldo
 
-**Usklađivanje**:
-Kad se **Stanje** Novčanika izjednači sa stvarnim stanjem (gumb Uskladi u Financijama): razlika se upisuje kao **Trošak** (manje) ili **Prihod** (više) u Kategoriji Razno, označen kao usklađivanje.
-_Izbjegavati_: korekcija, ispravak
-
 **Početno stanje**:
 Iznos upisan pri stvaranju **Novčanika**; nije **Prihod** i ne ulazi u statistiku.
 _Izbjegavati_: polog
 
 **Usklađivanje**:
-Ispravak **Stanja** na stvarni iznos; razlika se bilježi kao **Trošak** (manjak) ili **Prihod** (višak) u **Kategoriji** Razno, označen kao usklađivanje.
+Ispravak **Stanja** na stvarni iznos; razlika se bilježi kao **Trošak** (manjak) ili **Prihod** (višak) u **Kategoriji** Razno, označen kao usklađivanje. Pokreće se dodirom na Novčanik u otvorenim Financijama.
 _Izbjegavati_: korekcija
 
 **Kategorija**:

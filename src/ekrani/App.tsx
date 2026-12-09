@@ -173,9 +173,11 @@ function Glavno({
             tjedan={tjedan(podaci, danas)}
             konstantnost={konstantnost(podaci, sada)}
             nazivMjeseca={nazivMjeseca(danas)}
-            mjesecFinancija={mjesecFinancija(podaci, danas)}
-            stavkeMjeseca={(f) => stavkeMjeseca(podaci, danas, f)}
-            kalendar={kalendarMjeseca(podaci, danas)}
+            mjesec={{
+              financije: mjesecFinancija(podaci, danas),
+              stavke: (f) => stavkeMjeseca(podaci, danas, f),
+              kalendar: kalendarMjeseca(podaci, danas),
+            }}
             danas={danas}
             onIshod={oznaciTermin}
           />
