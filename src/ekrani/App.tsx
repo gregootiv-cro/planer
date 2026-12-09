@@ -28,6 +28,7 @@ import {
   oznaciGotovom,
   oznaciIshod,
   konstantnost,
+  godina,
   mjesecFinancija,
   stavkeMjeseca,
   kalendarMjeseca,
@@ -178,6 +179,7 @@ function Glavno({
               stavke: (f) => stavkeMjeseca(podaci, danas, f),
               kalendar: kalendarMjeseca(podaci, danas),
             }}
+            godina={godina(podaci, sada)}
             danas={danas}
             onIshod={oznaciTermin}
           />

@@ -3,6 +3,8 @@ import {
   NOVCANICI,
   type Datum,
   type DanKalendara,
+  type Iznos,
+  type Kategorija,
   type KategorijaStavke,
   type FiltarStavki,
   type MjesecFinancija,
@@ -17,7 +19,6 @@ import { nazivDana, satDogadaja } from './PlanoviPopis';
 
 /** Plaćni mjesec s datumima, usporedba s prošlim i potrošnja po Kategorijama. */
 export function FinancijeMjeseca({ mjesec: m }: { mjesec: MjesecFinancija }) {
-  const najvise = Math.max(...m.poKategorijama.map((k) => k.iznos), 1);
   return (
     <div className="mjesec-financija">
       <p className="sitno">
@@ -33,20 +34,31 @@ export function FinancijeMjeseca({ mjesec: m }: { mjesec: MjesecFinancija }) {
           <li>Štednja {prikaziIznos(m.prosli.stednja)}</li>
         </ul>
       )}
-      {m.poKategorijama.length > 0 && (
-        <ul className="po-danima po-kategorijama" aria-label="Potrošnja po Kategorijama">
-          {m.poKategorijama.map(({ kategorija, iznos }) => (
-            <li key={kategorija.id} aria-label={`${kategorija.naziv} ${prikaziIznos(iznos)}`}>
-              <span className="naziv-kategorije">{kategorija.naziv}</span>
-              <span className="traka-dana" aria-hidden="true">
-                <span style={{ width: `${(iznos / najvise) * 100}%`, background: kategorija.boja }} />
-              </span>
-              <b className="broj">{prikaziIznos(iznos)}</b>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PotrosnjaPoKategorijama poKategorijama={m.poKategorijama} />
     </div>
+  );
+}
+
+/** Troškovi po Kategorijama, od najveće: traka u boji Kategorije (uz naziv, pa boja nije jedini znak) i iznos. */
+export function PotrosnjaPoKategorijama({
+  poKategorijama,
+}: {
+  poKategorijama: readonly { readonly kategorija: Kategorija; readonly iznos: Iznos }[];
+}) {
+  if (poKategorijama.length === 0) return null;
+  const najvise = Math.max(...poKategorijama.map((k) => k.iznos), 1);
+  return (
+    <ul className="po-danima po-kategorijama" aria-label="Potrošnja po Kategorijama">
+      {poKategorijama.map(({ kategorija, iznos }) => (
+        <li key={kategorija.id} aria-label={`${kategorija.naziv} ${prikaziIznos(iznos)}`}>
+          <span className="naziv-kategorije">{kategorija.naziv}</span>
+          <span className="traka-dana" aria-hidden="true">
+            <span style={{ width: `${(iznos / najvise) * 100}%`, background: kategorija.boja }} />
+          </span>
+          <b className="broj">{prikaziIznos(iznos)}</b>
+        </li>
+      ))}
+    </ul>
   );
 }
 

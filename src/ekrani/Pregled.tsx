@@ -11,7 +11,9 @@ import {
   type StavkaZaPrikaz,
   type DanKalendara,
   type Datum,
+  type Godina,
 } from '../jezgra';
+import { FinancijeGodine, KonstantnostGodine } from './GodinaPregled';
 import { FinancijeMjeseca, KalendarMjeseca, StavkeMjeseca } from './MjesecPregled';
 import { PotrosnjaPoDanima, PlanoviTjedna } from './TjedanPregled';
 import { KonstantnostPopis, type OznaciIshod } from './Konstantnost';
@@ -65,6 +67,8 @@ interface PodaciPregleda {
     stavke: (filtar: FiltarStavki) => readonly StavkaZaPrikaz[];
     kalendar: readonly DanKalendara[];
   };
+  /** Kad je odabrana Godina. */
+  godina: Godina;
   danas: Datum;
   /** Naziv kalendarskog Mjeseca, npr. „prosinac“. */
   nazivMjeseca: string;
@@ -77,6 +81,7 @@ function SadrzajPregleda({
   tjedan,
   konstantnost,
   mjesec,
+  godina,
   danas,
   nazivMjeseca,
   onIshod,
@@ -126,6 +131,7 @@ function SadrzajPregleda({
         ))}
       </ul>
       {razdoblje === 'Tjedan' && <PotrosnjaPoDanima tjedan={tjedan} />}
+      {razdoblje === 'Godina' && <FinancijeGodine godina={godina} />}
       {razdoblje === 'Mjesec' && (
         <>
           <FinancijeMjeseca mjesec={mjesec.financije} />
@@ -148,6 +154,7 @@ function SadrzajPregleda({
         </li>
       </ul>
       {razdoblje === 'Tjedan' && <PlanoviTjedna tjedan={tjedan} />}
+      {razdoblje === 'Godina' && <KonstantnostGodine godina={godina} />}
       {razdoblje === 'Mjesec' && <KalendarMjeseca dani={mjesec.kalendar} danas={danas} />}
 
       <h3 className="podnaslov">Konstantnost · {nazivMjeseca}</h3>

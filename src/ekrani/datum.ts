@@ -55,3 +55,10 @@ const MJESECI = [
 export function nazivMjeseca(datum: Datum): string {
   return MJESECI[Number(datum.slice(5, 7)) - 1];
 }
+
+/** 'GGGG-MM' → „sij“, „velj“ … kratki naziv mjeseca */
+export function kratkiMjesec(mjesec: string): string {
+  return ['sij', 'velj', 'ožu', 'tra', 'svi', 'lip', 'srp', 'kol', 'ruj', 'lis', 'stu', 'pro'][
+    Number(mjesec.slice(5, 7)) - 1
+  ];
+}

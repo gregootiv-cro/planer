@@ -1024,17 +1024,21 @@ interface PlacniMjesec {
  * kasnije), potvrđuje plaću koja se čekala, pa se sljedeća čeka idući mjesec.
  */
 function placniMjesec(podaci: PodaciJezgre, danas: Datum): PlacniMjesec {
+  const pocetci = pocetciPlacnihMjeseci(podaci, danas);
+  const { dan } = postavljeno(podaci).placa;
+  return {
+    pocetak: pocetci[pocetci.length - 1],
+    ocekivana: danUMjesecu(pocetci[0], pocetci.length, dan),
+    ...(pocetci.length > 1 ? { prosliPocetak: pocetci[pocetci.length - 2] } : {}),
+  };
+}
+
+/** Početci svih Plaćnih mjeseci od prvog pokretanja: dan plaće prije prve Očekivane, pa dan svake potvrde. */
+function pocetciPlacnihMjeseci(podaci: PodaciJezgre, danas: Datum): Datum[] {
   const { dan } = postavljeno(podaci).placa;
   const najranija = podaci.stavke.map(datumStavke).sort()[0];
-  let ocekivana = sljedeciDanPlace(podaci.zapoceto ?? najranija ?? danas, dan);
-  let pocetak = danUMjesecu(ocekivana, -1, dan);
-  let prosliPocetak: Datum | undefined;
-  for (const potvrda of potvrdePlace(podaci)) {
-    prosliPocetak = pocetak;
-    pocetak = potvrda;
-    ocekivana = danUMjesecu(ocekivana, 1, dan);
-  }
-  return { pocetak, ocekivana, ...(prosliPocetak ? { prosliPocetak } : {}) };
+  const prvaOcekivana = sljedeciDanPlace(podaci.zapoceto ?? najranija ?? danas, dan);
+  return [danUMjesecu(prvaOcekivana, -1, dan), ...potvrdePlace(podaci)];
 }
 
 /** Dani potvrđenih plaća (Prihodi u Kategoriji Plaća), od najranije. */
@@ -1196,11 +1200,6 @@ export interface KategorijaStavke {
 export function mjesecFinancija(podaci: PodaciJezgre, danas: Datum): MjesecFinancija {
   const { pocetak, ocekivana, prosliPocetak } = placniMjesec(podaci, danas);
   const ovaj = stavkeOdDo(podaci, pocetak, danas);
-  const troskovi = ovaj.filter((s) => s.vrsta === 'Trošak');
-  const poKategorijama = kategorijeTroskova(podaci)
-    .map((kategorija) => ({ kategorija, iznos: zbroj(troskovi.filter((s) => s.kategorija === kategorija.id)) }))
-    .filter((k) => k.iznos > 0)
-    .sort((a, b) => b.iznos - a.iznos);
   const doProslog = dodajDane(pocetak, -1);
   // Prošli Plaćni mjesec počinje najranije danom prvog pokretanja (prije toga ga u aplikaciji nema).
   const odProslog =
@@ -1218,9 +1217,90 @@ export function mjesecFinancija(podaci: PodaciJezgre, danas: Datum): MjesecFinan
     ...(odProslog
       ? { prosli: { od: odProslog, do: doProslog, ...zbrojevi(stavkeOdDo(podaci, odProslog, doProslog)) } }
       : {}),
-    poKategorijama,
+    poKategorijama: poKategorijama(podaci, ovaj),
     kategorije: [...kategorije.values()],
   };
+}
+
+/** Jedan od 12 mjeseci Godine u Financijama: Plaćni mjeseci koji u njemu počinju. */
+export interface MjesecGodine {
+  /** 'GGGG-MM' */
+  readonly mjesec: string;
+  readonly potroseno: Iznos;
+  readonly stednja: Iznos;
+  /** Koliko Plaćnih mjeseci počinje u tom mjesecu (0: nijedan, npr. prije prvog pokretanja ili u budućnosti). */
+  readonly placnih: number;
+}
+
+export interface Godina {
+  readonly financije: {
+    readonly mjeseci: readonly MjesecGodine[];
+    /** Zbroj svih 12 redova. */
+    readonly potroseno: Iznos;
+    readonly stednja: Iznos;
+    /** Troškovi istih Plaćnih mjeseci po Kategorijama, od najveće. */
+    readonly poKategorijama: readonly { readonly kategorija: Kategorija; readonly iznos: Iznos }[];
+  };
+  /** Konstantnost svake praćene stavke po kalendarskim mjesecima; prazno gdje nema termina ili još nije došlo. */
+  readonly konstantnost: readonly {
+    readonly naziv: string;
+    readonly mjeseci: readonly (OdradenoOdPlaniranih | undefined)[];
+  }[];
+}
+
+/** Godina od `sada`: Financije po Plaćnim mjesecima (svaki u mjesecu u kojem počinje), Planovi po kalendarskim. */
+export function godina(podaci: PodaciJezgre, sada: Trenutak): Godina {
+  const danas = datumTrenutka(sada);
+  const g = danas.slice(0, 4);
+  const mjeseci = Array.from({ length: 12 }, (_, i) => `${g}-${String(i + 1).padStart(2, '0')}`);
+  const pocetci = pocetciPlacnihMjeseci(podaci, danas);
+  // Plaćni mjesec traje od svog početka do dana prije sljedećeg; zadnji je otvoren.
+  const placni = pocetci.map((od, i) => ({
+    od,
+    stavke: podaci.stavke.filter(
+      (s) => datumStavke(s) >= od && (i + 1 === pocetci.length || datumStavke(s) < pocetci[i + 1]),
+    ),
+  }));
+  const redovi = mjeseci.map((mjesec) => {
+    const uMjesecu = placni.filter((pm) => pm.od.startsWith(mjesec));
+    const { potroseno, stednja } = zbrojevi(uMjesecu.flatMap((pm) => pm.stavke));
+    return { mjesec, potroseno, stednja, placnih: uMjesecu.length };
+  });
+  const troskovi = placni
+    .filter((pm) => pm.od.startsWith(g))
+    .flatMap((pm) => pm.stavke.filter((s) => s.vrsta === 'Trošak'));
+  const tekuci = danas.slice(0, 7);
+  return {
+    financije: {
+      mjeseci: redovi,
+      potroseno: redovi.reduce((u, r) => u + r.potroseno, 0),
+      stednja: redovi.reduce((u, r) => u + r.stednja, 0),
+      poKategorijama: poKategorijama(podaci, troskovi),
+    },
+    konstantnost: terminiPoNazivu(podaci, danUMjesecu(danas, 0, 31), sada)
+      .map(({ naziv, termini }) => ({
+        naziv,
+        mjeseci: mjeseci.map((m) => {
+          const uMjesecu = termini.filter((t) => t.dan.startsWith(m));
+          return m <= tekuci && uMjesecu.length ? odradenoOd(uMjesecu) : undefined;
+        }),
+      }))
+      .filter((k) => k.mjeseci.some(Boolean)),
+  };
+}
+
+/** Troškovi po Kategorijama, od najveće (bez Kategorija bez Troškova). */
+function poKategorijama(
+  podaci: PodaciJezgre,
+  troskovi: readonly Stavka[],
+): { readonly kategorija: Kategorija; readonly iznos: Iznos }[] {
+  return kategorijeTroskova(podaci)
+    .map((kategorija) => ({
+      kategorija,
+      iznos: zbroj(troskovi.filter((s) => s.vrsta === 'Trošak' && s.kategorija === kategorija.id)),
+    }))
+    .filter((k) => k.iznos > 0)
+    .sort((a, b) => b.iznos - a.iznos);
 }
 
 /** Filtar popisa Stavki: bez polja znači „sve“. */
@@ -1388,6 +1468,29 @@ export function konstantnost(podaci: PodaciJezgre, sada: Trenutak): readonly Kon
   const pocetak = danUMjesecu(danas, 0, 1);
   const kraj = danUMjesecu(danas, 0, 31);
   const prosli = (t: TerminKonstantnosti) => t.dan >= danUMjesecu(danas, -1, 1) && t.dan < pocetak;
+  return terminiPoNazivu(podaci, kraj, sada).flatMap(({ naziv, termini }) => {
+    const ovaj = termini.filter((t) => t.dan >= pocetak);
+    if (ovaj.length === 0) return [];
+    const uProslom = termini.filter(prosli);
+    return [
+      {
+        naziv,
+        ...odradenoOd(ovaj),
+        termini: ovaj,
+        niz: nizOdradenih(termini.filter((t) => t.dan <= danas)),
+        ...(uProslom.length ? { prosliMjesec: odradenoOd(uProslom) } : {}),
+      },
+    ];
+  });
+}
+
+/** Termini praćenih stavki do `do_`, po nazivu (naziv najnovije stavke), jedan po danu i po redu. */
+function terminiPoNazivu(
+  podaci: PodaciJezgre,
+  do_: Datum,
+  sada: Trenutak,
+): { readonly naziv: string; readonly termini: TerminKonstantnosti[] }[] {
+  const danas = datumTrenutka(sada);
   /** Po ključu naziva: naziv najnovije stavke (po id-u) i svi njezini termini. */
   const poNazivu = new Map<string, { naziv: string; id: number; termini: TerminKonstantnosti[] }>();
   const dodaj = (stavka: { id: string; naziv: string }, termini: readonly TerminKonstantnosti[]) => {
@@ -1402,23 +1505,9 @@ export function konstantnost(podaci: PodaciJezgre, sada: Trenutak): readonly Kon
       termini: [...(prije?.termini ?? []), ...termini],
     });
   };
-  for (const d of dogadaji(podaci)) dodaj(d, terminiPracenogDogadaja(d, kraj, sada));
-  for (const o of obaveze(podaci)) if (o.pratiKonstantnost) dodaj(o, terminiPraceneObaveze(o, kraj, danas));
-  return [...poNazivu.values()].flatMap(({ naziv, termini: sviTermini }) => {
-    const termini = poDanu(sviTermini);
-    const ovaj = termini.filter((t) => t.dan >= pocetak);
-    if (ovaj.length === 0) return [];
-    const uProslom = termini.filter(prosli);
-    return [
-      {
-        naziv,
-        ...odradenoOd(ovaj),
-        termini: ovaj,
-        niz: nizOdradenih(termini.filter((t) => t.dan <= danas)),
-        ...(uProslom.length ? { prosliMjesec: odradenoOd(uProslom) } : {}),
-      },
-    ];
-  });
+  for (const d of dogadaji(podaci)) dodaj(d, terminiPracenogDogadaja(d, do_, sada));
+  for (const o of obaveze(podaci)) if (o.pratiKonstantnost) dodaj(o, terminiPraceneObaveze(o, do_, danas));
+  return [...poNazivu.values()].map(({ naziv, termini }) => ({ naziv, termini: poDanu(termini) }));
 }
 
 /** Termini praćenog Događaja do `do_` (i po ranijim pravilima i označeni dani), s Ishodom. */
