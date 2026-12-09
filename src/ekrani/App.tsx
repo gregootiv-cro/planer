@@ -64,7 +64,7 @@ import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
 import { Postavke } from './Postavke';
-import { ShoppingListaProzor, ShoppingOblacic } from './ShoppingLista';
+import { ShoppingLista } from './ShoppingLista';
 import { izveziPodatke } from './izvoz';
 import { StanjaNovcanika } from './StanjaNovcanika';
 import { OcekivanaPlacaBlok } from './Placa';
@@ -132,7 +132,6 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
   const [unosPlana, setUnosPlana] = useState<UredjivanjePlana | 'novo' | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const [postavke, setPostavke] = useState(false);
-  const [shopping, setShopping] = useState(false);
   useOsvjeziSvakeMinute();
   const danas = danasnjiDatum();
   const sada = trenutniTrenutak();
@@ -271,15 +270,7 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
             <PlanoviPopis
               planovi={planoviDanas(podaci, danas)}
               crta={crtaDanas(podaci, sada)}
-              shoppingLista={
-                <ShoppingOblacic
-                  podaci={podaci}
-                  onOtvori={() => {
-                    zatvoriPorukuBezPonisti();
-                    setShopping(true);
-                  }}
-                />
-              }
+              shoppingLista={<ShoppingLista podaci={podaci} izvrsi={izvrsi} onPoruka={(p) => setPoruka(p)} />}
               onUrediObavezu={(obaveza) => {
                 zatvoriPorukuBezPonisti();
                 setUnosPlana({ vrsta: 'Obaveza', stavka: obaveza });
@@ -402,14 +393,6 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
               });
             })
           }
-        />
-      )}
-      {shopping && (
-        <ShoppingListaProzor
-          podaci={podaci}
-          izvrsi={izvrsi}
-          onPoruka={(p) => setPoruka(p)}
-          onZatvori={() => setShopping(false)}
         />
       )}
       {postavke && (

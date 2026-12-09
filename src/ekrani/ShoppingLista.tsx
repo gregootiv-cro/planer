@@ -16,39 +16,25 @@ import {
 import { Brisanje } from './Brisanje';
 import type { Izvrsi } from './izvrsi';
 import type { Poruka } from './poruka';
-import { Prozor } from './Prozor';
 
-/** Oblačić u Planovima: koliko još treba kupiti i gdje; dodir otvara Shopping listu. */
-export function ShoppingOblacic({ podaci, onOtvori }: { podaci: PodaciJezgre; onOtvori: () => void }) {
-  const { ducani, zaKupiti } = shoppingLista(podaci);
-  const poDucanima = ducani
-    .map((d) => ({ naziv: d.naziv, broj: d.artikli.filter((a) => !a.kupljeno).length }))
-    .filter((d) => d.broj > 0);
-  return (
-    <button type="button" className="oblacic-shopping" onClick={onOtvori}>
-      <span className="naslov-oblacica">Shopping lista</span>
-      <span className="sitno">
-        {zaKupiti === 0
-          ? 'Ništa za kupiti.'
-          : `${zaKupiti} za kupiti · ${poDucanima.map((d) => `${d.naziv} ${d.broj}`).join(' · ')}`}
-      </span>
-    </button>
-  );
-}
-
-/** Shopping lista: Dućani sa svojim Artiklima; kvačica za kupljeno. */
-export function ShoppingListaProzor({
+/**
+ * Oblačić Shopping liste u Planovima: zatvoren pokazuje koliko još treba kupiti i gdje;
+ * dodir na vrh ga raširi u Dućane s Artiklima (kvačica za kupljeno) i ponovo skupi.
+ */
+export function ShoppingLista({
   podaci,
   izvrsi,
   onPoruka,
-  onZatvori,
 }: {
   podaci: PodaciJezgre;
   izvrsi: Izvrsi;
   onPoruka: (p: Poruka) => void;
-  onZatvori: () => void;
 }) {
-  const { ducani } = shoppingLista(podaci);
+  const { ducani, zaKupiti } = shoppingLista(podaci);
+  const [rasiren, setRasiren] = useState(false);
+  const poDucanima = ducani
+    .map((d) => ({ naziv: d.naziv, broj: d.artikli.filter((a) => !a.kupljeno).length }))
+    .filter((d) => d.broj > 0);
   const [greska, setGreska] = useState<string | null>(null);
   const imaKupljenih = ducani.some((d) => d.artikli.some((a) => a.kupljeno));
 
@@ -65,75 +51,91 @@ export function ShoppingListaProzor({
   }
 
   return (
-    <Prozor naslov="Shopping lista" onZatvori={onZatvori}>
-      {ducani.length === 0 && <p className="napomena">Dodaj Dućan, npr. Konzum, pa u njega što trebaš kupiti.</p>}
-      {ducani.map((d) => (
-        <section key={d.id} className="ducan" aria-label={d.naziv}>
-          <h3 className="naslov-odjeljka">{d.naziv}</h3>
-          <ul className="artikli">
-            {d.artikli.map((a) => (
-              <li key={a.id} className={a.kupljeno ? 'kupljeno' : undefined}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={a.kupljeno}
-                    onChange={(e) => napravi((p) => oznaciKupljeno(p, a.id, e.target.checked))}
-                  />
-                  <span>{a.naziv}</span>
-                </label>
-                <button
-                  type="button"
-                  className="makni"
-                  aria-label={`Obriši ${a.naziv}`}
-                  onClick={() => napravi((p) => obrisiArtikl(p, a.id))}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
+    <section className="oblacic-shopping" aria-label="Shopping lista">
+      <button type="button" className="vrh-oblacica" aria-expanded={rasiren} onClick={() => setRasiren((r) => !r)}>
+        <span className="naslov-oblacica">Shopping lista</span>
+        <span className="sitno">
+          {zaKupiti === 0
+            ? 'Ništa za kupiti.'
+            : `${zaKupiti} za kupiti · ${poDucanima.map((d) => `${d.naziv} ${d.broj}`).join(' · ')}`}
+        </span>
+      </button>
+      {rasiren && sadrzajListe()}
+    </section>
+  );
+
+  /** Dućani, Artikli i polja za upis (obična funkcija, ne komponenta, da polja ne izgube upisano). */
+  function sadrzajListe() {
+    return (
+      <div className="sadrzaj-oblacica">
+        {ducani.map((d) => (
+          <section key={d.id} className="ducan" aria-label={d.naziv}>
+            <h3 className="naslov-odjeljka">{d.naziv}</h3>
+            <ul className="artikli">
+              {d.artikli.map((a) => (
+                <li key={a.id} className={a.kupljeno ? 'kupljeno' : undefined}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={a.kupljeno}
+                      onChange={(e) => napravi((p) => oznaciKupljeno(p, a.id, e.target.checked))}
+                    />
+                    <span>{a.naziv}</span>
+                  </label>
+                  <button
+                    type="button"
+                    className="makni"
+                    aria-label={`Obriši ${a.naziv}`}
+                    onClick={() => napravi((p) => obrisiArtikl(p, a.id))}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Upis
+              natpis={`Dodaj u ${d.naziv}`}
+              najdulji={NAJDULJI_NAZIV_ARTIKLA}
+              onDodaj={(naziv) => napravi((p) => dodajArtikl(p, d.id, naziv))}
+            />
+            <Brisanje
+              sto={`Obriši Dućan ${d.naziv}`}
+              pitanje={`Obrisati ${d.naziv} sa svim stvarima?`}
+              onObrisi={async () => {
+                const spremljen = podaci.ducani!.find((x) => x.id === d.id)!;
+                const mjesto = podaci.ducani!.indexOf(spremljen);
+                await izvrsi((p) => obrisiDucan(p, d.id));
+                onPoruka({
+                  tekst: `Obrisano: ${d.naziv}`,
+                  ponisti: () => izvrsi((p) => vratiDucan(p, spremljen, mjesto)),
+                });
+              }}
+              onGreska={setGreska}
+            />
+          </section>
+        ))}
+
+        <section className="ducan novi-ducan">
           <Upis
-            natpis={`Dodaj u ${d.naziv}`}
-            najdulji={NAJDULJI_NAZIV_ARTIKLA}
-            onDodaj={(naziv) => napravi((p) => dodajArtikl(p, d.id, naziv))}
-          />
-          <Brisanje
-            sto={`Obriši Dućan ${d.naziv}`}
-            pitanje={`Obrisati ${d.naziv} sa svim stvarima?`}
-            onObrisi={async () => {
-              const spremljen = podaci.ducani!.find((x) => x.id === d.id)!;
-              const mjesto = podaci.ducani!.indexOf(spremljen);
-              await izvrsi((p) => obrisiDucan(p, d.id));
-              onPoruka({
-                tekst: `Obrisano: ${d.naziv}`,
-                ponisti: () => izvrsi((p) => vratiDucan(p, spremljen, mjesto)),
-              });
-            }}
-            onGreska={setGreska}
+            natpis="Novi Dućan"
+            najdulji={NAJDULJI_NAZIV_DUCANA}
+            onDodaj={(naziv) => napravi((p) => dodajDucan(p, naziv))}
           />
         </section>
-      ))}
 
-      <section className="ducan novi-ducan">
-        <Upis
-          natpis="Novi Dućan"
-          najdulji={NAJDULJI_NAZIV_DUCANA}
-          onDodaj={(naziv) => napravi((p) => dodajDucan(p, naziv))}
-        />
-      </section>
-
-      {imaKupljenih && (
-        <button type="button" className="sporedni makni-kupljeno" onClick={() => napravi(obrisiKupljeno)}>
-          Makni kupljeno
-        </button>
-      )}
-      {greska && (
-        <p role="alert" className="greska">
-          {greska}
-        </p>
-      )}
-    </Prozor>
-  );
+        {imaKupljenih && (
+          <button type="button" className="sporedni makni-kupljeno" onClick={() => napravi(obrisiKupljeno)}>
+            Makni kupljeno
+          </button>
+        )}
+        {greska && (
+          <p role="alert" className="greska">
+            {greska}
+          </p>
+        )}
+      </div>
+    );
+  }
 }
 
 /** Polje s gumbom Dodaj (i tipkom Enter). */

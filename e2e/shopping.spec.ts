@@ -9,10 +9,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Shopping lista: Dućani, Artikli, kvačica i Makni kupljeno; ostaje nakon ponovnog otvaranja', async ({ page }) => {
-  const oblacic = page.getByRole('button', { name: /^Shopping lista/ });
+  const lista = page.getByRole('region', { name: 'Shopping lista' });
+  const oblacic = lista.getByRole('button', { name: /^Shopping lista/ });
   await expect(oblacic).toContainText('Ništa za kupiti.');
+  await expect(oblacic).toHaveAttribute('aria-expanded', 'false');
   await oblacic.tap();
-  const lista = page.getByRole('dialog', { name: 'Shopping lista' });
+  await expect(oblacic).toHaveAttribute('aria-expanded', 'true');
 
   await lista.getByRole('textbox', { name: 'Novi Dućan' }).fill('Konzum');
   await lista.getByRole('button', { name: 'Novi Dućan' }).tap();
@@ -32,8 +34,9 @@ test('Shopping lista: Dućani, Artikli, kvačica i Makni kupljeno; ostaje nakon 
   await konzum.getByRole('checkbox', { name: 'mlijeko' }).tap();
   await expect(konzum.getByRole('listitem')).toHaveText(['jaja×', 'kruh×', 'mlijeko×']);
 
-  await lista.press('Escape');
   await expect(oblacic).toContainText('3 za kupiti · Konzum 2 · IKEA 1');
+  await oblacic.tap(); // skupi se
+  await expect(lista.getByRole('checkbox')).toHaveCount(0);
 
   await page.reload();
   await otvori(page, 'Planovi');
@@ -50,8 +53,8 @@ test('Shopping lista: Dućani, Artikli, kvačica i Makni kupljeno; ostaje nakon 
 });
 
 test('Dućan s istim nazivom javlja poruku', async ({ page }) => {
-  await page.getByRole('button', { name: /^Shopping lista/ }).tap();
-  const lista = page.getByRole('dialog', { name: 'Shopping lista' });
+  const lista = page.getByRole('region', { name: 'Shopping lista' });
+  await lista.getByRole('button', { name: /^Shopping lista/ }).tap();
   await lista.getByRole('textbox', { name: 'Novi Dućan' }).fill('Konzum');
   await lista.getByRole('textbox', { name: 'Novi Dućan' }).press('Enter');
   await lista.getByRole('textbox', { name: 'Novi Dućan' }).fill('konzum');

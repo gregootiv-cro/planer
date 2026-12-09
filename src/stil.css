@@ -1924,19 +1924,30 @@ html[data-otvoreno] body {
   margin: 18px 0;
 }
 
-/* Planovi: oblačić Shopping liste */
+/* Planovi: oblačić Shopping liste; dodir na vrh ga raširi */
 .oblacic-shopping {
+  margin: 6px 0 22px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.vrh-oblacica {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   width: 100%;
-  margin: 6px 0 22px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: var(--card);
   color: inherit;
   text-align: left;
+}
+
+.sadrzaj-oblacica {
+  margin-top: 14px;
+}
+
+.sadrzaj-oblacica .polje-opis {
+  background: color-mix(in srgb, var(--bijela) 12%, transparent);
 }
 
 .naslov-oblacica {
