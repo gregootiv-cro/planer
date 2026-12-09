@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { RAZDOBLJA, type Konstantnost, type PregledFinancija, type PregledPlanova, type Razdoblje } from '../jezgra';
-import { danasnjiDatum, nazivMjeseca } from './datum';
 import { KonstantnostPopis, type OznaciIshod } from './Konstantnost';
 import { prikaziIznos } from './iznos';
 import { usePovlacenje } from './povlacenje';
@@ -44,6 +43,8 @@ interface PodaciPregleda {
   planovi: (razdoblje: Razdoblje) => PregledPlanova;
   /** Konstantnost je uvijek za kalendarski Mjesec, bez obzira na odabrano Razdoblje. */
   konstantnost: readonly Konstantnost[];
+  /** Naziv Mjeseca Konstantnosti, npr. „prosinac“. */
+  mjesec: string;
   onIshod: OznaciIshod;
 }
 
@@ -51,6 +52,7 @@ function SadrzajPregleda({
   financije,
   planovi,
   konstantnost,
+  mjesec,
   onIshod,
   onZatvori,
   hvatiste,
@@ -113,7 +115,7 @@ function SadrzajPregleda({
         </li>
       </ul>
 
-      <h3 className="podnaslov">Konstantnost · {nazivMjeseca(danasnjiDatum())}</h3>
+      <h3 className="podnaslov">Konstantnost · {mjesec}</h3>
       <KonstantnostPopis stavke={konstantnost} onIshod={onIshod} />
     </section>
   );

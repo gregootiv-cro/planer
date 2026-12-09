@@ -9,6 +9,8 @@ import {
   oznaciIshod,
   dogadaj,
   urediDogadaj,
+  urediTermin,
+  crtaDanas,
   zapocni,
   type PodaciJezgre,
   type PrvoPokretanje,
@@ -88,6 +90,35 @@ describe('Ishod', () => {
     expect(() => oznaciIshod(jednom, String(jednom.zadnjiId), '2026-12-01', 'odrađeno', SADA)).toThrow();
   });
 
+  it('termin promijenjen samo za sebe ostaje termin stavke i nosi svoj Ishod', () => {
+    let [p, id] = saTeretanom();
+    p = oznaciIshod(p, id, '2026-12-04', 'odrađeno', SADA);
+    p = urediTermin(p, id, '2026-12-04', { naziv: 'Teretana', dan: '2026-12-05', sat: '10:00' });
+    expect(oznake(p).slice(0, 3)).toEqual(['02 neoznačeno', '05 odrađeno', '07 neoznačeno']);
+    expect(konstantnost(p, SADA)[0].planirano).toBe(13);
+    const izdvojen = konstantnost(p, SADA)[0].termini[1].ishodZa!;
+    expect(izdvojen).not.toBe(id);
+    p = oznaciIshod(p, izdvojen, '2026-12-05', 'propušteno', SADA);
+    expect(oznake(p)[1]).toBe('05 propušteno');
+  });
+
+  it('na današnjoj crti prošli termin Ponavljajućeg Događaja nosi Ishod, budući i jednokratni ne', () => {
+    let [p, id] = saTeretanom();
+    p = dodajDogadaj(p, { naziv: 'Zubar', dan: '2026-12-09', sat: '10:00' });
+    const prije = crtaDanas(p, '2026-12-09T17:00');
+    expect(prije.map((s) => (s.vrsta === 'sada' ? 'sada' : `${s.dogadaj.naziv} ${s.ishod ?? '-'}`))).toEqual([
+      'Zubar -',
+      'sada',
+      'Teretana -',
+    ]);
+    p = oznaciIshod(p, id, '2026-12-09', 'odrađeno', SADA);
+    expect(crtaDanas(p, SADA).map((s) => (s.vrsta === 'sada' ? 'sada' : (s.ishod ?? '-')))).toEqual([
+      '-',
+      'odrađeno',
+      'sada',
+    ]);
+  });
+
   it('promjena Događaja čuva Ishode', () => {
     let [p, id] = saTeretanom();
     p = oznaciIshod(p, id, '2026-12-02', 'odrađeno', SADA);
@@ -131,6 +162,24 @@ describe('Konstantnost', () => {
   it('obrisani termini se ne planiraju', () => {
     const [p, id] = saTeretanom();
     expect(konstantnost(obrisiTermin(p, id, '2026-12-04'), SADA)[0].planirano).toBe(12);
+  });
+
+  it('Ponavljajuća Obaveza napravljena kasno: preskočeni termin je propušten i prekida niz', () => {
+    let p = dodajObavezu(podaci, {
+      naziv: 'Zalij cvijeće',
+      rok: '2026-12-01',
+      ponavljanje: { vrsta: 'Tjedno', dani: [2] },
+    });
+    p = oznaciGotovom(p, String(p.zadnjiId), '2026-12-10T09:00'); // sljedeća tek 15. 12.
+    const [k] = konstantnost(p, '2026-12-11T09:00');
+    expect(k.termini.map((t) => `${t.dan.slice(8)} ${t.oznaka}`)).toEqual([
+      '01 odrađeno',
+      '08 propušteno',
+      '15 dolazi',
+      '22 dolazi',
+      '29 dolazi',
+    ]);
+    expect(k).toMatchObject({ odradeno: 1, planirano: 5, niz: 0 });
   });
 
   it('Ponavljajuća Obaveza: svaka gotova je odrađen termin, a buduće dolaze', () => {

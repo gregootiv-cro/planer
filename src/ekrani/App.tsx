@@ -49,7 +49,7 @@ import { GlavniEkran, insetKartice, OtvoreniDio, type Dio } from './GlavniEkran'
 import { PlanoviPopis } from './PlanoviPopis';
 import { UnosPlana, type NovaStavkaPlana } from './UnosPlana';
 import { imeBoje, useBojaStranice } from './bojaStranice';
-import { danasnjiDatum, sat, trenutniTrenutak } from './datum';
+import { danasnjiDatum, nazivMjeseca, sat, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
@@ -166,6 +166,7 @@ function Glavno({
             financije={(r) => pregledFinancija(podaci, danas, r)}
             planovi={(r) => pregledPlanova(podaci, danas, r)}
             konstantnost={konstantnost(podaci, sada)}
+            mjesec={nazivMjeseca(danas)}
             onIshod={oznaciTermin}
           />
         </>

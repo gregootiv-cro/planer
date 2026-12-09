@@ -60,13 +60,11 @@ function Crta({
   onIshod: OznaciIshod;
 }) {
   if (crta.length === 0) return null;
-  // Ponavljajući Događaji iznad oznake „sada“ su prošli: uz njih je pitanje „Odrađeno?“.
-  const sada = crta.findIndex((s) => s.vrsta === 'sada');
   return (
     <section className="obaveze">
       <h2 className="podnaslov">Danas</h2>
       <ul aria-label="Danas" className="crta">
-        {crta.map((s, i) =>
+        {crta.map((s) =>
           s.vrsta === 'sada' ? (
             <li key="sada" className="sada">
               sada
@@ -80,10 +78,10 @@ function Crta({
                   <OznakaPonavljanja stavka={s.dogadaj} />
                 </span>
               </button>
-              {s.dogadaj.ponavljanje && i < sada && (
+              {s.ishod && (
                 <PitanjeIshoda
                   naziv={s.dogadaj.naziv}
-                  ishod={s.dogadaj.ishodi?.[s.dogadaj.dan] ?? 'neoznačeno'}
+                  ishod={s.ishod}
                   onIshod={(ishod) => onIshod(s.dogadaj.id, s.dogadaj.dan, ishod)}
                 />
               )}

@@ -57,11 +57,11 @@ Svojstvo **Obaveze**, **Događaja** ili **Računa** koji se redovito ponavlja (d
 _Izbjegavati_: navika (kao naziv stavke), rutina
 
 **Ishod**:
-Ono što se dogodilo s jednim terminom **Ponavljajućeg** događaja: odrađeno, propušteno ili neoznačeno. Neoznačeno nije propušteno.
+Ono što se dogodilo s jednim terminom **Ponavljajućeg** događaja: odrađeno, propušteno ili neoznačeno. Neoznačeno nije propušteno. Termin **Ponavljajuće** Obaveze odrađen je kad je Obaveza gotova, a propušten kad ga je preskočila kasno napravljena prethodna.
 _Izbjegavati_: status, rezultat
 
 **Konstantnost**:
-Koliko je termina jedne **Ponavljajuće** stavke odrađeno od planiranih u kalendarskom mjesecu (npr. 9/12), uz niz uzastopno odrađenih.
+Koliko je termina jedne **Ponavljajuće** stavke odrađeno od planiranih u kalendarskom mjesecu (npr. 9/12), uz niz uzastopno odrađenih. Termin promijenjen samo za sebe i dalje se broji.
 _Izbjegavati_: uspješnost, score, streak (kao glavni naziv)
 
 **Mjesec**:
