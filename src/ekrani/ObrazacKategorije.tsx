@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   GreskaJezgre,
-  KATEGORIJA_RAZNO_TROSKA,
+  smijeSePreimenovati,
   NAJDULJI_NAZIV_KATEGORIJE,
   type Kategorija,
   type NovaKategorija,
@@ -54,7 +54,7 @@ export function ObrazacKategorije({
         aria-label={natpis}
         placeholder={natpis}
         value={naziv}
-        readOnly={uredjena?.id === KATEGORIJA_RAZNO_TROSKA}
+        readOnly={uredjena !== undefined && !smijeSePreimenovati(uredjena.id)}
         maxLength={NAJDULJI_NAZIV_KATEGORIJE}
         autoComplete="off"
         autoFocus={!uredjena}

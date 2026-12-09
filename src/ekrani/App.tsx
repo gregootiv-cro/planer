@@ -45,6 +45,7 @@ import {
   urediKategoriju,
   vratiStavku,
   zapocni,
+  type Datum,
   type PodaciJezgre,
   type PromjenaStavke,
 } from '../jezgra';
@@ -114,6 +115,8 @@ function Glavno({
   /** Gdje je kartica otvorenog Dijela: iz nje se Dio otvara i u nju se zatvara. */
   const [odKartice, setOdKartice] = useState<string>();
   const [brziUnos, setBrziUnos] = useState<OtvoreniBrziUnos | null>(null);
+  /** Dan prikazan u otvorenim Financijama; null je danas. */
+  const [danFinancija, setDanFinancija] = useState<Datum | null>(null);
   /** Prozor za unos u Planove: nova Obaveza ili Događaj, ili postojeći (uređivanje). */
   const [unosPlana, setUnosPlana] = useState<UredjivanjePlana | 'novo' | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
@@ -206,6 +209,7 @@ function Glavno({
           odKartice={odKartice}
           onNatrag={() => {
             zatvoriPorukuBezPonisti();
+            setDanFinancija(null);
             setZatvaranje(otvoreno);
             setOtvoreno(null);
           }}
@@ -231,7 +235,11 @@ function Glavno({
                 onPoruka={(p) => (p.ponisti ? setPoruka(p) : javi(p.tekst))}
               />
               <DanasFinancije
-                danas={danasFinancije(podaci, danas)}
+                dan={danFinancija ?? danas}
+                danas={danas}
+                najraniji={podaci.zapoceto}
+                stavkeDana={danasFinancije(podaci, danFinancija ?? danas)}
+                onDan={(dan) => setDanFinancija(dan === danas ? null : dan)}
                 onUredi={(id) => {
                   zatvoriPorukuBezPonisti();
                   setBrziUnos({ id });

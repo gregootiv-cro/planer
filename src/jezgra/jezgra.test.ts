@@ -3,6 +3,7 @@ import {
   danasFinancije,
   dodajKategoriju,
   urediKategoriju,
+  smijeSePreimenovati,
   kategorijaPoNazivu,
   dodajStavku,
   jePostavljeno,
@@ -317,8 +318,8 @@ describe('Jezgra', () => {
     it('i dodana Kategorija se može preimenovati', () => {
       const p = dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' });
       const { id } = kategorijaPoNazivu(p, 'Hobi')!;
-      const q = urediKategoriju(p, id, { naziv: 'Sport', boja: '#1c7ed6' });
-      expect(kategorijeTroskova(q).at(-1)).toEqual({ id, naziv: 'Sport', boja: '#1c7ed6' });
+      const uredjeno = urediKategoriju(p, id, { naziv: 'Sport', boja: '#1c7ed6' });
+      expect(kategorijeTroskova(uredjeno).at(-1)).toEqual({ id, naziv: 'Sport', boja: '#1c7ed6' });
     });
 
     it('naziv mora biti upisan i ne smije biti tuđi; vlastiti naziv drukčijim slovima je u redu', () => {
@@ -329,16 +330,23 @@ describe('Jezgra', () => {
       expect(hrana(urediKategoriju(podaci, 'hrana', { naziv: 'HRANA', boja: '#000' })).naziv).toBe('HRANA');
     });
 
-    it('Razno se ne preimenuje (u nju ide sve ostalo), ali joj se može promijeniti boja', () => {
+    it('Razno, Računi i Pretplate zadržavaju naziv (pune se same), ali im se može promijeniti boja', () => {
       expect(() => urediKategoriju(podaci, 'razno', { naziv: 'Ostalo', boja: '#868e96' })).toThrow(
         'Razno se ne može preimenovati.',
       );
+      expect(() => urediKategoriju(podaci, 'racuni', { naziv: 'Struja', boja: '#000' })).toThrow(
+        'Računi se ne može preimenovati.',
+      );
+      expect(smijeSePreimenovati('pretplate')).toBe(false);
+      expect(smijeSePreimenovati('hrana')).toBe(true);
       const p = urediKategoriju(podaci, 'razno', { naziv: 'Razno', boja: '#000000' });
       expect(kategorijaPoNazivu(p, 'Razno')?.boja).toBe('#000000');
     });
 
     it('nepostojeća Kategorija je greška', () => {
-      expect(() => urediKategoriju(podaci, 'nema', { naziv: 'X', boja: '#000' })).toThrow();
+      expect(() => urediKategoriju(podaci, 'nema', { naziv: 'X', boja: '#000' })).toThrow(
+        'Kategorija nema ne postoji.',
+      );
     });
   });
 
@@ -781,6 +789,14 @@ describe('Jezgra', () => {
       expect(planoviDanas(p, danas).zaNapraviti).toEqual([]);
       p = vratiObavezu(p, obrisana);
       expect(p.obaveze).toEqual([obrisana]);
+    });
+
+    it('Poništi iz popisa (s izračunatim „kasni“) sprema samo Obavezu', () => {
+      let p = dodajObavezu(podaci, { naziv: 'Platiti vrtić', rok: '2026-12-05' });
+      const izPopisa = planoviDanas(p, danas).zaNapraviti[0];
+      expect(izPopisa.kasni).toBe(true);
+      p = vratiObavezu(obrisiObavezu(p, izPopisa.id), izPopisa);
+      expect(p.obaveze).toEqual([{ id: izPopisa.id, naziv: 'Platiti vrtić', rok: '2026-12-05' }]);
     });
 
     it('naziv je obavezan, sređen i najviše 60 znakova', () => {

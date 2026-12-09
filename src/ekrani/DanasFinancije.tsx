@@ -1,26 +1,67 @@
 import {
+  dodajDane,
   KATEGORIJA_UPISANOG_PRIHODA,
+  type Datum,
   type DanasFinancije as Upit,
   type Kategorija,
   type NoviPrijenos,
   type StavkaZaPrikaz,
 } from '../jezgra';
-import { sat } from './datum';
+import { danUTjednu, kratkiDatum, sat } from './datum';
 import { prikaziIznos } from './iznos';
 
-/** Današnje Financije: vremenska crta današnjih Troškova, Prihoda i Prijenosa i ukupno potrošeno. */
-export function DanasFinancije({ danas, onUredi }: { danas: Upit; onUredi: (id: string) => void }) {
+/** Financije jednog dana (zadano danas): vremenska crta Troškova, Prihoda i Prijenosa i ukupno potrošeno.
+ *  Strelicama se ide na ranije dane (najranije do dana prvog pokretanja), da se i starija Stavka može urediti. */
+export function DanasFinancije({
+  dan,
+  danas,
+  najraniji,
+  stavkeDana,
+  onDan,
+  onUredi,
+}: {
+  dan: Datum;
+  danas: Datum;
+  /** Dan prvog pokretanja; ranije se ne ide. */
+  najraniji?: Datum;
+  stavkeDana: Upit;
+  onDan: (dan: Datum) => void;
+  onUredi: (id: string) => void;
+}) {
+  const jeDanas = dan === danas;
+  const naziv = jeDanas ? 'Danas' : dan === dodajDane(danas, -1) ? 'Jučer' : `${danUTjednu(dan)} ${kratkiDatum(dan)}`;
   return (
     <>
       <h2 className="podnaslov">
-        <span>Danas</span>
-        <span className="broj">potrošeno {prikaziIznos(danas.potroseno)}</span>
+        <span className="dan-financija">
+          <button
+            type="button"
+            className="strelica-dana"
+            aria-label="Prethodni dan"
+            disabled={najraniji !== undefined && dan <= najraniji}
+            onClick={() => onDan(dodajDane(dan, -1))}
+          >
+            ‹
+          </button>
+          <span>{naziv}</span>
+          {!jeDanas && (
+            <button
+              type="button"
+              className="strelica-dana"
+              aria-label="Sljedeći dan"
+              onClick={() => onDan(dodajDane(dan, 1))}
+            >
+              ›
+            </button>
+          )}
+        </span>
+        <span className="broj">potrošeno {prikaziIznos(stavkeDana.potroseno)}</span>
       </h2>
-      {danas.stavke.length === 0 ? (
-        <p className="napomena">Danas još ništa nije upisano.</p>
+      {stavkeDana.stavke.length === 0 ? (
+        <p className="napomena">{jeDanas ? 'Danas još ništa nije upisano.' : 'Taj dan ništa nije upisano.'}</p>
       ) : (
-        <ul aria-label="Današnje Stavke" className="crta">
-          {danas.stavke.map((s) => (
+        <ul aria-label={jeDanas ? 'Današnje Stavke' : `Stavke: ${naziv}`} className="crta">
+          {stavkeDana.stavke.map((s) => (
             <RedCrte key={s.id} stavka={s} onUredi={() => onUredi(s.id)} />
           ))}
         </ul>

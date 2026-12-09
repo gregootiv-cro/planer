@@ -139,3 +139,31 @@ test('uređivanje Prihoda: novi iznos i Novčanik mijenjaju Stanja; brisanje i P
   await expect(stanja).toHaveText(['Tekući840 €', 'Gotovina50 €', 'Štedni2.000 €']);
   await expect(stavke(page)).toHaveText(['10:00Prihod+40 €']);
 });
+
+test('strelicom se ide na raniji dan i tamo se Stavka može urediti', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
+  await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prihod' }).tap();
+  const novi = page.getByRole('dialog', { name: 'Novi Prihod' });
+  await upisi(novi, '100');
+  await novi.getByRole('button', { name: 'Spremi' }).tap();
+  await expect(novi).toBeHidden();
+
+  // Sutradan: jučerašnji Prihod se nalazi strelicom i uređuje.
+  await page.clock.setFixedTime(new Date('2026-12-08T10:00:00'));
+  await page.reload();
+  await otvori(page, 'Financije');
+  await expect(page.getByRole('button', { name: 'Sljedeći dan' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Prethodni dan' }).tap();
+  const jucer = page.getByRole('list', { name: 'Stavke: Jučer' });
+  await expect(jucer.getByRole('listitem')).toHaveText(['10:00Prihod+100 €']);
+  await jucer.getByRole('button').tap();
+  const uredi = page.getByRole('dialog', { name: 'Uredi Prihod' });
+  await upisi(uredi, '60');
+  await uredi.getByRole('button', { name: 'Spremi' }).tap();
+  await expect(jucer.getByRole('listitem')).toHaveText(['10:00Prihod+60 €']);
+
+  // Prije prvog pokretanja se ne ide; strelica natrag vraća na Danas.
+  await expect(page.getByRole('button', { name: 'Prethodni dan' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Sljedeći dan' }).tap();
+  await expect(page.getByText('Danas još ništa nije upisano.')).toBeVisible();
+});

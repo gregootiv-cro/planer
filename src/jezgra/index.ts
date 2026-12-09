@@ -215,7 +215,7 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   /** Kategorije troškova koje je korisnik dodao; žive samo na uređaju. */
   readonly dodaneKategorije?: readonly Kategorija[];
   /** Novi naziv i boja početnih Kategorija troškova koje je korisnik uredio (po id-u). */
-  readonly uredjenePocetneKategorije?: Readonly<Record<string, NovaKategorija>>;
+  readonly uredjenePocetneKategorije?: Readonly<Record<string, NazivIBoja>>;
   readonly obaveze?: readonly Obaveza[];
   readonly dogadaji?: readonly Dogadaj[];
   readonly racuni?: readonly Racun[];
@@ -338,7 +338,9 @@ function provjerenaPromjena(podaci: PodaciJezgre, promjena: PromjenaStavke): Pro
 
 export const NAJDULJI_NAZIV_KATEGORIJE = 20;
 
-export type NovaKategorija = Omit<Kategorija, 'id'>;
+/** Ono što korisnik upisuje za Kategoriju (novu ili postojeću). */
+export type NazivIBoja = Omit<Kategorija, 'id'>;
+export type NovaKategorija = NazivIBoja;
 
 /** „  Ho   bi “ → „Ho bi“ */
 function srediNaziv(naziv: string): string {
@@ -353,13 +355,18 @@ export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): Pod
   return { ...podaci, dodaneKategorije: [...(podaci.dodaneKategorije ?? []), kategorija], zadnjiId: id };
 }
 
-/** Novi naziv i boja Kategorije troškova; Stavke pamte id, pa ostaju u njoj. Razno zadržava naziv. */
-export function urediKategoriju(podaci: PodaciJezgre, id: string, promjena: NovaKategorija): PodaciJezgre {
+/** Razno, Računi i Pretplate pune se same (Usklađivanje, plaćanje Računa, potvrda plaće), pa zadržavaju naziv. */
+export function smijeSePreimenovati(idKategorije: string): boolean {
+  return ![KATEGORIJA_RAZNO_TROSKA, KATEGORIJA_RACUNA, KATEGORIJA_PRETPLATA].includes(idKategorije);
+}
+
+/** Novi naziv i boja Kategorije troškova; Stavke pamte id, pa ostaju u njoj. */
+export function urediKategoriju(podaci: PodaciJezgre, id: string, promjena: NazivIBoja): PodaciJezgre {
   const stara = kategorijeTroskova(podaci).find((k) => k.id === id);
   if (!stara) throw new Error(`Kategorija ${id} ne postoji.`);
   const naziv = provjereniNazivKategorije(podaci, promjena.naziv, id);
-  if (id === KATEGORIJA_RAZNO_TROSKA && naziv !== stara.naziv) {
-    throw new GreskaJezgre('Razno se ne može preimenovati.');
+  if (!smijeSePreimenovati(id) && naziv !== stara.naziv) {
+    throw new GreskaJezgre(`${stara.naziv} se ne može preimenovati.`);
   }
   const uredjena = { naziv, boja: promjena.boja };
   const dodane = podaci.dodaneKategorije ?? [];
@@ -403,9 +410,11 @@ export function obrisiObavezu(podaci: PodaciJezgre, id: string): PodaciJezgre {
 }
 
 /** Vraća obrisanu Obavezu točno kakva je bila (Poništi). */
-export function vratiObavezu(podaci: PodaciJezgre, obrisana: Obaveza): PodaciJezgre {
+export function vratiObavezu(podaci: PodaciJezgre, obrisana: Obaveza | ObavezaZaPrikaz): PodaciJezgre {
   if (obaveze(podaci).some((o) => o.id === obrisana.id)) throw new Error(`Obaveza ${obrisana.id} već postoji.`);
-  return { ...podaci, obaveze: [...obaveze(podaci), obrisana] };
+  // Iz popisa stiže s izračunatim „kasni“; sprema se samo ono što Obaveza jest.
+  const { kasni: _, ...obaveza } = obrisana as ObavezaZaPrikaz;
+  return { ...podaci, obaveze: [...obaveze(podaci), obaveza] };
 }
 
 /** Pravila za naziv i rok, ista pri dodavanju i uređivanju. */
