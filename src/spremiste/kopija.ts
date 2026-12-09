@@ -1,8 +1,8 @@
 // Sigurnosna kopija: svi podaci Jezgre u jednoj datoteci, s oznakom i verzijom formata.
-import { jePostavljeno, type PodaciJezgre } from '../jezgra';
+import { jePostavljeno, type Datum, type PodaciJezgre } from '../jezgra';
 
 const FORMAT_KOPIJE = 'otiv-kopija';
-/** Raste kad se promijeni oblik podataka u datoteci; starije verzije se i dalje moraju moći uvesti. */
+/** Raste kad se promijeni oblik podataka u datoteci (tada procitajKopiju dobiva prijelaz sa starije verzije). */
 export const VERZIJA_KOPIJE = 1;
 
 /** Datoteka ne može biti uvezena; poruka je za korisnika. */
@@ -34,11 +34,15 @@ export function procitajKopiju(tekst: string): PodaciJezgre {
     throw new GreskaKopije('Kopija je iz novije verzije aplikacije. Osvježi aplikaciju pa pokušaj ponovo.');
   }
   const { podaci } = kopija;
-  if (!podaci || !Array.isArray(podaci.stavke) || !jePostavljeno(podaci)) throw nijeKopija;
+  const popisi = [podaci?.stavke, podaci?.obaveze, podaci?.dogadaji, podaci?.racuni, podaci?.pretplate];
+  if (!podaci || !Array.isArray(podaci.stavke) || popisi.some((p) => p !== undefined && !Array.isArray(p))) {
+    throw nijeKopija;
+  }
+  if (!jePostavljeno(podaci)) throw nijeKopija;
   return podaci;
 }
 
 /** Ime datoteke: „otiv-kopija-2026-12-09.json“. */
-export function imeDatotekeKopije(danas: string): string {
+export function imeDatotekeKopije(danas: Datum): string {
   return `${FORMAT_KOPIJE}-${danas}.json`;
 }

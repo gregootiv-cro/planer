@@ -32,7 +32,7 @@ export function Brisanje({
   }
 
   return potvrda ? (
-    <div className="potvrda-brisanja">
+    <div className="potvrda">
       <span>{pitanje}</span>
       <button type="button" className="poveznica" onClick={() => setPotvrda(false)}>
         Ne briši

@@ -11,6 +11,7 @@ import {
   type PodaciJezgre,
 } from '../jezgra';
 import { trenutniTrenutak } from './datum';
+import type { Izvrsi } from './izvrsi';
 import { prikaziIznos, tekstIznosa } from './iznos';
 import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
 import type { Poruka } from './poruka';
@@ -23,7 +24,7 @@ export function StanjaNovcanika({
   onPoruka,
 }: {
   podaci: PodaciJezgre;
-  izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<PodaciJezgre>;
+  izvrsi: Izvrsi;
   onPoruka: (p: Poruka) => void;
 }) {
   const [uskladuje, setUskladuje] = useState<Novcanik | null>(null);

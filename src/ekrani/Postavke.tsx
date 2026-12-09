@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import type { PodaciJezgre } from '../jezgra';
+import { datumTrenutka, type PodaciJezgre } from '../jezgra';
 import { GreskaKopije, procitajKopiju } from '../spremiste/kopija';
-import { kratkiDatum } from './datum';
+import { danasnjiDatum, kratkiDatum, trenutniTrenutak } from './datum';
+import type { Izvrsi } from './izvrsi';
 import { izveziPodatke } from './izvoz';
 import type { Poruka } from './poruka';
 import { Prozor } from './Prozor';
@@ -14,7 +15,7 @@ export function Postavke({
   onZatvori,
 }: {
   podaci: PodaciJezgre;
-  izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<PodaciJezgre>;
+  izvrsi: Izvrsi;
   onPoruka: (p: Poruka) => void;
   onZatvori: () => void;
 }) {
@@ -23,13 +24,11 @@ export function Postavke({
   const [zaUvoz, setZaUvoz] = useState<PodaciJezgre | null>(null);
   const [greska, setGreska] = useState<string | null>(null);
 
-  async function izvezi() {
+  function izvezi() {
     setGreska(null);
-    try {
-      if (await izveziPodatke(podaci, izvrsi)) onPoruka({ tekst: 'Podaci su izvezeni.' });
-    } catch {
-      setGreska('Izvoz nije uspio. Pokušaj ponovo.');
-    }
+    return izveziPodatke(podaci, { sada: trenutniTrenutak(), danas: danasnjiDatum() }, izvrsi, (tekst) =>
+      onPoruka({ tekst }),
+    );
   }
 
   async function procitaj(datoteka: File | undefined) {
@@ -62,7 +61,7 @@ export function Postavke({
       </p>
       <p className="sitno" aria-label="Zadnji izvoz">
         {podaci.zadnjiIzvoz
-          ? `Zadnji izvoz: ${kratkiDatum(podaci.zadnjiIzvoz.slice(0, 10))}`
+          ? `Zadnji izvoz: ${kratkiDatum(datumTrenutka(podaci.zadnjiIzvoz))}`
           : 'Još nisi izvezao podatke.'}
       </p>
       <button type="button" className="glavni" onClick={izvezi}>
@@ -70,10 +69,10 @@ export function Postavke({
       </button>
 
       {zaUvoz ? (
-        <div className="potvrda-brisanja" role="group" aria-label="Potvrda uvoza">
+        <div className="potvrda" role="group" aria-label="Potvrda uvoza">
           <span>
             Uvoz zamjenjuje sve sadašnje podatke kopijom
-            {zaUvoz.zadnjiIzvoz ? ` od ${kratkiDatum(zaUvoz.zadnjiIzvoz.slice(0, 10))}` : '.'} Nastaviti?
+            {zaUvoz.zadnjiIzvoz ? ` od ${kratkiDatum(datumTrenutka(zaUvoz.zadnjiIzvoz))}` : '.'} Nastaviti?
           </span>
           <button type="button" className="poveznica" onClick={() => setZaUvoz(null)}>
             Ne uvozi

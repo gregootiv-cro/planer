@@ -712,7 +712,7 @@ html[data-otvoreno] .cip i {
   font-weight: 600;
 }
 
-.potvrda-brisanja {
+.potvrda {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -720,7 +720,7 @@ html[data-otvoreno] .cip i {
   padding: 10px 0;
 }
 
-.potvrda-brisanja span {
+.potvrda span {
   flex: 1;
   font-weight: 600;
 }

@@ -52,6 +52,7 @@ import {
 } from '../jezgra';
 import type { Spremiste } from '../spremiste';
 import { BlokSlobodno } from './BlokSlobodno';
+import type { Izvrsi } from './izvrsi';
 import { BrziUnos } from './BrziUnos';
 import { DanasFinancije, nazivStavke } from './DanasFinancije';
 import { GlavniEkran, insetKartice, OtvoreniDio, type Dio } from './GlavniEkran';
@@ -101,13 +102,7 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
   return <Glavno podaci={podaci} izvrsi={izvrsi} />;
 }
 
-function Glavno({
-  podaci,
-  izvrsi,
-}: {
-  podaci: PodaciJezgre;
-  izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<PodaciJezgre>;
-}) {
+function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
   /** Glavni ekran (null) ili Dio otvoren preko cijelog ekrana. */
   const [otvoreno, setOtvoreno] = useState<Dio | null>(null);
   /** Pregled preko Glavnog ekrana. */
@@ -169,11 +164,7 @@ function Glavno({
               zatvoriPorukuBezPonisti();
               setPostavke(true);
             }}
-            onIzvezi={() =>
-              izveziPodatke(podaci, izvrsi)
-                .then((izvezeno) => izvezeno && javi('Podaci su izvezeni.'))
-                .catch(() => javi('Izvoz nije uspio. Pokušaj ponovo.'))
-            }
+            onIzvezi={() => izveziPodatke(podaci, { sada: trenutniTrenutak(), danas }, izvrsi, javi)}
             onOtvori={(dio, kartica) => {
               zatvoriPorukuBezPonisti();
               setOdKartice(insetKartice(kartica));

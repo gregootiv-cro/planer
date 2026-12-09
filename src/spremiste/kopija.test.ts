@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dodajKategoriju, dodajObavezu, dodajStavku, noviPodaci, zapocni } from '../jezgra';
-import { memorijskoSpremiste } from './index';
+import 'fake-indexeddb/auto';
+import { indexedDbSpremiste, memorijskoSpremiste } from './index';
 import { GreskaKopije, procitajKopiju, sigurnosnaKopija, VERZIJA_KOPIJE } from './kopija';
 
 const podaci = dodajObavezu(
@@ -26,9 +27,12 @@ const podaci = dodajObavezu(
 );
 
 describe('Sigurnosna kopija', () => {
-  it('izvoz pa uvoz u novo Spremište vraća identično stanje', async () => {
+  it.each([
+    ['u memoriji', memorijskoSpremiste],
+    ['IndexedDB', () => indexedDbSpremiste('planer-test-kopija')],
+  ])('izvoz pa uvoz u novo Spremište (%s) vraća identično stanje', async (_ime, stvori) => {
     const datoteka = sigurnosnaKopija(podaci);
-    const novo = memorijskoSpremiste();
+    const novo = stvori();
     await novo.spremi(procitajKopiju(datoteka));
     expect(await novo.ucitaj()).toEqual(podaci);
   });
@@ -45,6 +49,8 @@ describe('Sigurnosna kopija', () => {
     expect(() => procitajKopiju(JSON.stringify({ format: 'otiv-kopija', verzija: 1, podaci: {} }))).toThrow(
       'Ovo nije sigurnosna kopija Otiva.',
     );
+    const ostecena = JSON.stringify({ format: 'otiv-kopija', verzija: 1, podaci: { ...podaci, obaveze: 'x' } });
+    expect(() => procitajKopiju(ostecena)).toThrow('Ovo nije sigurnosna kopija Otiva.');
   });
 
   it('odbija noviju verziju formata nego što aplikacija zna', () => {

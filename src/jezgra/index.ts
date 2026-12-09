@@ -395,7 +395,7 @@ export function zabiljeziIzvoz(podaci: PodaciJezgre, sada: Trenutak): PodaciJezg
 }
 
 /** Koliko dana smije proći od zadnjeg izvoza (ili od prvog pokretanja) prije podsjetnika. */
-export const DANA_DO_PODSJETNIKA_NA_IZVOZ = 7;
+const DANA_DO_PODSJETNIKA_NA_IZVOZ = 7;
 
 /** Podsjetnik na izvoz: zadnji izvoz (ili, bez njega, prvo pokretanje) stariji je od 7 dana. */
 export function trebaPodsjetitiNaIzvoz(podaci: PodaciJezgre, danas: Datum): boolean {
@@ -1796,7 +1796,7 @@ function datumStavke(s: Stavka): Datum {
   return datumTrenutka(s.kada);
 }
 
-function datumTrenutka(t: Trenutak): Datum {
+export function datumTrenutka(t: Trenutak): Datum {
   return t.slice(0, 10);
 }
 

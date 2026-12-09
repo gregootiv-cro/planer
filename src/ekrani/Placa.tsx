@@ -13,6 +13,7 @@ import {
   type Trenutak,
 } from '../jezgra';
 import { kratkiDatum, trenutniTrenutak } from './datum';
+import type { Izvrsi } from './izvrsi';
 import { prikaziIznos, tekstIznosa } from './iznos';
 import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
 import type { Poruka } from './poruka';
@@ -32,7 +33,7 @@ export function OcekivanaPlacaBlok({
 }: {
   podaci: PodaciJezgre;
   danas: Datum;
-  izvrsi: (naredba: (p: PodaciJezgre) => PodaciJezgre) => Promise<PodaciJezgre>;
+  izvrsi: Izvrsi;
   onPoruka: (p: Poruka) => void;
 }) {
   const [korak, setKorak] = useState<Korak | null>(null);
