@@ -1881,12 +1881,11 @@ html[data-otvoreno] body {
   opacity: 0.35;
 }
 
-/* Glavni ekran: Postavke gore lijevo, nenametljivo */
+/* Glavni ekran: Postavke (zupčanik) gore lijevo, nenametljivo */
 .gumb-postavki {
+  display: flex;
   color: var(--mut);
-  font-size: 15px;
-  font-weight: 600;
-  padding: 10px 0;
+  padding: 9px 9px 9px 0;
 }
 
 /* Glavni ekran: podsjetnik na sigurnosnu kopiju */
@@ -1916,4 +1915,96 @@ html[data-otvoreno] body {
 
 .naslov-odjeljka.odvojeno {
   margin-top: 28px;
+}
+
+/* Financije: bijela crta između Stanja i Računa/Pretplata */
+.razdjelnik {
+  border: 0;
+  border-top: 1.5px solid var(--bijela);
+  margin: 18px 0;
+}
+
+/* Planovi: oblačić Shopping liste */
+.oblacic-shopping {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  margin: 6px 0 22px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  color: inherit;
+  text-align: left;
+}
+
+.naslov-oblacica {
+  font-weight: 600;
+  font-size: 17px;
+}
+
+/* Shopping lista */
+.ducan {
+  margin-bottom: 18px;
+}
+
+.artikli {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.artikli li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.artikli label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.artikli input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--acc);
+}
+
+.artikli li.kupljeno span {
+  text-decoration: line-through;
+  color: var(--mut);
+}
+
+.artikli .makni {
+  width: 36px;
+  height: 36px;
+  color: var(--mut);
+  font-size: 20px;
+}
+
+.upis {
+  display: flex;
+  gap: 8px;
+}
+
+.upis .polje-opis {
+  flex: 1;
+  margin: 0;
+}
+
+.makni-kupljeno {
+  display: block;
+  margin: 0 auto 8px;
+}
+
+.ducan .obrisi {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px;
 }

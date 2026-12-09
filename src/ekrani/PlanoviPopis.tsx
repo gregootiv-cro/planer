@@ -20,15 +20,27 @@ interface Radnje {
 export function PlanoviPopis({
   planovi,
   crta,
+  shoppingLista,
   ...radnje
-}: { planovi: PlanoviDanas; crta: readonly StavkaCrte[] } & Radnje) {
+}: {
+  planovi: PlanoviDanas;
+  crta: readonly StavkaCrte[];
+  /** Oblačić Shopping liste, između vremenske crte i Obaveza za napraviti. */
+  shoppingLista: React.ReactNode;
+} & Radnje) {
   const { zaNapraviti, bezRoka, sljedeciDani, kasnije } = planovi;
   if (crta.length + zaNapraviti.length + bezRoka.length + sljedeciDani.length + kasnije.length === 0) {
-    return <p className="napomena">{PORUKA_PRAZNI_PLANOVI}</p>;
+    return (
+      <>
+        <p className="napomena">{PORUKA_PRAZNI_PLANOVI}</p>
+        {shoppingLista}
+      </>
+    );
   }
   return (
     <>
       <Crta crta={crta} onUredi={radnje.onUrediDogadaj} onIshod={radnje.onIshod} />
+      {shoppingLista}
       <Popis naslov="Za napraviti" stavke={zaNapraviti.map(kaoStavka)} {...radnje} />
       <Popis naslov="Bez roka" stavke={bezRoka.map(kaoStavka)} {...radnje} />
       {sljedeciDani.map((d: DanPlana) => (

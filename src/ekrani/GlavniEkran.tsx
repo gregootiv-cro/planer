@@ -35,8 +35,8 @@ export function GlavniEkran({
   return (
     <main className="glavni-ekran">
       <header className="zaglavlje">
-        <button type="button" className="gumb-postavki" onClick={onPostavke}>
-          Postavke
+        <button type="button" className="gumb-postavki" aria-label="Postavke" onClick={onPostavke}>
+          <Zupcanik />
         </button>
         <h1 className="ime-aplikacije">otiv</h1>
       </header>
@@ -77,6 +77,27 @@ export function GlavniEkran({
         <SazetakPlanova planovi={planovi} sljedeci={sljedeciDogadaj} />
       </button>
     </main>
+  );
+}
+
+/** Ikona Postavki. */
+function Zupcanik() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="26"
+      height="26"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <circle cx="12" cy="12" r="3.2" />
+      <path
+        strokeLinejoin="round"
+        d="M10.3 2.5h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"
+      />
+    </svg>
   );
 }
 

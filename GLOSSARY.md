@@ -42,6 +42,17 @@ _Izbjegavati_: statistika, izvještaj
 Ono što se u **Pregledu** bira: Danas, Tjedan, **Mjesec** ili Godina.
 _Izbjegavati_: raspon, period
 
+**Shopping lista**:
+Popis stvari za kupiti, podijeljen po **Dućanima**; oblačić u **Planovima** između vremenske crte i Obaveza za napraviti. Kupljeno se označi kvačicom (ide na kraj Dućana), a „Makni kupljeno“ ga briše. Nije **Stavka**.
+_Izbjegavati_: popis za kupovinu, košarica
+
+**Dućan**:
+Mjesto kupnje na **Shopping listi** (npr. Konzum, IKEA) sa svojim **Artiklima**; naziv je jedinstven.
+
+**Artikl**:
+Jedna stvar za kupiti u jednom **Dućanu** (npr. mlijeko); ima kvačicu kupljeno.
+_Izbjegavati_: namirnica (nije uvijek hrana), stavka
+
 ### Vrijeme
 
 **Obaveza**:

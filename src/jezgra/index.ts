@@ -220,6 +220,8 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly dogadaji?: readonly Dogadaj[];
   readonly racuni?: readonly Racun[];
   readonly pretplate?: readonly Pretplata[];
+  /** Shopping lista: Dućani, svaki sa svojim Artiklima. */
+  readonly ducani?: readonly Ducan[];
   /** Kada je zadnji put napravljena sigurnosna kopija (Izvezi podatke). */
   readonly zadnjiIzvoz?: Trenutak;
   /** Dan prvog pokretanja: prva Očekivana plaća je prvi dan plaće od tada. */
@@ -403,6 +405,103 @@ export function kreniIspocetkaSFinancijama(podaci: PodaciJezgre, danas: Datum): 
     racuni: popis(podaci, 'racuni').filter((r) => !trosakPlacanja(podaci, r)),
     zapoceto: danas,
   };
+}
+
+// ── Shopping lista ──
+
+/** Nešto što treba kupiti, u jednom Dućanu. */
+export interface Artikl {
+  readonly id: string;
+  readonly naziv: string;
+  readonly kupljeno?: boolean;
+}
+
+/** Dućan na Shopping listi i Artikli koje u njemu treba kupiti. */
+export interface Ducan {
+  readonly id: string;
+  readonly naziv: string;
+  readonly artikli: readonly Artikl[];
+}
+
+export interface ShoppingLista {
+  /** Dućani redom kojim su dodani; u svakom kupljeni Artikli idu na kraj. */
+  readonly ducani: readonly (Ducan & { readonly artikli: readonly (Artikl & { readonly kupljeno: boolean })[] })[];
+  /** Koliko Artikala još nije kupljeno. */
+  readonly zaKupiti: number;
+}
+
+export const NAJDULJI_NAZIV_DUCANA = 30;
+export const NAJDULJI_NAZIV_ARTIKLA = 60;
+
+function ducani(podaci: PodaciJezgre): readonly Ducan[] {
+  return podaci.ducani ?? [];
+}
+
+export function shoppingLista(podaci: PodaciJezgre): ShoppingLista {
+  const sviDucani = ducani(podaci).map((d) => {
+    const artikli = d.artikli.map((a) => ({ ...a, kupljeno: a.kupljeno === true }));
+    return { ...d, artikli: [...artikli.filter((a) => !a.kupljeno), ...artikli.filter((a) => a.kupljeno)] };
+  });
+  const zaKupiti = sviDucani.reduce((n, d) => n + d.artikli.filter((a) => !a.kupljeno).length, 0);
+  return { ducani: sviDucani, zaKupiti };
+}
+
+export function dodajDucan(podaci: PodaciJezgre, upisan: string): PodaciJezgre {
+  const naziv = srediNaziv(upisan);
+  if (!naziv) throw new GreskaJezgre('Upiši naziv Dućana.');
+  if (naziv.length > NAJDULJI_NAZIV_DUCANA) {
+    throw new GreskaJezgre(`Naziv Dućana može imati najviše ${NAJDULJI_NAZIV_DUCANA} znakova.`);
+  }
+  const isti = ducani(podaci).find((d) => d.naziv.toLocaleLowerCase('hr') === naziv.toLocaleLowerCase('hr'));
+  if (isti) throw new GreskaJezgre(`Dućan ${isti.naziv} već postoji.`);
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  return { ...podaci, ducani: [...ducani(podaci), { id: `d${id}`, naziv, artikli: [] }], zadnjiId: id };
+}
+
+export function obrisiDucan(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  if (!ducani(podaci).some((d) => d.id === id)) throw new Error(`Dućan ${id} ne postoji.`);
+  return { ...podaci, ducani: ducani(podaci).filter((d) => d.id !== id) };
+}
+
+/** Poništi brisanja: Dućan se vraća sa svim Artiklima na isto mjesto. */
+export function vratiDucan(podaci: PodaciJezgre, obrisan: Ducan, mjesto: number): PodaciJezgre {
+  if (ducani(podaci).some((d) => d.id === obrisan.id)) throw new Error(`Dućan ${obrisan.id} već postoji.`);
+  const popis = [...ducani(podaci)];
+  popis.splice(mjesto, 0, obrisan);
+  return { ...podaci, ducani: popis };
+}
+
+export function dodajArtikl(podaci: PodaciJezgre, idDucana: string, upisan: string): PodaciJezgre {
+  const naziv = srediNaziv(upisan);
+  if (!naziv) throw new GreskaJezgre('Upiši što trebaš kupiti.');
+  if (naziv.length > NAJDULJI_NAZIV_ARTIKLA) {
+    throw new GreskaJezgre(`Može imati najviše ${NAJDULJI_NAZIV_ARTIKLA} znakova.`);
+  }
+  if (!ducani(podaci).some((d) => d.id === idDucana)) throw new Error(`Dućan ${idDucana} ne postoji.`);
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  return {
+    ...promijeniArtikle(podaci, (d) => (d.id === idDucana ? [...d.artikli, { id: `a${id}`, naziv }] : d.artikli)),
+    zadnjiId: id,
+  };
+}
+
+export function oznaciKupljeno(podaci: PodaciJezgre, idArtikla: string, kupljeno: boolean): PodaciJezgre {
+  return promijeniArtikle(podaci, (d) =>
+    d.artikli.map((a) => (a.id === idArtikla ? { id: a.id, naziv: a.naziv, ...(kupljeno && { kupljeno }) } : a)),
+  );
+}
+
+export function obrisiArtikl(podaci: PodaciJezgre, idArtikla: string): PodaciJezgre {
+  return promijeniArtikle(podaci, (d) => d.artikli.filter((a) => a.id !== idArtikla));
+}
+
+/** Makni kupljeno: briše sve kupljene Artikle iz svih Dućana. */
+export function obrisiKupljeno(podaci: PodaciJezgre): PodaciJezgre {
+  return promijeniArtikle(podaci, (d) => d.artikli.filter((a) => !a.kupljeno));
+}
+
+function promijeniArtikle(podaci: PodaciJezgre, novi: (d: Ducan) => readonly Artikl[]): PodaciJezgre {
+  return { ...podaci, ducani: ducani(podaci).map((d) => ({ ...d, artikli: novi(d) })) };
 }
 
 /** Bilježi izvoz (sigurnosnu kopiju); kopija se radi od podataka s tim zapisom, pa uvoz vraća isto stanje. */

@@ -64,6 +64,7 @@ import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
 import { Postavke } from './Postavke';
+import { ShoppingListaProzor, ShoppingOblacic } from './ShoppingLista';
 import { izveziPodatke } from './izvoz';
 import { StanjaNovcanika } from './StanjaNovcanika';
 import { OcekivanaPlacaBlok } from './Placa';
@@ -72,13 +73,17 @@ import type { Poruka } from './poruka';
 
 export function App({ spremiste }: { spremiste: Spremiste }) {
   const [podaci, setPodaci] = useState<PodaciJezgre | null>(null);
-  // Najnoviji podaci, da naredba pokrenuta kasnije (npr. Poništi) ne radi nad starima.
+  // Najnoviji podaci (mijenjaju se samo učitavanjem i naredbama), da naredba pokrenuta kasnije
+  // (npr. Poništi) ili odmah nakon druge ne radi nad starima.
   const najnoviji = useRef<PodaciJezgre | null>(null);
-  najnoviji.current = podaci;
 
   useEffect(() => {
     let aktivno = true;
-    spremiste.ucitaj().then((ucitano) => aktivno && setPodaci(ucitano ?? noviPodaci()));
+    spremiste.ucitaj().then((ucitano) => {
+      if (!aktivno) return;
+      najnoviji.current = ucitano ?? noviPodaci();
+      setPodaci(najnoviji.current);
+    });
     return () => {
       aktivno = false;
     };
@@ -88,10 +93,18 @@ export function App({ spremiste }: { spremiste: Spremiste }) {
 
   /** Izvrši naredbu Jezgre, spremi rezultat i prikaži ga. Greške Jezgre idu pozivatelju. */
   const izvrsi = async (naredba: (p: PodaciJezgre) => PodaciJezgre) => {
-    const novi = naredba(najnoviji.current!);
-    await spremiste.spremi(novi);
+    const prije = najnoviji.current!;
+    const novi = naredba(prije);
+    // Odmah postaje najnovije, da sljedeća brza naredba (npr. druga kvačica) ne radi nad starim podacima;
+    // na ekranu se vidi tek kad je spremljeno.
     najnoviji.current = novi;
-    setPodaci(novi);
+    try {
+      await spremiste.spremi(novi);
+    } catch (e) {
+      if (najnoviji.current === novi) najnoviji.current = prije;
+      throw e;
+    }
+    setPodaci(najnoviji.current);
     return novi;
   };
 
@@ -119,6 +132,7 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
   const [unosPlana, setUnosPlana] = useState<UredjivanjePlana | 'novo' | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
   const [postavke, setPostavke] = useState(false);
+  const [shopping, setShopping] = useState(false);
   useOsvjeziSvakeMinute();
   const danas = danasnjiDatum();
   const sada = trenutniTrenutak();
@@ -233,6 +247,8 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
                 izvrsi={izvrsi}
                 onPoruka={(p) => (p.ponisti ? setPoruka(p) : javi(p.tekst))}
               />
+              {/* Iznad su Stanja (novac koji imaš), ispod Računi i Pretplate (novac koji odlazi). */}
+              <hr className="razdjelnik" />
               <RacuniIPretplate
                 podaci={podaci}
                 danas={danas}
@@ -255,6 +271,15 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
             <PlanoviPopis
               planovi={planoviDanas(podaci, danas)}
               crta={crtaDanas(podaci, sada)}
+              shoppingLista={
+                <ShoppingOblacic
+                  podaci={podaci}
+                  onOtvori={() => {
+                    zatvoriPorukuBezPonisti();
+                    setShopping(true);
+                  }}
+                />
+              }
               onUrediObavezu={(obaveza) => {
                 zatvoriPorukuBezPonisti();
                 setUnosPlana({ vrsta: 'Obaveza', stavka: obaveza });
@@ -377,6 +402,14 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
               });
             })
           }
+        />
+      )}
+      {shopping && (
+        <ShoppingListaProzor
+          podaci={podaci}
+          izvrsi={izvrsi}
+          onPoruka={(p) => setPoruka(p)}
+          onZatvori={() => setShopping(false)}
         />
       )}
       {postavke && (
