@@ -1187,7 +1187,7 @@ export interface PlanoviDanas {
 export function planoviDanas(podaci: PodaciJezgre, danas: Datum): PlanoviDanas {
   const vidljive = obaveze(podaci)
     .filter((o) => !o.gotova || datumGotove(o) === danas)
-    .map((o) => ({ ...o, kasni: !o.gotova && o.rok !== undefined && o.rok < danas }))
+    .map((o) => zaPrikazObaveze(o, danas))
     .sort((a, b) => (a.rok ?? '').localeCompare(b.rok ?? ''));
   const zaNapraviti = vidljive.filter((o) => o.rok !== undefined && o.rok <= danas);
   // Buduće Stavke po datumu: na isti dan prvo Događaji (po satu), pa Obaveze.
@@ -1364,48 +1364,47 @@ export interface DanTjedna {
   readonly stavke: readonly StavkaPlana[];
 }
 
-/** Tjedan od ponedjeljka do nedjelje: Obaveze bez roka na vrhu, raspored i potrošnja po danima. */
+/** Tjedan od ponedjeljka do nedjelje: Obaveze bez roka na vrhu, Planovi i potrošnja po danima. */
 export interface Tjedan {
-  /** Obaveze bez roka koje nisu gotove ili su gotove ovaj Tjedan. */
+  /** Obaveze bez roka koje nisu gotove ili su gotove ovaj Tjedan (u Planovima danas: samo danas). */
   readonly bezRoka: readonly ObavezaZaPrikaz[];
+  /** Obaveze s rokom prije ovog Tjedna koje još nisu gotove. */
+  readonly kasneOdPrije: readonly ObavezaZaPrikaz[];
   readonly dani: readonly DanTjedna[];
-  /** Zbroj Troškova cijelog Tjedna. */
-  readonly potroseno: Iznos;
 }
 
 export function tjedan(podaci: PodaciJezgre, danas: Datum): Tjedan {
   const od = ponedjeljak(danas);
-  const do_ = dodajDane(od, 6);
-  const zaPrikaz = (o: Obaveza): ObavezaZaPrikaz => ({
-    ...o,
-    kasni: !o.gotova && o.rok !== undefined && o.rok < danas,
-  });
-  const dogadajiTjedna = poVremenu(dogadaji(podaci).flatMap((d) => terminiDogadaja(d, od, do_)));
-  const dani = Array.from({ length: 7 }, (_, i) => {
-    const dan = dodajDane(od, i);
-    return {
-      dan,
-      potroseno: zbroj(podaci.stavke.filter((s) => s.vrsta === 'Trošak' && datumStavke(s) === dan)),
-      stavke: [
-        ...dogadajiTjedna.filter((d) => d.dan === dan).map((dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const),
-        ...obaveze(podaci)
-          .filter((o) => o.rok === dan)
-          .map((o) => ({ vrsta: 'Obaveza', obaveza: zaPrikaz(o) }) as const),
-      ],
-    };
-  });
+  const nedjelja = dodajDane(od, 6);
+  const sve = obaveze(podaci);
+  const dogadajiTjedna = poVremenu(dogadaji(podaci).flatMap((d) => terminiDogadaja(d, od, nedjelja)));
+  const troskovi = podaci.stavke.filter((s) => s.vrsta === 'Trošak');
+  const zaPrikaz = (o: Obaveza) => zaPrikazObaveze(o, danas);
   return {
-    bezRoka: obaveze(podaci)
-      .filter((o) => o.rok === undefined && (!o.gotova || datumGotove(o)! >= od))
-      .map(zaPrikaz),
-    dani,
-    potroseno: dani.reduce((ukupno, d) => ukupno + d.potroseno, 0),
+    bezRoka: sve.filter((o) => o.rok === undefined && (!o.gotova || datumGotove(o)! >= od)).map(zaPrikaz),
+    kasneOdPrije: sve.filter((o) => !o.gotova && o.rok !== undefined && o.rok < od).map(zaPrikaz),
+    dani: Array.from({ length: 7 }, (_, i) => {
+      const dan = dodajDane(od, i);
+      return {
+        dan,
+        potroseno: zbroj(troskovi.filter((s) => datumStavke(s) === dan)),
+        stavke: [
+          ...dogadajiTjedna.filter((d) => d.dan === dan).map((dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const),
+          ...sve.filter((o) => o.rok === dan).map((o) => ({ vrsta: 'Obaveza', obaveza: zaPrikaz(o) }) as const),
+        ],
+      };
+    }),
   };
+}
+
+/** Obaveza za prikaz: kasni kad joj je rok prošao, a nije gotova. */
+function zaPrikazObaveze(o: Obaveza, danas: Datum): ObavezaZaPrikaz {
+  return { ...o, kasni: !o.gotova && o.rok !== undefined && o.rok < danas };
 }
 
 /** Ponedjeljak Tjedna u kojem je `dan`. */
 function ponedjeljak(dan: Datum): Datum {
-  return dodajDane(dan, -((uUtc(dan).getUTCDay() + 6) % 7));
+  return dodajDane(dan, 1 - danUTjednu(dan));
 }
 
 /** Red na današnjoj vremenskoj crti: Događaj ili oznaka „sada“. */

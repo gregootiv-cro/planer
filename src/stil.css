@@ -1571,17 +1571,17 @@ html[data-otvoreno] body {
 }
 
 /* Pregled, Tjedan: Planovi po danima, samo za pogled */
-.raspored-tjedna {
+.planovi-tjedna {
   margin: -10px 0 22px;
 }
 
-.raspored-tjedna ul {
+.planovi-tjedna ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.raspored-tjedna li {
+.planovi-tjedna li {
   display: flex;
   gap: 10px;
   padding: 6px 0;
@@ -1589,13 +1589,13 @@ html[data-otvoreno] body {
   font-size: 16px;
 }
 
-.raspored-tjedna .sat {
+.planovi-tjedna .sat {
   flex: none;
   width: 72px;
   color: var(--mut);
 }
 
-.raspored-tjedna li.kasni .sat {
+.planovi-tjedna li.kasni .sat {
   color: var(--ink);
   font-weight: 700;
 }

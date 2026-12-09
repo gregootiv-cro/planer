@@ -40,12 +40,12 @@ export function PlanoviPopis({
 }
 
 /** „18:30“ ili „cijeli dan“ */
-const satDogadaja = (d: Dogadaj) => d.sat ?? 'cijeli dan';
+export const satDogadaja = (d: Dogadaj) => d.sat ?? 'cijeli dan';
 
-const kaoStavka = (obaveza: ObavezaZaPrikaz): StavkaPlana => ({ vrsta: 'Obaveza', obaveza });
+export const kaoStavka = (obaveza: ObavezaZaPrikaz): StavkaPlana => ({ vrsta: 'Obaveza', obaveza });
 
 /** „srijeda 9. 12.“ */
-function nazivDana(dan: string): string {
+export function nazivDana(dan: string): string {
   return `${danUTjednu(dan)} ${kratkiDatum(dan)}`;
 }
 

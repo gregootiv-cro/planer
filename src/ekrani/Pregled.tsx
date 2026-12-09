@@ -7,7 +7,7 @@ import {
   type Razdoblje,
   type Tjedan,
 } from '../jezgra';
-import { PotrosnjaPoDanima, RasporedTjedna } from './TjedanPregled';
+import { PotrosnjaPoDanima, PlanoviTjedna } from './TjedanPregled';
 import { KonstantnostPopis, type OznaciIshod } from './Konstantnost';
 import { prikaziIznos } from './iznos';
 import { usePovlacenje } from './povlacenje';
@@ -126,7 +126,7 @@ function SadrzajPregleda({
           <span>kasni</span>
         </li>
       </ul>
-      {razdoblje === 'Tjedan' && <RasporedTjedna tjedan={tjedan} />}
+      {razdoblje === 'Tjedan' && <PlanoviTjedna tjedan={tjedan} />}
 
       <h3 className="podnaslov">Konstantnost · {mjesec}</h3>
       <KonstantnostPopis stavke={konstantnost} onIshod={onIshod} />

@@ -144,8 +144,8 @@ test('Tjedan: potrošnja po danima od ponedjeljka i Planovi po danima, bez roka 
     'sub0 €',
     'ned0 €',
   ]);
-  const raspored = pregled(page).locator('.raspored-tjedna');
-  await expect(raspored.getByRole('heading')).toHaveText(['Bez roka', 'utorak 8. 12.']);
-  await expect(raspored.getByRole('list', { name: 'Bez roka' })).toHaveText('○Nazvati baku');
-  await expect(raspored.getByRole('list', { name: 'utorak 8. 12.' })).toHaveText('○Platiti vrtić');
+  const planovi = pregled(page).locator('.planovi-tjedna');
+  await expect(planovi.getByRole('heading')).toHaveText(['Bez roka', 'utorak 8. 12.']);
+  await expect(planovi.getByRole('list', { name: 'Bez roka' })).toHaveText('○Nazvati baku');
+  await expect(planovi.getByRole('list', { name: 'utorak 8. 12.' })).toHaveText('○Platiti vrtić');
 });

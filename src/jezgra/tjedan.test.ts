@@ -58,7 +58,6 @@ describe('Tjedan', () => {
     p = dodajStavku(p, { vrsta: 'Prijenos', iznos: 20_000, iz: 'Tekući', u: 'Štedni', kada: '2026-12-08T11:00' });
     const t = tjedan(p, DANAS);
     expect(t.dani.map((d) => d.potroseno)).toEqual([2_000, 0, 3_000, 0, 0, 0, 0]);
-    expect(t.potroseno).toBe(5_000);
   });
 
   it('Obaveze bez roka su na vrhu; gotove prije ovog Tjedna se ne vide', () => {
@@ -71,6 +70,13 @@ describe('Tjedan', () => {
       'Nazvati baku ○',
       'Kupiti lampu ✓',
     ]);
+  });
+
+  it('Obaveze koje kasne od prije ovog Tjedna stoje posebno', () => {
+    let p = dodajObavezu(podaci, { naziv: 'Vratiti knjigu', rok: '2026-12-02' });
+    p = dodajObavezu(p, { naziv: 'Platiti parking', rok: '2026-12-01' });
+    p = oznaciGotovom(p, String(p.zadnjiId), '2026-12-01T10:00');
+    expect(tjedan(p, DANAS).kasneOdPrije.map((o) => o.naziv)).toEqual(['Vratiti knjigu']);
   });
 
   it('raspored po danima: Događaji po satu (i termini Ponavljajućih), pa Obaveze s rokom tog dana', () => {

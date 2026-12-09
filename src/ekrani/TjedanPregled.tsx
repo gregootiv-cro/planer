@@ -1,5 +1,6 @@
 import type { ObavezaZaPrikaz, StavkaPlana, Tjedan } from '../jezgra';
-import { danUTjednu, kratkiDatum } from './datum';
+import { danUTjednu } from './datum';
+import { kaoStavka, nazivDana, satDogadaja } from './PlanoviPopis';
 import { prikaziIznos } from './iznos';
 
 /** Potrošnja po danima Tjedna (pon–ned): tanka traka razmjerna najvećem danu i iznos. */
@@ -20,19 +21,19 @@ export function PotrosnjaPoDanima({ tjedan }: { tjedan: Tjedan }) {
   );
 }
 
-/** Planovi Tjedna samo za pogled: Obaveze bez roka na vrhu, ispod dani sa svojim Događajima i Obavezama. */
-export function RasporedTjedna({ tjedan }: { tjedan: Tjedan }) {
+/** Planovi Tjedna samo za pogled: Obaveze bez roka na vrhu, one koje kasne od prije, pa dani Tjedna. */
+export function PlanoviTjedna({ tjedan }: { tjedan: Tjedan }) {
   const dani = tjedan.dani.filter((d) => d.stavke.length > 0);
-  if (tjedan.bezRoka.length === 0 && dani.length === 0) {
+  const { bezRoka, kasneOdPrije } = tjedan;
+  if (bezRoka.length + kasneOdPrije.length + dani.length === 0) {
     return <p className="napomena">Ovaj Tjedan nema Obaveza ni Događaja.</p>;
   }
   return (
-    <div className="raspored-tjedna">
-      {tjedan.bezRoka.length > 0 && (
-        <Dan naslov="Bez roka" stavke={tjedan.bezRoka.map((obaveza) => ({ vrsta: 'Obaveza', obaveza }))} />
-      )}
+    <div className="planovi-tjedna">
+      {bezRoka.length > 0 && <Dan naslov="Bez roka" stavke={bezRoka.map(kaoStavka)} />}
+      {kasneOdPrije.length > 0 && <Dan naslov="Kasni od prije" stavke={kasneOdPrije.map(kaoStavka)} />}
       {dani.map((d) => (
-        <Dan key={d.dan} naslov={`${danUTjednu(d.dan)} ${kratkiDatum(d.dan)}`} stavke={d.stavke} />
+        <Dan key={d.dan} naslov={nazivDana(d.dan)} stavke={d.stavke} />
       ))}
     </div>
   );
@@ -46,7 +47,7 @@ function Dan({ naslov, stavke }: { naslov: string; stavke: readonly StavkaPlana[
         {stavke.map((s) =>
           s.vrsta === 'Događaj' ? (
             <li key={`d-${s.dogadaj.id}-${s.dogadaj.dan}`}>
-              <span className="sat broj">{s.dogadaj.sat ?? 'cijeli dan'}</span>
+              <span className="sat broj">{satDogadaja(s.dogadaj)}</span>
               {s.dogadaj.naziv}
             </li>
           ) : (
