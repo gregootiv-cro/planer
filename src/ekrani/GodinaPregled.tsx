@@ -1,7 +1,7 @@
 import type { Godina } from '../jezgra';
 import { kratkiMjesec, nazivMjeseca } from './datum';
 import { prikaziIznos } from './iznos';
-import { PotrosnjaPoKategorijama } from './MjesecPregled';
+import { PotrosnjaPoKategorijama } from './PotrosnjaPoKategorijama';
 
 /** Godina u Financijama: potrošnja i Štednja po Plaćnim mjesecima (u mjesecu u kojem počinju), ukupno i po Kategorijama. */
 export function FinancijeGodine({ godina: { financije: f } }: { godina: Godina }) {
@@ -14,16 +14,16 @@ export function FinancijeGodine({ godina: { financije: f } }: { godina: Godina }
           <li
             key={m.mjesec}
             aria-label={
-              m.placnih
-                ? `${nazivMjeseca(`${m.mjesec}-01`)} potrošeno ${prikaziIznos(m.potroseno)}, Štednja ${prikaziIznos(m.stednja)}`
-                : `${nazivMjeseca(`${m.mjesec}-01`)} bez Plaćnog mjeseca`
+              m.brojPlacnihMjeseci
+                ? `${nazivMjeseca(m.mjesec)} potrošeno ${prikaziIznos(m.potroseno)}, Štednja ${prikaziIznos(m.stednja)}`
+                : `${nazivMjeseca(m.mjesec)} bez Plaćnog mjeseca`
             }
           >
             <span className="dan-kratko">{kratkiMjesec(m.mjesec)}</span>
             <span className="traka-dana" aria-hidden="true">
               <span style={{ width: `${(m.potroseno / najvise) * 100}%` }} />
             </span>
-            <b className="broj">{m.placnih ? prikaziIznos(m.potroseno) : '—'}</b>
+            <b className="broj">{m.brojPlacnihMjeseci ? prikaziIznos(m.potroseno) : '—'}</b>
             <span className="sitno stednja-mjeseca">{m.stednja ? `Štednja ${prikaziIznos(m.stednja)}` : ''}</span>
           </li>
         ))}
@@ -49,11 +49,11 @@ export function KonstantnostGodine({ godina }: { godina: Godina }) {
           <span className="kategorija-naziv">{k.naziv}</span>
           <ol className="mjeseci-godine">
             {k.mjeseci.map((m, i) => {
-              const mjesec = godina.financije.mjeseci[i].mjesec;
+              const mjesec = godina.mjeseci[i];
               return (
                 <li
                   key={mjesec}
-                  aria-label={`${nazivMjeseca(`${mjesec}-01`)} ${m ? `${m.odradeno}/${m.planirano}` : 'ništa'}`}
+                  aria-label={`${nazivMjeseca(mjesec)} ${m ? `${m.odradeno}/${m.planirano}` : 'ništa'}`}
                   style={
                     m ? ({ '--udio': m.planirano ? m.odradeno / m.planirano : 0 } as React.CSSProperties) : undefined
                   }

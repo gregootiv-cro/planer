@@ -56,11 +56,11 @@ describe('Godina u Financijama', () => {
       '2026-12',
     ]);
     const red = (m: string) => g.financije.mjeseci.find((x) => x.mjesec === m)!;
-    expect(red('2026-08')).toEqual({ mjesec: '2026-08', potroseno: 0, stednja: 0, placnih: 0 });
-    expect(red('2026-09')).toMatchObject({ potroseno: 1_000, placnih: 1 });
-    expect(red('2026-10')).toMatchObject({ potroseno: 2_500, stednja: 10_000, placnih: 1 });
-    expect(red('2026-11')).toMatchObject({ potroseno: 3_000, stednja: 0, placnih: 1 });
-    expect(red('2026-12')).toMatchObject({ potroseno: 10_600, stednja: 5_000, placnih: 1 });
+    expect(red('2026-08')).toEqual({ mjesec: '2026-08', potroseno: 0, stednja: 0, brojPlacnihMjeseci: 0 });
+    expect(red('2026-09')).toMatchObject({ potroseno: 1_000, brojPlacnihMjeseci: 1 });
+    expect(red('2026-10')).toMatchObject({ potroseno: 2_500, stednja: 10_000, brojPlacnihMjeseci: 1 });
+    expect(red('2026-11')).toMatchObject({ potroseno: 3_000, stednja: 0, brojPlacnihMjeseci: 1 });
+    expect(red('2026-12')).toMatchObject({ potroseno: 10_600, stednja: 5_000, brojPlacnihMjeseci: 1 });
   });
 
   it('zbrojevi godine slažu se sa zbrojem Plaćnih mjeseci', () => {

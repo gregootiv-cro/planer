@@ -1811,7 +1811,7 @@ html[data-otvoreno] body {
   font-size: 15px;
 }
 
-/* Pregled, Godina: Konstantnost po mjesecima (12 kućica, jača zelena = veći udio odrađenih) */
+/* Pregled, Godina: Konstantnost po mjesecima (12 kućica, jača boja odrađenog = veći udio odrađenih) */
 .konstantnost-godine {
   list-style: none;
   margin: -10px 0 22px;
@@ -1841,7 +1841,7 @@ html[data-otvoreno] body {
 }
 
 .mjeseci-godine li.ima {
-  background: color-mix(in srgb, #34c759 calc(15% + var(--udio) * 75%), transparent);
+  background: color-mix(in srgb, var(--prihod) calc(15% + var(--udio) * 75%), transparent);
 }
 
 .mjeseci-godine .sitno {

@@ -1,4 +1,4 @@
-import type { Datum, Trenutak } from '../jezgra';
+import type { Datum, Mjesec, Trenutak } from '../jezgra';
 
 /** Lokalni današnji datum uređaja kao 'GGGG-MM-DD' (Jezgra sama ne gleda sat). */
 export function danasnjiDatum(sada = new Date()): Datum {
@@ -52,12 +52,12 @@ const MJESECI = [
 ];
 
 /** '2026-12-09' → „prosinac“ */
-export function nazivMjeseca(datum: Datum): string {
+export function nazivMjeseca(datum: Datum | Mjesec): string {
   return MJESECI[Number(datum.slice(5, 7)) - 1];
 }
 
 /** 'GGGG-MM' → „sij“, „velj“ … kratki naziv mjeseca */
-export function kratkiMjesec(mjesec: string): string {
+export function kratkiMjesec(mjesec: Mjesec): string {
   return ['sij', 'velj', 'ožu', 'tra', 'svi', 'lip', 'srp', 'kol', 'ruj', 'lis', 'stu', 'pro'][
     Number(mjesec.slice(5, 7)) - 1
   ];

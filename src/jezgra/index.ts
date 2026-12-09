@@ -1187,7 +1187,7 @@ export interface MjesecFinancija extends Zbrojevi {
   readonly ocekivanaPlaca: Datum;
   readonly prosli?: Zbrojevi & { readonly od: Datum; readonly do: Datum };
   /** Troškovi ovog Plaćnog mjeseca po Kategorijama, od najveće. */
-  readonly poKategorijama: readonly { readonly kategorija: Kategorija; readonly iznos: Iznos }[];
+  readonly poKategorijama: readonly IznosKategorije[];
   /** Kategorije (Troškova i Prihoda) koje se pojavljuju ovaj Plaćni mjesec, za filtar Stavki. */
   readonly kategorije: readonly KategorijaStavke[];
 }
@@ -1222,24 +1222,28 @@ export function mjesecFinancija(podaci: PodaciJezgre, danas: Datum): MjesecFinan
   };
 }
 
+/** Kalendarski mjesec, 'GGGG-MM'. */
+export type Mjesec = string;
+
 /** Jedan od 12 mjeseci Godine u Financijama: Plaćni mjeseci koji u njemu počinju. */
 export interface MjesecGodine {
-  /** 'GGGG-MM' */
-  readonly mjesec: string;
+  readonly mjesec: Mjesec;
   readonly potroseno: Iznos;
   readonly stednja: Iznos;
   /** Koliko Plaćnih mjeseci počinje u tom mjesecu (0: nijedan, npr. prije prvog pokretanja ili u budućnosti). */
-  readonly placnih: number;
+  readonly brojPlacnihMjeseci: number;
 }
 
 export interface Godina {
+  /** 12 mjeseci tekuće godine, redom; redovi Financija i kućice Konstantnosti idu istim redom. */
+  readonly mjeseci: readonly Mjesec[];
   readonly financije: {
     readonly mjeseci: readonly MjesecGodine[];
     /** Zbroj svih 12 redova. */
     readonly potroseno: Iznos;
     readonly stednja: Iznos;
     /** Troškovi istih Plaćnih mjeseci po Kategorijama, od najveće. */
-    readonly poKategorijama: readonly { readonly kategorija: Kategorija; readonly iznos: Iznos }[];
+    readonly poKategorijama: readonly IznosKategorije[];
   };
   /** Konstantnost svake praćene stavke po kalendarskim mjesecima; prazno gdje nema termina ili još nije došlo. */
   readonly konstantnost: readonly {
@@ -1252,7 +1256,7 @@ export interface Godina {
 export function godina(podaci: PodaciJezgre, sada: Trenutak): Godina {
   const danas = datumTrenutka(sada);
   const g = danas.slice(0, 4);
-  const mjeseci = Array.from({ length: 12 }, (_, i) => `${g}-${String(i + 1).padStart(2, '0')}`);
+  const mjeseci: Mjesec[] = Array.from({ length: 12 }, (_, i) => `${g}-${String(i + 1).padStart(2, '0')}`);
   const pocetci = pocetciPlacnihMjeseci(podaci, danas);
   // Plaćni mjesec traje od svog početka do dana prije sljedećeg; zadnji je otvoren.
   const placni = pocetci.map((od, i) => ({
@@ -1264,40 +1268,41 @@ export function godina(podaci: PodaciJezgre, sada: Trenutak): Godina {
   const redovi = mjeseci.map((mjesec) => {
     const uMjesecu = placni.filter((pm) => pm.od.startsWith(mjesec));
     const { potroseno, stednja } = zbrojevi(uMjesecu.flatMap((pm) => pm.stavke));
-    return { mjesec, potroseno, stednja, placnih: uMjesecu.length };
+    return { mjesec, potroseno, stednja, brojPlacnihMjeseci: uMjesecu.length };
   });
-  const troskovi = placni
-    .filter((pm) => pm.od.startsWith(g))
-    .flatMap((pm) => pm.stavke.filter((s) => s.vrsta === 'Trošak'));
-  const tekuci = danas.slice(0, 7);
+  const stavke = placni.filter((pm) => pm.od.startsWith(g)).flatMap((pm) => pm.stavke);
   return {
+    mjeseci,
     financije: {
       mjeseci: redovi,
       potroseno: redovi.reduce((u, r) => u + r.potroseno, 0),
       stednja: redovi.reduce((u, r) => u + r.stednja, 0),
-      poKategorijama: poKategorijama(podaci, troskovi),
+      poKategorijama: poKategorijama(podaci, stavke),
     },
     konstantnost: terminiPoNazivu(podaci, danUMjesecu(danas, 0, 31), sada)
       .map(({ naziv, termini }) => ({
         naziv,
         mjeseci: mjeseci.map((m) => {
           const uMjesecu = termini.filter((t) => t.dan.startsWith(m));
-          return m <= tekuci && uMjesecu.length ? odradenoOd(uMjesecu) : undefined;
+          return uMjesecu.length ? odradenoOd(uMjesecu) : undefined;
         }),
       }))
       .filter((k) => k.mjeseci.some(Boolean)),
   };
 }
 
-/** Troškovi po Kategorijama, od najveće (bez Kategorija bez Troškova). */
-function poKategorijama(
-  podaci: PodaciJezgre,
-  troskovi: readonly Stavka[],
-): { readonly kategorija: Kategorija; readonly iznos: Iznos }[] {
+/** Koliko je potrošeno u jednoj Kategoriji. */
+export interface IznosKategorije {
+  readonly kategorija: Kategorija;
+  readonly iznos: Iznos;
+}
+
+/** Troškovi među `stavke` po Kategorijama, od najveće (bez Kategorija bez Troškova). */
+function poKategorijama(podaci: PodaciJezgre, stavke: readonly Stavka[]): IznosKategorije[] {
   return kategorijeTroskova(podaci)
     .map((kategorija) => ({
       kategorija,
-      iznos: zbroj(troskovi.filter((s) => s.vrsta === 'Trošak' && s.kategorija === kategorija.id)),
+      iznos: zbroj(stavke.filter((s) => s.vrsta === 'Trošak' && s.kategorija === kategorija.id)),
     }))
     .filter((k) => k.iznos > 0)
     .sort((a, b) => b.iznos - a.iznos);
