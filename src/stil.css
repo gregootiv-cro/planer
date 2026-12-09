@@ -1848,3 +1848,14 @@ html[data-otvoreno] body {
   font-size: 10px;
   color: var(--mut);
 }
+
+/* Uređivanje Kategorija u brzom unosu: čipovi s isprekidanim obrubom, odabrani istaknut */
+.cip.uredi {
+  outline: 1.5px dashed currentColor;
+  outline-offset: -1.5px;
+}
+
+.cip.uredi[aria-pressed='true'] {
+  background: var(--acc);
+  color: var(--na-acc);
+}

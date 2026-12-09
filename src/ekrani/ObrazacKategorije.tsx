@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { GreskaJezgre, NAJDULJI_NAZIV_KATEGORIJE, type NovaKategorija } from '../jezgra';
+import {
+  GreskaJezgre,
+  KATEGORIJA_RAZNO_TROSKA,
+  NAJDULJI_NAZIV_KATEGORIJE,
+  type Kategorija,
+  type NovaKategorija,
+} from '../jezgra';
 
-/** Boje koje se nude za novu Kategoriju. */
+/** Boje koje se nude za Kategoriju. */
 const BOJE = [
   { naziv: 'Ljubičasta', boja: '#ae3ec9' },
   { naziv: 'Plava', boja: '#1c7ed6' },
@@ -13,21 +19,29 @@ const BOJE = [
   { naziv: 'Smeđa', boja: '#8d6e63' },
 ] as const;
 
-/** Mali obrazac unutar brzog unosa: naziv i boja nove Kategorije. */
-export function ObrazacNoveKategorije({
-  onDodaj,
+/** Mali obrazac unutar brzog unosa: naziv i boja nove Kategorije, ili postojeće (`uredjena`) koja se uređuje. */
+export function ObrazacKategorije({
+  uredjena,
+  onSpremi,
   onOdustani,
 }: {
-  onDodaj: (nova: NovaKategorija) => Promise<void>;
+  uredjena?: Kategorija;
+  onSpremi: (kategorija: NovaKategorija) => Promise<void>;
   onOdustani: () => void;
 }) {
-  const [naziv, setNaziv] = useState('');
-  const [boja, setBoja] = useState<string>(BOJE[0].boja);
+  const [naziv, setNaziv] = useState(uredjena?.naziv ?? '');
+  const [boja, setBoja] = useState<string>(uredjena?.boja ?? BOJE[0].boja);
   const [greska, setGreska] = useState<string | null>(null);
+  // Sadašnja boja Kategorije nudi se i kad nije među ponuđenima.
+  const boje =
+    uredjena && !BOJE.some((b) => b.boja === uredjena.boja)
+      ? [{ naziv: 'Sadašnja', boja: uredjena.boja }, ...BOJE]
+      : BOJE;
+  const natpis = uredjena ? 'Naziv Kategorije' : 'Naziv nove Kategorije';
 
-  async function dodaj() {
+  async function spremi() {
     try {
-      await onDodaj({ naziv, boja });
+      await onSpremi({ naziv, boja });
     } catch (e) {
       setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
     }
@@ -37,16 +51,17 @@ export function ObrazacNoveKategorije({
     <div className="nova-kategorija">
       <input
         className="polje-opis"
-        aria-label="Naziv nove Kategorije"
-        placeholder="Naziv nove Kategorije"
+        aria-label={natpis}
+        placeholder={natpis}
         value={naziv}
+        readOnly={uredjena?.id === KATEGORIJA_RAZNO_TROSKA}
         maxLength={NAJDULJI_NAZIV_KATEGORIJE}
         autoComplete="off"
-        autoFocus
+        autoFocus={!uredjena}
         onChange={(e) => setNaziv(e.target.value)}
       />
       <div role="radiogroup" aria-label="Boja" className="boje">
-        {BOJE.map((b) => (
+        {boje.map((b) => (
           <button
             key={b.boja}
             type="button"
@@ -64,11 +79,16 @@ export function ObrazacNoveKategorije({
         </p>
       )}
       <div className="gumbi">
-        <button type="button" className="poveznica" aria-label="Odustani od nove Kategorije" onClick={onOdustani}>
+        <button
+          type="button"
+          className="poveznica"
+          aria-label={uredjena ? 'Odustani od uređivanja Kategorije' : 'Odustani od nove Kategorije'}
+          onClick={onOdustani}
+        >
           Odustani
         </button>
-        <button type="button" className="sporedni" onClick={dodaj}>
-          Dodaj Kategoriju
+        <button type="button" className="sporedni" onClick={spremi}>
+          {uredjena ? 'Spremi Kategoriju' : 'Dodaj Kategoriju'}
         </button>
       </div>
     </div>

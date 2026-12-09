@@ -6,6 +6,7 @@ import {
   NAJDULJI_OPIS,
   NOVCANICI,
   VRSTE_NOVCA,
+  type Kategorija,
   type NovaKategorija,
   type Novcanik,
   type PodaciJezgre,
@@ -13,7 +14,7 @@ import {
 } from '../jezgra';
 import { procitajIznos, tekstIznosa } from './iznos';
 import { Brisanje } from './Brisanje';
-import { ObrazacNoveKategorije } from './ObrazacNoveKategorije';
+import { ObrazacKategorije } from './ObrazacKategorije';
 import { usePovlacenje } from './povlacenje';
 import { pritisni, TIPKE, type Tipka } from './tipkovnica';
 
@@ -36,6 +37,7 @@ export function BrziUnos({
   onSpremi,
   onObrisi,
   onDodajKategoriju,
+  onUrediKategoriju,
   onZatvori,
 }: {
   pocetno?: PromjenaStavke;
@@ -46,6 +48,7 @@ export function BrziUnos({
   onObrisi?: () => Promise<void>;
   /** Vraća id nove Kategorije. */
   onDodajKategoriju: (nova: NovaKategorija) => Promise<string>;
+  onUrediKategoriju: (id: string, promjena: NovaKategorija) => Promise<void>;
   onZatvori: () => void;
 }) {
   const [tekst, setTekst] = useState(pocetno ? tekstIznosa(pocetno.iznos) : '');
@@ -67,12 +70,19 @@ export function BrziUnos({
   const [u, setU] = useState<Novcanik>(pocetno?.vrsta === 'Prijenos' ? pocetno.u : 'Štedni');
   const [opis, setOpis] = useState(pocetno?.opis ?? '');
   const [greska, setGreska] = useState<string | null>(null);
-  const [novaOtvorena, setNovaOtvorena] = useState(false);
+  // Ispod Kategorija: obrazac za novu ili za uređivanje postojeće; „Uredi“ pretvara čipove u gumbe za uređivanje.
+  const [obrazac, setObrazac] = useState<null | 'nova' | Kategorija>(null);
+  const [uredjujeKategorije, setUredjujeKategorije] = useState(false);
   const { pomak, hvatiste } = usePovlacenje('dolje', onZatvori);
 
   async function dodajKategoriju(nova: NovaKategorija) {
     setKategorija(await onDodajKategoriju(nova)); // greške prikazuje obrazac
-    setNovaOtvorena(false);
+    setObrazac(null);
+  }
+
+  async function urediKategoriju(id: string, promjena: NovaKategorija) {
+    await onUrediKategoriju(id, promjena); // greške prikazuje obrazac
+    setObrazac(null);
   }
 
   function promijeniVrstu(nova: Vrsta) {
@@ -147,28 +157,69 @@ export function BrziUnos({
         ) : vrsta === 'Trošak' ? (
           <>
             <div role="radiogroup" aria-label="Kategorija" className="cipovi">
-              {kategorijeTroskova(podaci).map((k) => (
+              {kategorijeTroskova(podaci).map((k) =>
+                uredjujeKategorije ? (
+                  <button
+                    key={k.id}
+                    type="button"
+                    aria-label={`Uredi ${k.naziv}`}
+                    aria-pressed={obrazac !== null && obrazac !== 'nova' && obrazac.id === k.id}
+                    className="cip uredi"
+                    onClick={() => setObrazac(k)}
+                  >
+                    <i style={{ background: k.boja }} aria-hidden="true" />
+                    {k.naziv}
+                  </button>
+                ) : (
+                  <button
+                    key={k.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={k.id === kategorija}
+                    className="cip"
+                    onClick={() => setKategorija(k.id)}
+                  >
+                    <i style={{ background: k.boja }} aria-hidden="true" />
+                    {k.naziv}
+                  </button>
+                ),
+              )}
+              {uredjujeKategorije ? (
                 <button
-                  key={k.id}
                   type="button"
-                  role="radio"
-                  aria-checked={k.id === kategorija}
-                  className="cip"
-                  onClick={() => setKategorija(k.id)}
+                  className="cip nova"
+                  onClick={() => {
+                    setUredjujeKategorije(false);
+                    setObrazac(null);
+                  }}
                 >
-                  <i style={{ background: k.boja }} aria-hidden="true" />
-                  {k.naziv}
+                  Gotovo
                 </button>
-              ))}
-              {!novaOtvorena && (
-                <button type="button" className="cip nova" onClick={() => setNovaOtvorena(true)}>
-                  + Nova
-                </button>
+              ) : (
+                obrazac === null && (
+                  <>
+                    <button type="button" className="cip nova" onClick={() => setObrazac('nova')}>
+                      + Nova
+                    </button>
+                    <button type="button" className="cip nova" onClick={() => setUredjujeKategorije(true)}>
+                      Uredi
+                    </button>
+                  </>
+                )
               )}
             </div>
 
-            {novaOtvorena && (
-              <ObrazacNoveKategorije onDodaj={dodajKategoriju} onOdustani={() => setNovaOtvorena(false)} />
+            {uredjujeKategorije && obrazac === null && (
+              <p className="sitno">Dodirni Kategoriju koju želiš preimenovati ili obojati.</p>
+            )}
+            {obrazac === 'nova' && <ObrazacKategorije onSpremi={dodajKategoriju} onOdustani={() => setObrazac(null)} />}
+            {obrazac !== null && obrazac !== 'nova' && (
+              <ObrazacKategorije
+                key={obrazac.id}
+                uredjena={obrazac}
+                onSpremi={(promjena) => urediKategoriju(obrazac.id, promjena)}
+                onOdustani={() => setObrazac(null)}
+              />
             )}
           </>
         ) : null}

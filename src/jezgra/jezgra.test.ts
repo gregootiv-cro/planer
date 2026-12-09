@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   danasFinancije,
   dodajKategoriju,
+  urediKategoriju,
   kategorijaPoNazivu,
   dodajStavku,
   jePostavljeno,
@@ -291,6 +292,53 @@ describe('Jezgra', () => {
       expect(() => dodajKategoriju(podaci, { naziv: 'a'.repeat(21), boja: '#ae3ec9' })).toThrow(
         'Naziv Kategorije može imati najviše 20 znakova.',
       );
+    });
+  });
+
+  describe('uređivanje Kategorija', () => {
+    const podaci = zapocni(noviPodaci(), pocetak);
+    const hrana = (p: typeof podaci) => kategorijeTroskova(p).find((k) => k.id === 'hrana')!;
+
+    it('preimenovana i obojena Kategorija zadržava svoje Stavke i mjesto u popisu', () => {
+      const sTroskom = dodajStavku(podaci, {
+        vrsta: 'Trošak',
+        iznos: 500,
+        kategorija: 'hrana',
+        novcanik: 'Tekući',
+        kada: '2026-12-07T12:00',
+      });
+      const p = urediKategoriju(sTroskom, 'hrana', { naziv: '  Namirnice ', boja: '#37b24d' });
+      expect(hrana(p)).toEqual({ id: 'hrana', naziv: 'Namirnice', boja: '#37b24d' });
+      expect(kategorijeTroskova(p).map((k) => k.id)).toEqual(kategorijeTroskova(podaci).map((k) => k.id));
+      expect(nazivKategorije(danasFinancije(p, '2026-12-07').stavke[0])).toBe('Namirnice');
+      expect(stanje(p, 'Tekući')).toBe(stanje(sTroskom, 'Tekući'));
+    });
+
+    it('i dodana Kategorija se može preimenovati', () => {
+      const p = dodajKategoriju(podaci, { naziv: 'Hobi', boja: '#ae3ec9' });
+      const { id } = kategorijaPoNazivu(p, 'Hobi')!;
+      const q = urediKategoriju(p, id, { naziv: 'Sport', boja: '#1c7ed6' });
+      expect(kategorijeTroskova(q).at(-1)).toEqual({ id, naziv: 'Sport', boja: '#1c7ed6' });
+    });
+
+    it('naziv mora biti upisan i ne smije biti tuđi; vlastiti naziv drukčijim slovima je u redu', () => {
+      expect(() => urediKategoriju(podaci, 'hrana', { naziv: ' ', boja: '#000' })).toThrow('Upiši naziv Kategorije.');
+      expect(() => urediKategoriju(podaci, 'hrana', { naziv: 'auto', boja: '#000' })).toThrow(
+        'Kategorija Auto već postoji.',
+      );
+      expect(hrana(urediKategoriju(podaci, 'hrana', { naziv: 'HRANA', boja: '#000' })).naziv).toBe('HRANA');
+    });
+
+    it('Razno se ne preimenuje (u nju ide sve ostalo), ali joj se može promijeniti boja', () => {
+      expect(() => urediKategoriju(podaci, 'razno', { naziv: 'Ostalo', boja: '#868e96' })).toThrow(
+        'Razno se ne može preimenovati.',
+      );
+      const p = urediKategoriju(podaci, 'razno', { naziv: 'Razno', boja: '#000000' });
+      expect(kategorijaPoNazivu(p, 'Razno')?.boja).toBe('#000000');
+    });
+
+    it('nepostojeća Kategorija je greška', () => {
+      expect(() => urediKategoriju(podaci, 'nema', { naziv: 'X', boja: '#000' })).toThrow();
     });
   });
 

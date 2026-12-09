@@ -214,6 +214,8 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly zadnjiId?: number;
   /** Kategorije troškova koje je korisnik dodao; žive samo na uređaju. */
   readonly dodaneKategorije?: readonly Kategorija[];
+  /** Novi naziv i boja početnih Kategorija troškova koje je korisnik uredio (po id-u). */
+  readonly uredjenePocetneKategorije?: Readonly<Record<string, NovaKategorija>>;
   readonly obaveze?: readonly Obaveza[];
   readonly dogadaji?: readonly Dogadaj[];
   readonly racuni?: readonly Racun[];
@@ -345,17 +347,37 @@ function srediNaziv(naziv: string): string {
 
 /** Dodaje Kategoriju troškova iza postojećih. Naziv mora biti jedinstven (bez obzira na velika i mala slova). */
 export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): PodaciJezgre {
-  const naziv = srediNaziv(nova.naziv);
+  const naziv = provjereniNazivKategorije(podaci, nova.naziv);
+  const id = (podaci.zadnjiId ?? 0) + 1;
+  const kategorija: Kategorija = { id: `k${id}`, naziv, boja: nova.boja };
+  return { ...podaci, dodaneKategorije: [...(podaci.dodaneKategorije ?? []), kategorija], zadnjiId: id };
+}
+
+/** Novi naziv i boja Kategorije troškova; Stavke pamte id, pa ostaju u njoj. Razno zadržava naziv. */
+export function urediKategoriju(podaci: PodaciJezgre, id: string, promjena: NovaKategorija): PodaciJezgre {
+  const stara = kategorijeTroskova(podaci).find((k) => k.id === id);
+  if (!stara) throw new Error(`Kategorija ${id} ne postoji.`);
+  const naziv = provjereniNazivKategorije(podaci, promjena.naziv, id);
+  if (id === KATEGORIJA_RAZNO_TROSKA && naziv !== stara.naziv) {
+    throw new GreskaJezgre('Razno se ne može preimenovati.');
+  }
+  const uredjena = { naziv, boja: promjena.boja };
+  const dodane = podaci.dodaneKategorije ?? [];
+  return dodane.some((k) => k.id === id)
+    ? { ...podaci, dodaneKategorije: dodane.map((k) => (k.id === id ? { id, ...uredjena } : k)) }
+    : { ...podaci, uredjenePocetneKategorije: { ...podaci.uredjenePocetneKategorije, [id]: uredjena } };
+}
+
+/** Sređen naziv Kategorije: upisan, ne predug i ne tuđi (vlastiti, uz `id`, smije ostati). */
+function provjereniNazivKategorije(podaci: PodaciJezgre, upisan: string, id?: string): string {
+  const naziv = srediNaziv(upisan);
   if (!naziv) throw new GreskaJezgre('Upiši naziv Kategorije.');
   if (naziv.length > NAJDULJI_NAZIV_KATEGORIJE) {
     throw new GreskaJezgre(`Naziv Kategorije može imati najviše ${NAJDULJI_NAZIV_KATEGORIJE} znakova.`);
   }
   const postojeca = kategorijaPoNazivu(podaci, naziv);
-  if (postojeca) throw new GreskaJezgre(`Kategorija ${postojeca.naziv} već postoji.`);
-
-  const id = (podaci.zadnjiId ?? 0) + 1;
-  const kategorija: Kategorija = { id: `k${id}`, naziv, boja: nova.boja };
-  return { ...podaci, dodaneKategorije: [...(podaci.dodaneKategorije ?? []), kategorija], zadnjiId: id };
+  if (postojeca && postojeca.id !== id) throw new GreskaJezgre(`Kategorija ${postojeca.naziv} već postoji.`);
+  return naziv;
 }
 
 export const NAJDULJI_NAZIV_OBAVEZE = 60;
@@ -855,7 +877,11 @@ function obaveze(podaci: PodaciJezgre): readonly Obaveza[] {
 // ── Upiti ──
 
 export function kategorijeTroskova(podaci: PodaciJezgre): readonly Kategorija[] {
-  return [...POCETNE_KATEGORIJE_TROSKOVA, ...(podaci.dodaneKategorije ?? [])];
+  const uredjene = podaci.uredjenePocetneKategorije ?? {};
+  return [
+    ...POCETNE_KATEGORIJE_TROSKOVA.map((k) => (uredjene[k.id] ? { id: k.id, ...uredjene[k.id] } : k)),
+    ...(podaci.dodaneKategorije ?? []),
+  ];
 }
 
 /** Kategorije koje se nude za Trošak (početne i dodane) ili Prihod (Plaća i Razno). */

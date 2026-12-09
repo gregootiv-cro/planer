@@ -113,3 +113,29 @@ test('Trošak, Prihod i Prijenos zajedno na vremenskoj crti', async ({ page }) =
   await expect(page.getByText('potrošeno 12 €')).toBeVisible();
   await expect(slobodno(page)).toContainText('2.088 €');
 });
+
+test('uređivanje Prihoda: novi iznos i Novčanik mijenjaju Stanja; brisanje i Poništi', async ({ page }) => {
+  const stanja = page.getByRole('list', { name: 'Stanja Novčanika' }).getByRole('listitem');
+  await page.getByRole('button', { name: 'Dodaj u Financije' }).tap();
+  await page.getByRole('radiogroup', { name: 'Vrsta' }).getByRole('radio', { name: 'Prihod' }).tap();
+  const novi = page.getByRole('dialog', { name: 'Novi Prihod' });
+  await upisi(novi, '100');
+  await novi.getByRole('radio', { name: 'Gotovina' }).tap();
+  await novi.getByRole('button', { name: 'Spremi' }).tap();
+  await expect(stanja).toHaveText(['Tekući800 €', 'Gotovina150 €', 'Štedni2.000 €']);
+
+  await stavke(page).getByRole('button').tap();
+  const uredi = page.getByRole('dialog', { name: 'Uredi Prihod' });
+  await upisi(uredi, '40');
+  await uredi.getByRole('radio', { name: 'Tekući' }).tap();
+  await uredi.getByRole('button', { name: 'Spremi' }).tap();
+  await expect(stanja).toHaveText(['Tekući840 €', 'Gotovina50 €', 'Štedni2.000 €']);
+
+  await stavke(page).getByRole('button').tap();
+  await uredi.getByRole('button', { name: 'Obriši Prihod' }).tap();
+  await uredi.getByRole('button', { name: 'Da, obriši' }).tap();
+  await expect(stanja).toHaveText(['Tekući800 €', 'Gotovina50 €', 'Štedni2.000 €']);
+  await page.getByRole('status').getByRole('button', { name: 'Poništi' }).tap();
+  await expect(stanja).toHaveText(['Tekući840 €', 'Gotovina50 €', 'Štedni2.000 €']);
+  await expect(stavke(page)).toHaveText(['10:00Prihod+40 €']);
+});

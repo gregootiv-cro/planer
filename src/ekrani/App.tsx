@@ -42,6 +42,7 @@ import {
   slobodno,
   stavka,
   urediStavku,
+  urediKategoriju,
   vratiStavku,
   zapocni,
   type PodaciJezgre,
@@ -342,6 +343,9 @@ function Glavno({
           onDodajKategoriju={async (nova) => {
             const novi = await izvrsi((p) => dodajKategoriju(p, nova));
             return kategorijaPoNazivu(novi, nova.naziv)!.id;
+          }}
+          onUrediKategoriju={async (id, promjena) => {
+            await izvrsi((p) => urediKategoriju(p, id, promjena));
           }}
           onSpremi={async (promjena) => {
             await izvrsi(nacin.naredba(promjena));

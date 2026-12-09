@@ -127,7 +127,7 @@ Ispravak **Stanja** na stvarni iznos; razlika se bilježi kao **Trošak** (manja
 _Izbjegavati_: korekcija
 
 **Kategorija**:
-Skupina kojoj pripada **Trošak** ili **Prihod** (npr. Hrana, Auto, Pretplate, Razno). Razno je jedina kategorija za sve što ne pripada drugdje; postoji jedna za Troškove i jedna za Prihode. Kategoriju bira korisnik samo za **Trošak**; **Prihod** koji sam upiše ide u Razno (opisuje ga **Opisom**), a Plaću upisuje potvrda plaće.
+Skupina kojoj pripada **Trošak** ili **Prihod** (npr. Hrana, Auto, Pretplate, Razno). Razno je jedina kategorija za sve što ne pripada drugdje; postoji jedna za Troškove i jedna za Prihode. Kategoriju bira korisnik samo za **Trošak**; **Prihod** koji sam upiše ide u Razno (opisuje ga **Opisom**), a Plaću upisuje potvrda plaće. Kategorije **Troškova** korisnik može dodavati, preimenovati i bojati (Razno samo bojati); **Stavke** ostaju u svojoj Kategoriji.
 _Izbjegavati_: tag, oznaka, Ostalo
 
 **Opis**:
