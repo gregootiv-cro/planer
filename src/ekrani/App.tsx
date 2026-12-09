@@ -43,6 +43,7 @@ import {
   stavka,
   urediStavku,
   urediKategoriju,
+  trebaPodsjetitiNaIzvoz,
   vratiStavku,
   zapocni,
   type Datum,
@@ -61,6 +62,8 @@ import { danasnjiDatum, nazivMjeseca, sat, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
+import { Postavke } from './Postavke';
+import { izveziPodatke } from './izvoz';
 import { StanjaNovcanika } from './StanjaNovcanika';
 import { OcekivanaPlacaBlok } from './Placa';
 import { RacuniIPretplate } from './RacuniIPretplate';
@@ -120,6 +123,7 @@ function Glavno({
   /** Prozor za unos u Planove: nova Obaveza ili Događaj, ili postojeći (uređivanje). */
   const [unosPlana, setUnosPlana] = useState<UredjivanjePlana | 'novo' | null>(null);
   const [poruka, setPoruka] = useState<Poruka | null>(null);
+  const [postavke, setPostavke] = useState(false);
   useOsvjeziSvakeMinute();
   const danas = danasnjiDatum();
   const sada = trenutniTrenutak();
@@ -160,6 +164,16 @@ function Glavno({
             potrosenoDanas={danasFinancije(podaci, danas).potroseno}
             planovi={planoviDanas(podaci, danas)}
             sljedeciDogadaj={sljedeciDogadajDanas(podaci, sada)}
+            podsjetiNaIzvoz={trebaPodsjetitiNaIzvoz(podaci, danas)}
+            onPostavke={() => {
+              zatvoriPorukuBezPonisti();
+              setPostavke(true);
+            }}
+            onIzvezi={() =>
+              izveziPodatke(podaci, izvrsi)
+                .then((izvezeno) => izvezeno && javi('Podaci su izvezeni.'))
+                .catch(() => javi('Izvoz nije uspio. Pokušaj ponovo.'))
+            }
             onOtvori={(dio, kartica) => {
               zatvoriPorukuBezPonisti();
               setOdKartice(insetKartice(kartica));
@@ -373,6 +387,9 @@ function Glavno({
             })
           }
         />
+      )}
+      {postavke && (
+        <Postavke podaci={podaci} izvrsi={izvrsi} onPoruka={(p) => setPoruka(p)} onZatvori={() => setPostavke(false)} />
       )}
       {poruka && (
         <div role="status" className="poruka">

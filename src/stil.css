@@ -1880,3 +1880,36 @@ html[data-otvoreno] body {
 .strelica-dana:disabled {
   opacity: 0.35;
 }
+
+/* Glavni ekran: Postavke gore lijevo, nenametljivo */
+.gumb-postavki {
+  color: var(--mut);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 0;
+}
+
+/* Glavni ekran: podsjetnik na sigurnosnu kopiju */
+.podsjetnik-izvoza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 15px;
+}
+
+.podsjetnik-izvoza span {
+  flex: 1;
+}
+
+/* Postavke */
+.naslov-odjeljka {
+  font-size: 17px;
+  margin: 4px 0 6px;
+}
+
+.list .sporedni.uvoz {
+  margin-top: 12px;
+}

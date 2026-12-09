@@ -14,6 +14,14 @@ _Izbjegavati_: unos, zapis, item
 Jedini početni ekran aplikacije Otiv: kartice **Financije** i **Planovi** s glavnim brojkama i traka **Pregled** na dnu. Na njemu se ništa ne uređuje.
 _Izbjegavati_: početna, dashboard
 
+**Postavke**:
+Prozor koji se otvara gumbom gore lijevo na **Glavnom ekranu**; zasad sadrži **Sigurnosnu kopiju**.
+_Izbjegavati_: opcije, settings
+
+**Sigurnosna kopija**:
+Svi podaci aplikacije u jednoj datoteci s verzijom formata. **Izvezi podatke** je sprema (npr. u iCloud Drive), **Uvezi podatke** njome, uz potvrdu, zamjenjuje sve sadašnje podatke. Ako je zadnji izvoz (ili, bez njega, prvo pokretanje) stariji od 7 dana, **Glavni ekran** podsjeća na izvoz.
+_Izbjegavati_: backup, rezervna kopija
+
 **Financije**:
 Dio aplikacije s **Troškovima**, **Prihodima**, **Prijenosima** i **Novčanicima**; otvara se preko cijelog ekrana u zelenoj boji.
 _Izbjegavati_: Novac (kao naziv dijela aplikacije)

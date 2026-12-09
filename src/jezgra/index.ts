@@ -220,6 +220,8 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly dogadaji?: readonly Dogadaj[];
   readonly racuni?: readonly Racun[];
   readonly pretplate?: readonly Pretplata[];
+  /** Kada je zadnji put napravljena sigurnosna kopija (Izvezi podatke). */
+  readonly zadnjiIzvoz?: Trenutak;
   /** Dan prvog pokretanja: prva Očekivana plaća je prvi dan plaće od tada. */
   readonly zapoceto?: Datum;
   /** Zadnji iznos prebačen u Štednju; nudi se pri sljedećoj potvrdi plaće. */
@@ -385,6 +387,20 @@ function provjereniNazivKategorije(podaci: PodaciJezgre, upisan: string, id?: st
   const postojeca = kategorijaPoNazivu(podaci, naziv);
   if (postojeca && postojeca.id !== id) throw new GreskaJezgre(`Kategorija ${postojeca.naziv} već postoji.`);
   return naziv;
+}
+
+/** Bilježi izvoz (sigurnosnu kopiju); kopija se radi od podataka s tim zapisom, pa uvoz vraća isto stanje. */
+export function zabiljeziIzvoz(podaci: PodaciJezgre, sada: Trenutak): PodaciJezgre {
+  return { ...podaci, zadnjiIzvoz: sada };
+}
+
+/** Koliko dana smije proći od zadnjeg izvoza (ili od prvog pokretanja) prije podsjetnika. */
+export const DANA_DO_PODSJETNIKA_NA_IZVOZ = 7;
+
+/** Podsjetnik na izvoz: zadnji izvoz (ili, bez njega, prvo pokretanje) stariji je od 7 dana. */
+export function trebaPodsjetitiNaIzvoz(podaci: PodaciJezgre, danas: Datum): boolean {
+  const od = podaci.zadnjiIzvoz ? datumTrenutka(podaci.zadnjiIzvoz) : podaci.zapoceto;
+  return !od || dodajDane(od, DANA_DO_PODSJETNIKA_NA_IZVOZ) < danas;
 }
 
 export const NAJDULJI_NAZIV_OBAVEZE = 60;

@@ -3,6 +3,8 @@ import {
   danasFinancije,
   dodajKategoriju,
   urediKategoriju,
+  zabiljeziIzvoz,
+  trebaPodsjetitiNaIzvoz,
   smijeSePreimenovati,
   kategorijaPoNazivu,
   dodajStavku,
@@ -347,6 +349,22 @@ describe('Jezgra', () => {
       expect(() => urediKategoriju(podaci, 'nema', { naziv: 'X', boja: '#000' })).toThrow(
         'Kategorija nema ne postoji.',
       );
+    });
+  });
+
+  describe('podsjetnik na izvoz', () => {
+    const podaci = zapocni(noviPodaci(), pocetak, '2026-12-01');
+
+    it('prvih 7 dana od početka ne podsjeća; poslije, dok nema izvoza, podsjeća', () => {
+      expect(trebaPodsjetitiNaIzvoz(podaci, '2026-12-08')).toBe(false);
+      expect(trebaPodsjetitiNaIzvoz(podaci, '2026-12-09')).toBe(true);
+    });
+
+    it('podsjeća kad je zadnji izvoz stariji od 7 dana', () => {
+      const p = zabiljeziIzvoz(podaci, '2026-12-09T20:15');
+      expect(p.zadnjiIzvoz).toBe('2026-12-09T20:15');
+      expect(trebaPodsjetitiNaIzvoz(p, '2026-12-16')).toBe(false);
+      expect(trebaPodsjetitiNaIzvoz(p, '2026-12-17')).toBe(true);
     });
   });
 

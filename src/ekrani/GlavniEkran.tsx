@@ -14,7 +14,10 @@ export function GlavniEkran({
   potrosenoDanas,
   planovi,
   sljedeciDogadaj,
+  podsjetiNaIzvoz,
   onOtvori,
+  onPostavke,
+  onIzvezi,
 }: {
   slobodno: Slobodno;
   potrosenoDanas: number;
@@ -23,14 +26,29 @@ export function GlavniEkran({
   sljedeciDogadaj?: Dogadaj;
   /** `kartica`: gdje je kartica na ekranu, da se Dio otvori iz nje. */
   onOtvori: (dio: Dio, kartica: DOMRect) => void;
+  /** Zadnja sigurnosna kopija starija je od 7 dana (ili je nema). */
+  podsjetiNaIzvoz: boolean;
+  onPostavke: () => void;
+  onIzvezi: () => void;
 }) {
   const { iznos, poDanu } = slobodno;
   return (
     <main className="glavni-ekran">
       <header className="zaglavlje">
-        <span />
+        <button type="button" className="gumb-postavki" onClick={onPostavke}>
+          Postavke
+        </button>
         <h1 className="ime-aplikacije">otiv</h1>
       </header>
+
+      {podsjetiNaIzvoz && (
+        <div role="note" aria-label="Podsjetnik na izvoz" className="podsjetnik-izvoza">
+          <span>Prošlo je više od 7 dana od zadnje sigurnosne kopije.</span>
+          <button type="button" className="sporedni" onClick={onIzvezi}>
+            Izvezi
+          </button>
+        </div>
+      )}
 
       <button
         type="button"
