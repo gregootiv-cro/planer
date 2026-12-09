@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await zapocni(page);
 });
 
-/** Teretana u 7:00 svaki utorak, od danas (danas, 15., 22. i 29. 12.). */
+/** Praćena Teretana u 7:00 svaki utorak, od danas (danas, 15., 22. i 29. 12.). */
 async function dodajTeretanu(page: Page) {
   await page.getByRole('button', { name: 'Dodaj u Planove' }).tap();
   const d = page.getByRole('dialog');
@@ -15,6 +15,7 @@ async function dodajTeretanu(page: Page) {
   await d.getByRole('button', { name: 'Teretana' }).tap();
   await d.getByLabel('Sat').fill('07:00');
   await d.getByRole('radiogroup', { name: 'Ponavljanje' }).getByRole('radio', { name: 'Tjedno' }).tap();
+  await d.getByRole('switch', { name: 'Prati Konstantnost' }).tap();
   await d.getByRole('button', { name: 'Spremi' }).tap();
   await expect(d).toBeHidden();
 }
@@ -59,4 +60,40 @@ test('neoznačen termin nije propušten', async ({ page }) => {
   const teretana = page.getByRole('list', { name: 'Konstantnost' }).getByRole('listitem', { name: 'Teretana' });
   await expect(teretana.getByRole('button', { name: '8. 12. neoznačeno' })).toBeVisible();
   await expect(teretana).toContainText('0/4');
+});
+
+test('praćena jednokratna Teretana ide u isti red; prekidač se sam uključi za isti naziv', async ({ page }) => {
+  await otvori(page, 'Planovi');
+  await dodajTeretanu(page);
+
+  // Još jedna Teretana, sutra u 20:00, bez ponavljanja: prekidač je već uključen jer je i prošla bila praćena
+  await page.getByRole('button', { name: 'Dodaj u Planove' }).tap();
+  const d = page.getByRole('dialog');
+  await d.getByRole('radio', { name: 'Događaj' }).tap();
+  const prekidac = d.getByRole('switch', { name: 'Prati Konstantnost' });
+  await expect(prekidac).not.toBeChecked();
+  await d.getByRole('button', { name: 'Teretana' }).tap();
+  await expect(prekidac).toBeChecked();
+  await d.getByRole('radio', { name: 'Sutra' }).tap();
+  await d.getByLabel('Sat').fill('20:00');
+  await d.getByRole('button', { name: 'Spremi' }).tap();
+  await expect(d).toBeHidden();
+
+  // Nepraćeni Događaj ne pita „Odrađeno?“ i nije u Konstantnosti
+  await page.getByRole('button', { name: 'Dodaj u Planove' }).tap();
+  await d.getByRole('radio', { name: 'Događaj' }).tap();
+  await d.getByRole('button', { name: 'Sastanak' }).tap();
+  await expect(prekidac).not.toBeChecked();
+  await d.getByLabel('Sat').fill('08:00');
+  await d.getByRole('button', { name: 'Spremi' }).tap();
+  await expect(d).toBeHidden();
+  await expect(
+    page.getByRole('list', { name: 'Danas' }).getByRole('button', { name: 'Odrađeno Sastanak' }),
+  ).toHaveCount(0);
+
+  await naGlavniEkran(page);
+  await page.getByRole('button', { name: 'pregled', exact: true }).tap();
+  const konstantnost = page.getByRole('list', { name: 'Konstantnost' });
+  await expect(konstantnost.getByRole('listitem', { name: 'Teretana' })).toContainText('0/5');
+  await expect(konstantnost.getByRole('listitem', { name: 'Sastanak' })).toHaveCount(0);
 });

@@ -115,6 +115,8 @@ export interface NovaObaveza {
   readonly rok?: Datum;
   /** Ponavljajuća Obaveza (mora imati rok): kad se označi gotovom, stvara se sljedeća. */
   readonly ponavljanje?: Ponavljanje;
+  /** Ulazi u Konstantnost (prekidač „Prati Konstantnost“). */
+  readonly pratiKonstantnost?: boolean;
 }
 
 /** Događaj: nešto što se dogodi u određeno vrijeme (dan i sat, ili cijeli dan); nema kvačicu. */
@@ -125,6 +127,8 @@ export interface NoviDogadaj {
   readonly sat?: string;
   /** Ponavljajući Događaj: `dan` je prvi termin, ostali se računaju iz pravila. */
   readonly ponavljanje?: Ponavljanje;
+  /** Ulazi u Konstantnost (prekidač „Prati Konstantnost“): nakon svog vremena dobiva Ishod. */
+  readonly pratiKonstantnost?: boolean;
 }
 
 export interface Dogadaj extends NoviDogadaj {
@@ -136,12 +140,10 @@ export interface Dogadaj extends NoviDogadaj {
   /** Ranija pravila Ponavljajućeg Događaja, svako od svog dana do početka sljedećeg (ili `dan`);
    *  pamte se da prošli termini i Konstantnost ostanu kakvi su bili kad se promijene svi termini. */
   readonly ranije?: readonly { readonly dan: Datum; readonly ponavljanje: Ponavljanje }[];
-  /** Termin Ponavljajućeg Događaja promijenjen samo za sebe: i dalje je termin te stavke (Ishod, Konstantnost). */
-  readonly izdvojenIz?: { readonly dogadaj: string; readonly termin: Datum };
 }
 
 export const ISHODI = ['odrađeno', 'propušteno', 'neoznačeno'] as const;
-/** Ishod jednog termina Ponavljajućeg Događaja. Neoznačeno nije propušteno. */
+/** Ishod jednog termina praćenog Događaja. Neoznačeno nije propušteno. */
 export type Ishod = (typeof ISHODI)[number];
 type OznacenIshod = Exclude<Ishod, 'neoznačeno'>;
 
@@ -327,7 +329,10 @@ export function dodajObavezu(podaci: PodaciJezgre, nova: NovaObaveza): PodaciJez
 /** Novi naziv i rok (bez roka: `rok` izostavljen); gotovost ostaje kakva je bila. */
 export function urediObavezu(podaci: PodaciJezgre, id: string, promjena: NovaObaveza): PodaciJezgre {
   const nova = provjerenaObaveza(promjena);
-  return promijeniObavezu(podaci, id, ({ rok: _, ponavljanje: __, ...o }) => ({ ...o, ...nova }));
+  return promijeniObavezu(podaci, id, ({ rok: _, ponavljanje: __, pratiKonstantnost: ___, ...o }) => ({
+    ...o,
+    ...nova,
+  }));
 }
 
 export function obrisiObavezu(podaci: PodaciJezgre, id: string): PodaciJezgre {
@@ -353,6 +358,7 @@ function provjerenaObaveza(nova: NovaObaveza): NovaObaveza {
     naziv,
     ...(nova.rok ? { rok: nova.rok } : {}),
     ...(nova.ponavljanje ? { ponavljanje: provjerenoPravilo(nova.ponavljanje) } : {}),
+    ...(nova.pratiKonstantnost ? { pratiKonstantnost: true } : {}),
   };
 }
 
@@ -371,7 +377,6 @@ export function urediDogadaj(podaci: PodaciJezgre, id: string, promjena: NoviDog
     ...novi,
     ...(d.iznimke ? { iznimke: d.iznimke } : {}),
     ...(d.ishodi ? { ishodi: d.ishodi } : {}),
-    ...(d.izdvojenIz ? { izdvojenIz: d.izdvojenIz } : {}),
     ...(d.ranije && novi.ponavljanje ? { ranije: d.ranije } : {}),
   }));
 }
@@ -408,12 +413,8 @@ export function urediTermin(podaci: PodaciJezgre, id: string, termin: Datum, pro
   const { ponavljanje: _, ...samoOvaj } = promjena;
   const ishod = dogadaj(podaci, id)?.ishodi?.[termin];
   const s = dodajDogadaj(obrisiTermin(podaci, id, termin), samoOvaj);
-  // Ostaje termin iste Ponavljajuće stavke; označen Ishod ide s njim.
-  return promijeniDogadaj(s, String(s.zadnjiId), (d) => ({
-    ...d,
-    izdvojenIz: { dogadaj: id, termin },
-    ...(ishod ? { ishodi: { [d.dan]: ishod } } : {}),
-  }));
+  // Označen Ishod ide s terminom.
+  return ishod ? promijeniDogadaj(s, String(s.zadnjiId), (d) => ({ ...d, ishodi: { [d.dan]: ishod } })) : s;
 }
 
 /** Briše samo jedan termin Ponavljajućeg Događaja. */
@@ -432,7 +433,7 @@ export function vratiTermin(podaci: PodaciJezgre, id: string, termin: Datum): Po
   });
 }
 
-/** Ishod termina Ponavljajućeg Događaja kojemu je vrijeme prošlo; „neoznačeno“ briše oznaku. */
+/** Ishod termina praćenog Događaja kojemu je vrijeme prošlo; „neoznačeno“ briše oznaku. */
 export function oznaciIshod(
   podaci: PodaciJezgre,
   id: string,
@@ -442,7 +443,7 @@ export function oznaciIshod(
 ): PodaciJezgre {
   const d = dogadaj(podaci, id);
   if (!d || terminiSaIshodom(d, termin, termin).length === 0) {
-    throw new Error(`${termin} nije termin Ponavljajućeg Događaja ${id}.`);
+    throw new Error(`${termin} nije termin praćenog Događaja ${id}.`);
   }
   if (!jeProsao({ ...d, dan: termin }, sada)) throw new GreskaJezgre('Ishod se označava nakon vremena termina.');
   return promijeniDogadaj(podaci, id, ({ ishodi = {}, ...x }) => {
@@ -452,9 +453,10 @@ export function oznaciIshod(
   });
 }
 
-/** Termini Događaja od..do koji dobivaju Ishod: termini Ponavljajućeg i izdvojeni termin. */
+/** Termini praćenog Događaja od..do: oni dobivaju Ishod i ulaze u Konstantnost. */
 function terminiSaIshodom(d: Dogadaj, od: Datum, do_: Datum): Dogadaj[] {
-  if (!d.ponavljanje) return d.izdvojenIz ? terminiDogadaja(d, od, do_) : [];
+  if (!d.pratiKonstantnost) return [];
+  if (!d.ponavljanje) return terminiDogadaja(d, od, do_);
   // Prošli termini po ranijim pravilima, svaki do početka sljedećeg.
   const pocetci = [...(d.ranije ?? []).map((r) => r.dan), d.dan];
   const poRanijim = (d.ranije ?? []).flatMap((r, i) => {
@@ -507,6 +509,7 @@ function provjereniDogadaj(novi: NoviDogadaj): NoviDogadaj {
     dan: novi.dan,
     ...(novi.sat ? { sat: novi.sat } : {}),
     ...(novi.ponavljanje ? { ponavljanje: provjerenoPravilo(novi.ponavljanje) } : {}),
+    ...(novi.pratiKonstantnost ? { pratiKonstantnost: true } : {}),
   };
 }
 
@@ -688,7 +691,8 @@ export function oznaciGotovom(podaci: PodaciJezgre, id: string, kada: Trenutak):
   const o = obaveze(podaci).find((x) => x.id === id);
   if (!o?.ponavljanje || !o.rok || o.gotova) return promijeniObavezu(podaci, id, (x) => ({ ...x, gotova: kada }));
   const rok = rokSljedece(o.ponavljanje, o.rok, kada);
-  const saSljedecom = dodajObavezu(podaci, { naziv: o.naziv, rok, ponavljanje: o.ponavljanje });
+  const { naziv, ponavljanje, pratiKonstantnost } = o;
+  const saSljedecom = dodajObavezu(podaci, { naziv, rok, ponavljanje, pratiKonstantnost });
   return promijeniObavezu(saSljedecom, id, (x) => ({ ...x, gotova: kada, sljedeca: String(saSljedecom.zadnjiId) }));
 }
 
@@ -1232,11 +1236,9 @@ export interface OdradenoOdPlaniranih {
   readonly planirano: number;
 }
 
-/** Konstantnost jedne Ponavljajuće stavke u kalendarskom Mjesecu. */
+/** Konstantnost jedne praćene stavke (po nazivu) u kalendarskom Mjesecu. */
 export interface Konstantnost extends OdradenoOdPlaniranih {
-  readonly vrsta: 'Događaj' | 'Obaveza';
-  /** id Događaja; za Ponavljajuću Obavezu id prve u lancu. */
-  readonly id: string;
+  /** Sve praćene Obaveze i Događaji istog naziva čine jedan red. */
   readonly naziv: string;
   /** Red oznaka: svaki termin ovog Mjeseca. */
   readonly termini: readonly TerminKonstantnosti[];
@@ -1246,35 +1248,47 @@ export interface Konstantnost extends OdradenoOdPlaniranih {
   readonly prosliMjesec?: OdradenoOdPlaniranih;
 }
 
-/** Konstantnost svake Ponavljajuće stavke (Događaja i Obaveze) koja ima termina u Mjesecu od `sada`. */
+/** Konstantnost praćenih Obaveza i Događaja koji imaju termina u Mjesecu od `sada`, po nazivu. */
 export function konstantnost(podaci: PodaciJezgre, sada: Trenutak): readonly Konstantnost[] {
   const danas = datumTrenutka(sada);
   const pocetak = danUMjesecu(danas, 0, 1);
   const kraj = danUMjesecu(danas, 0, 31);
   const prosli = (t: TerminKonstantnosti) => t.dan >= danUMjesecu(danas, -1, 1) && t.dan < pocetak;
-  const serije = [
-    ...dogadaji(podaci)
-      .filter((d) => d.ponavljanje)
-      .map((d) => ({
-        vrsta: 'Događaj' as const,
-        id: d.id,
-        naziv: d.naziv,
-        termini: terminiSIshodom(podaci, d, kraj, sada),
-      })),
-    ...lanciObaveza(podaci).map((lanac) => ({
-      vrsta: 'Obaveza' as const,
-      id: lanac[0].id,
-      naziv: lanac[lanac.length - 1].naziv,
-      termini: terminiObaveza(lanac, kraj, danas),
-    })),
-  ];
-  return serije.flatMap(({ termini, ...serija }) => {
+  const poNazivu = new Map<string, { naziv: string; termini: { sat?: string; termin: TerminKonstantnosti }[] }>();
+  const dodaj = (naziv: string, termini: { sat?: string; termin: TerminKonstantnosti }[]) => {
+    const kljuc = naziv.toLocaleLowerCase('hr');
+    const skupina = poNazivu.get(kljuc) ?? { naziv, termini: [] };
+    poNazivu.set(kljuc, { naziv, termini: [...skupina.termini, ...termini] }); // naziv zadnje dodane
+  };
+  for (const d of dogadaji(podaci)) {
+    const prvi = [d.dan, ...(d.ranije ?? []).map((r) => r.dan), ...Object.keys(d.ishodi ?? {})].sort()[0];
+    const termini = terminiSaIshodom(d, prvi, kraj).map((t) => ({
+      sat: t.sat,
+      termin: {
+        dan: t.dan,
+        oznaka: t.ishodi?.[t.dan] ?? bezIshoda(jeProsao(t, sada)),
+        ...(jeProsao(t, sada) ? { ishodZa: t.id } : {}),
+      },
+    }));
+    if (termini.length) dodaj(d.naziv, termini);
+  }
+  for (const o of obaveze(podaci).filter((o) => o.pratiKonstantnost)) {
+    // Obaveza je odrađena kvačicom; bez roka broji se samo gotova, na dan kad je napravljena.
+    const dan = o.rok ?? datumGotove(o);
+    if (dan && dan <= kraj) {
+      dodaj(o.naziv, [{ termin: { dan, oznaka: o.gotova ? 'odrađeno' : bezIshoda(dan < danas) } }]);
+    }
+  }
+  return [...poNazivu.values()].flatMap(({ naziv, termini: sTerminima }) => {
+    const termini = sTerminima
+      .sort((a, b) => a.termin.dan.localeCompare(b.termin.dan) || (a.sat ?? '').localeCompare(b.sat ?? ''))
+      .map((t) => t.termin);
     const ovaj = termini.filter((t) => t.dan >= pocetak);
     if (ovaj.length === 0) return [];
     const uProslom = termini.filter(prosli);
     return [
       {
-        ...serija,
+        naziv,
         ...odradenoOd(ovaj),
         termini: ovaj,
         niz: nizOdradenih(termini.filter((t) => t.dan <= danas)),
@@ -1282,6 +1296,16 @@ export function konstantnost(podaci: PodaciJezgre, sada: Trenutak): readonly Kon
       },
     ];
   });
+}
+
+/** Je li zadnja Obaveza ili zadnji Događaj tog naziva bio praćen: prijedlog za prekidač pri novom upisu. */
+export function pratiSeKonstantnost(podaci: PodaciJezgre, naziv: string): boolean {
+  const kljuc = srediNaziv(naziv).toLocaleLowerCase('hr');
+  if (!kljuc) return false;
+  const zadnja = [...obaveze(podaci), ...dogadaji(podaci)]
+    .filter((x) => x.naziv.toLocaleLowerCase('hr') === kljuc)
+    .sort((a, b) => Number(b.id) - Number(a.id))[0];
+  return !!zadnja?.pratiKonstantnost;
 }
 
 function odradenoOd(termini: readonly TerminKonstantnosti[]): OdradenoOdPlaniranih {
@@ -1297,56 +1321,9 @@ function nizOdradenih(termini: readonly TerminKonstantnosti[]): number {
   return niz;
 }
 
-/** Svi termini Ponavljajućeg Događaja do `do_` (i oni izdvojeni samo za sebe), s Ishodom. */
-function terminiSIshodom(podaci: PodaciJezgre, d: Dogadaj, do_: Datum, sada: Trenutak): TerminKonstantnosti[] {
-  const izdvojeni = dogadaji(podaci).filter((x) => x.izdvojenIz?.dogadaj === d.id && !x.ponavljanje);
-  const prvi = [d.dan, ...(d.ranije ?? []).map((r) => r.dan), ...Object.keys(d.ishodi ?? {})].sort()[0];
-  return poVremenu([...terminiSaIshodom(d, prvi, do_), ...izdvojeni.filter((x) => x.dan <= do_)]).map((t) => ({
-    dan: t.dan,
-    oznaka: t.ishodi?.[t.dan] ?? bezIshoda(jeProsao(t, sada)),
-    ...(jeProsao(t, sada) ? { ishodZa: t.id } : {}),
-  }));
-}
-
 /** Termin bez Ishoda: neoznačen kad je prošao, inače dolazi. */
 function bezIshoda(prosao: boolean): OznakaTermina {
   return prosao ? 'neoznačeno' : 'dolazi';
-}
-
-/** Ponavljajuće Obaveze povezane kvačicama (svaka gotova stvara sljedeću), od prve. */
-function lanciObaveza(podaci: PodaciJezgre): Obaveza[][] {
-  const ponavljajuce = obaveze(podaci).filter((o) => o.ponavljanje && o.rok);
-  const nekomSljedeca = new Set(ponavljajuce.map((o) => o.sljedeca));
-  return ponavljajuce
-    .filter((o) => !nekomSljedeca.has(o.id))
-    .map((prva) => {
-      const lanac = [prva];
-      for (let o = prva; o.sljedeca; ) {
-        const sljedeca = ponavljajuce.find((x) => x.id === o.sljedeca);
-        if (!sljedeca) break;
-        lanac.push((o = sljedeca));
-      }
-      return lanac;
-    });
-}
-
-/** Termini lanca Obaveza do `do_`: pravilo od prvog roka (i svaki rok u lancu). Gotova je odrađena;
- *  termin preskočen jer je prethodna napravljena kasno je propušten; Obaveza na čekanju je neoznačena
- *  dok joj rok ne prođe cijeli dan. Lanac koji je završio (zadnja gotova) ne planira dalje. */
-function terminiObaveza(lanac: readonly Obaveza[], do_: Datum, danas: Datum): TerminKonstantnosti[] {
-  const zadnja = lanac[lanac.length - 1];
-  const zadnjiRok = zadnja.rok!;
-  const kraj = zadnja.gotova && zadnjiRok < do_ ? zadnjiRok : do_;
-  const poRoku = new Map(lanac.map((o) => [o.rok!, o]));
-  const dani = [...new Set([...terminiOdDo(zadnja.ponavljanje!, lanac[0].rok!, kraj), ...poRoku.keys()])]
-    .filter((dan) => dan <= kraj)
-    .sort();
-  return dani.map((dan) => {
-    const o = poRoku.get(dan);
-    if (o?.gotova) return { dan, oznaka: 'odrađeno' };
-    if (!o && dan < zadnjiRok) return { dan, oznaka: 'propušteno' };
-    return { dan, oznaka: bezIshoda(dan < danas) };
-  });
 }
 
 /** Red na današnjoj vremenskoj crti: Događaj ili oznaka „sada“. */
@@ -1354,7 +1331,7 @@ export type StavkaCrte =
   | {
       readonly vrsta: 'Događaj';
       readonly dogadaj: Dogadaj;
-      /** Samo prošli termin Ponavljajućeg Događaja: pitanje „Odrađeno?“ i njegov Ishod. */
+      /** Samo prošli termin praćenog Događaja: pitanje „Odrađeno?“ i njegov Ishod. */
       readonly ishod?: Ishod;
     }
   | { readonly vrsta: 'sada' };

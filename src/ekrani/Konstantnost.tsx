@@ -3,14 +3,14 @@ import { ISHODI, type Datum, type Ishod, type Konstantnost, type OznakaTermina }
 import { kratkiDatum } from './datum';
 import { Prozor } from './Prozor';
 
-/** Ishod termina Ponavljajućeg Događaja: id Događaja, dan termina i novi Ishod. */
+/** Ishod termina praćenog Događaja: id Događaja, dan termina i novi Ishod. */
 export type OznaciIshod = (id: string, termin: Datum, ishod: Ishod) => void;
 
 /** Znak za svaku oznaku u redu termina. */
 const ZNAK: Record<OznakaTermina, string> = { odrađeno: '✓', propušteno: '✗', neoznačeno: '·', dolazi: '' };
 
 /**
- * Pitanje „Odrađeno?“ uz prošli termin Ponavljajućeg Događaja: ✓ i ✗. Označeni gumb ostaje pritisnut;
+ * Pitanje „Odrađeno?“ uz prošli termin praćenog Događaja: ✓ i ✗. Označeni gumb ostaje pritisnut;
  * dodir na njega vraća termin na neoznačeno, a dodir na drugi mijenja Ishod.
  */
 export function PitanjeIshoda({ naziv, ishod, onIshod }: { naziv: string; ishod: Ishod; onIshod: (i: Ishod) => void }) {
@@ -34,15 +34,18 @@ export function PitanjeIshoda({ naziv, ishod, onIshod }: { naziv: string; ishod:
   );
 }
 
-/** Konstantnost svake Ponavljajuće stavke u Mjesecu: odrađeno od planiranih, niz, prošli Mjesec i red oznaka. */
+/** Konstantnost praćenih stavki (po nazivu) u Mjesecu: odrađeno od planiranih, niz, prošli Mjesec i red oznaka. */
 export function KonstantnostPopis({ stavke, onIshod }: { stavke: readonly Konstantnost[]; onIshod: OznaciIshod }) {
   const [odabran, setOdabran] = useState<{ naziv: string; ishodZa: string; dan: Datum; ishod: Ishod } | null>(null);
-  if (stavke.length === 0) return <p className="napomena">Još nema Ponavljajućih Obaveza ni Događaja.</p>;
+  if (stavke.length === 0)
+    return (
+      <p className="napomena">Još ništa ne pratiš. Uključi „Prati Konstantnost“ kad upisuješ Obavezu ili Događaj.</p>
+    );
   return (
     <>
       <ul className="konstantnost" aria-label="Konstantnost">
         {stavke.map((k) => (
-          <li key={`${k.vrsta}-${k.id}`} aria-label={k.naziv}>
+          <li key={k.naziv} aria-label={k.naziv}>
             <div className="redak-konstantnosti">
               <span className="kategorija-naziv">{k.naziv}</span>
               <b className="broj">
@@ -54,11 +57,11 @@ export function KonstantnostPopis({ stavke, onIshod }: { stavke: readonly Konsta
               {k.prosliMjesec && ` · prošli Mjesec ${k.prosliMjesec.odradeno}/${k.prosliMjesec.planirano}`}
             </p>
             <ol className="oznake" aria-label={`Termini ${k.naziv}`}>
-              {k.termini.map((t) => {
+              {k.termini.map((t, i) => {
                 const opis = `${kratkiDatum(t.dan)} ${t.oznaka}`;
                 const { ishodZa } = t;
                 return (
-                  <li key={t.dan} className={`oznaka ${t.oznaka}`}>
+                  <li key={i} className={`oznaka ${t.oznaka}`}>
                     {ishodZa && t.oznaka !== 'dolazi' ? (
                       <button
                         type="button"

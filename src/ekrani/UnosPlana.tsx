@@ -51,6 +51,7 @@ export function UnosPlana({
   sada,
   pocetno,
   terminPonavljajuceg = false,
+  pratiSeNaziv,
   onSpremi,
   onObrisi,
   onZatvori,
@@ -61,6 +62,8 @@ export function UnosPlana({
   pocetno?: NovaStavkaPlana;
   /** Uređuje se jedan termin Ponavljajućeg Događaja: nudi „samo ovaj“ i „sve termine“. */
   terminPonavljajuceg?: boolean;
+  /** Je li zadnja stavka tog naziva bila praćena: pri novom upisu prekidač se postavi sam. */
+  pratiSeNaziv: (naziv: string) => boolean;
   /** `samoOvaj`: promjena samo ovog termina Ponavljajućeg Događaja. */
   onSpremi: (nova: NovaStavkaPlana, samoOvaj: boolean) => Promise<void>;
   /** Samo pri uređivanju: briše Obavezu ili Događaj (nakon potvrde); `samoOvaj` kao kod spremanja. */
@@ -75,7 +78,15 @@ export function UnosPlana({
   const [sat, setSat] = useState(pocetno?.vrsta === 'Događaj' ? (pocetno.sat ?? '') : sljedeciPuniSat(sada));
   const [cijeliDan, setCijeliDan] = useState(pocetno?.vrsta === 'Događaj' && pocetno.sat === undefined);
   const [ponavljanje, setPonavljanje] = usePonavljanje(pocetno?.ponavljanje);
+  const [prati, setPrati] = useState(!!pocetno?.pratiKonstantnost);
+  /** Kad korisnik sam dirne prekidač, naziv ga više ne mijenja. */
+  const [pratiDirnut, setPratiDirnut] = useState(!!pocetno);
   const [greska, setGreska] = useState<string | null>(null);
+
+  function promijeniNaziv(novi: string) {
+    setNaziv(novi);
+    if (!pratiDirnut) setPrati(pratiSeNaziv(novi));
+  }
 
   const dogadaj = vrsta === 'Događaj';
   // Događaj uvijek ima dan, pa „Bez roka“ ima samo Obaveza.
@@ -98,8 +109,15 @@ export function UnosPlana({
     try {
       await onSpremi(
         dogadaj
-          ? { vrsta, naziv, dan: odabraniDan!, sat: cijeliDan ? undefined : sat, ponavljanje: pravilo }
-          : { vrsta, naziv, rok: odabraniDan, ponavljanje: pravilo },
+          ? {
+              vrsta,
+              naziv,
+              dan: odabraniDan!,
+              sat: cijeliDan ? undefined : sat,
+              ponavljanje: pravilo,
+              pratiKonstantnost: prati,
+            }
+          : { vrsta, naziv, rok: odabraniDan, ponavljanje: pravilo, pratiKonstantnost: prati },
         samoOvaj,
       );
     } catch (e) {
@@ -128,14 +146,14 @@ export function UnosPlana({
         autoComplete="off"
         autoFocus={!pocetno}
         enterKeyHint="done"
-        onChange={(e) => setNaziv(e.target.value)}
+        onChange={(e) => promijeniNaziv(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && !terminPonavljajuceg && spremi()}
       />
 
       {dogadaj && (
         <div className="cipovi" aria-label="Prijedlozi">
           {PRIJEDLOZI_DOGADAJA.map((p) => (
-            <button key={p} type="button" className="cip" onClick={() => setNaziv(p)}>
+            <button key={p} type="button" className="cip" onClick={() => promijeniNaziv(p)}>
               {p}
             </button>
           ))}
@@ -185,6 +203,20 @@ export function UnosPlana({
           prvi={odabraniDan}
         />
       )}
+
+      <label className="prekidac-red">
+        Prati Konstantnost
+        <input
+          type="checkbox"
+          role="switch"
+          className="prekidac"
+          checked={prati}
+          onChange={(e) => {
+            setPrati(e.target.checked);
+            setPratiDirnut(true);
+          }}
+        />
+      </label>
 
       {greska && (
         <p role="alert" className="greska">

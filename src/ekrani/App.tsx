@@ -28,6 +28,7 @@ import {
   oznaciGotovom,
   oznaciIshod,
   konstantnost,
+  pratiSeKonstantnost,
   type Ishod,
   planoviDanas,
   pregledPlanova,
@@ -262,6 +263,7 @@ function Glavno({
             unosPlana === 'novo' ? undefined : ({ vrsta: unosPlana.vrsta, ...unosPlana.stavka } as NovaStavkaPlana)
           }
           terminPonavljajuceg={unosPlana !== 'novo' && unosPlana.vrsta === 'Događaj' && !!unosPlana.stavka.ponavljanje}
+          pratiSeNaziv={(naziv) => pratiSeKonstantnost(podaci, naziv)}
           onZatvori={() => setUnosPlana(null)}
           onSpremi={async (nova, samoOvaj) => {
             const u = unosPlana;

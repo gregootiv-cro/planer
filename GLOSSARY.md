@@ -45,7 +45,7 @@ Iznos za platiti do roka (npr. struja). Živi u **Financijama**, u prozorčiću 
 _Izbjegavati_: režija, uplatnica
 
 **Događaj**:
-**Stavka** koja se dogodi u određeno vrijeme i nema stanje „gotovo“; **Ponavljajući** događaj nakon svog vremena dobiva **Ishod**.
+**Stavka** koja se dogodi u određeno vrijeme i nema stanje „gotovo“; **praćeni** Događaj nakon svog vremena dobiva **Ishod**.
 _Izbjegavati_: termin, sastanak (kao opći naziv)
 
 **Vremenska crta**:
@@ -53,15 +53,19 @@ Današnji **Događaji** u otvorenim **Planovima**, poredani po satu (cijeli dan 
 _Izbjegavati_: raspored, kalendar
 
 **Ponavljajući**:
-Svojstvo **Obaveze**, **Događaja** ili **Računa** koji se redovito ponavlja (dnevno, tjedno na odabrane dane, mjesečno ili godišnje; npr. teretana pon/sri/pet). Svako pojavljivanje je jedan termin. Ponavljajuća Obaveza dobiva sljedeću kad se označi gotovom, a Račun kad se plati (sa zadnjim plaćenim iznosom). Jedan termin Događaja može se promijeniti ili obrisati bez ostalih. Samo Obaveze i Događaji ulaze u **Konstantnost**.
+Svojstvo **Obaveze**, **Događaja** ili **Računa** koji se redovito ponavlja (dnevno, tjedno na odabrane dane, mjesečno ili godišnje; npr. teretana pon/sri/pet). Svako pojavljivanje je jedan termin. Ponavljajuća Obaveza dobiva sljedeću kad se označi gotovom, a Račun kad se plati (sa zadnjim plaćenim iznosom). Jedan termin Događaja može se promijeniti ili obrisati bez ostalih.
 _Izbjegavati_: navika (kao naziv stavke), rutina
 
+**Praćena**:
+Obaveza ili Događaj s uključenim prekidačem „Prati Konstantnost“ (ponavljao se ili ne); ulazi u **Konstantnost**. Pri novom upisu prekidač se postavi kao kod zadnje stavke istog naziva.
+_Izbjegavati_: navika, cilj
+
 **Ishod**:
-Ono što se dogodilo s jednim terminom **Ponavljajućeg** događaja: odrađeno, propušteno ili neoznačeno. Neoznačeno nije propušteno. Termin **Ponavljajuće** Obaveze odrađen je kad je Obaveza gotova, a propušten kad ga je preskočila kasno napravljena prethodna.
+Ono što se dogodilo s jednim terminom **praćenog** Događaja: odrađeno, propušteno ili neoznačeno. Neoznačeno nije propušteno. Praćena Obaveza je odrađena kad je gotova; dok nije, neoznačena je.
 _Izbjegavati_: status, rezultat
 
 **Konstantnost**:
-Koliko je termina jedne **Ponavljajuće** stavke odrađeno od planiranih u kalendarskom mjesecu (npr. 9/12), uz niz uzastopno odrađenih. Termin promijenjen samo za sebe i dalje se broji. Označen dan se uvijek broji, i kad se poslije promijene sat, dani ili raspored; promjena svih termina vrijedi od tog termina nadalje.
+Koliko je termina **praćenih** Obaveza i Događaja istog naziva odrađeno od planiranih u kalendarskom mjesecu (npr. Teretana 9/12, bez obzira na dane i sate), uz niz uzastopno odrađenih. Označen dan se uvijek broji, i kad se poslije promijene sat, dani ili raspored; promjena svih termina vrijedi od tog termina nadalje.
 _Izbjegavati_: uspješnost, score, streak (kao glavni naziv)
 
 **Mjesec**:
