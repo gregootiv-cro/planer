@@ -1913,3 +1913,7 @@ html[data-otvoreno] body {
 .list .sporedni.uvoz {
   margin-top: 12px;
 }
+
+.naslov-odjeljka.odvojeno {
+  margin-top: 28px;
+}

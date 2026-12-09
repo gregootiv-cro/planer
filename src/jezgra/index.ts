@@ -389,6 +389,22 @@ function provjereniNazivKategorije(podaci: PodaciJezgre, upisan: string, id?: st
   return naziv;
 }
 
+/**
+ * Kreni ispočetka s Financijama: brišu se svi Troškovi, Prihodi i Prijenosi, a sadašnja Stanja postaju
+ * Početna stanja (novac na računima ostaje isti). Pregled kreće od `danas`. Plaćeni Računi se brišu
+ * (njihov je Trošak obrisan); neplaćeni Računi, Pretplate, Planovi i Kategorije ostaju.
+ */
+export function kreniIspocetkaSFinancijama(podaci: PodaciJezgre, danas: Datum): PodaciJezgre {
+  const pocetnaStanja = Object.fromEntries(NOVCANICI.map((n) => [n, stanje(podaci, n)])) as Record<Novcanik, Iznos>;
+  return {
+    ...podaci,
+    pocetnaStanja,
+    stavke: [],
+    racuni: popis(podaci, 'racuni').filter((r) => !trosakPlacanja(podaci, r)),
+    zapoceto: danas,
+  };
+}
+
 /** Bilježi izvoz (sigurnosnu kopiju); kopija se radi od podataka s tim zapisom, pa uvoz vraća isto stanje. */
 export function zabiljeziIzvoz(podaci: PodaciJezgre, sada: Trenutak): PodaciJezgre {
   return { ...podaci, zadnjiIzvoz: sada };

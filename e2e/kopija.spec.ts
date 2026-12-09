@@ -82,3 +82,27 @@ test('nakon 7 dana bez kopije Glavni ekran podsjeća; Izvezi ga makne', async ({
   await expect(podsjetnik).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('Podaci su izvezeni.');
 });
+
+test('Kreni ispočetka s Financijama: Troškovi nestaju, Stanja ostaju; Poništi vraća', async ({ page }) => {
+  await dodajTrosak(page, '30');
+  await otvori(page, 'Financije');
+  const stanja = page.getByRole('list', { name: 'Stanja Novčanika' }).getByRole('listitem');
+  await expect(stanja).toHaveText(['Tekući770 €', 'Gotovina50 €', 'Štedni2.000 €']);
+  await naGlavniEkran(page);
+
+  await page.getByRole('button', { name: 'Postavke' }).tap();
+  const postavke = page.getByRole('dialog', { name: 'Postavke' });
+  await postavke.getByRole('button', { name: 'Kreni ispočetka s Financijama' }).tap();
+  await postavke
+    .getByRole('group', { name: 'Potvrda: Financije ispočetka' })
+    .getByRole('button', { name: 'Da, obriši' })
+    .tap();
+  await expect(postavke).toBeHidden();
+  await expect(page.getByText('danas potrošeno 0 €')).toBeVisible();
+
+  await otvori(page, 'Financije');
+  await expect(stanja).toHaveText(['Tekući770 €', 'Gotovina50 €', 'Štedni2.000 €']);
+  await expect(page.getByText('Danas još ništa nije upisano.')).toBeVisible();
+  await page.getByRole('status').getByRole('button', { name: 'Poništi' }).tap();
+  await expect(page.getByRole('list', { name: 'Današnje Stavke' })).toContainText('Hrana');
+});

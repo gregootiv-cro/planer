@@ -15,7 +15,7 @@ Jedini početni ekran aplikacije Otiv: kartice **Financije** i **Planovi** s gla
 _Izbjegavati_: početna, dashboard
 
 **Postavke**:
-Prozor koji se otvara gumbom gore lijevo na **Glavnom ekranu**; zasad sadrži **Sigurnosnu kopiju**.
+Prozor koji se otvara gumbom gore lijevo na **Glavnom ekranu**: **Sigurnosna kopija** i „Kreni ispočetka s Financijama“ (briše sve **Troškove**, **Prihode** i **Prijenose**; sadašnja **Stanja** postaju **Početno stanje**, plaćeni **Računi** se brišu, a **Planovi**, neplaćeni **Računi**, **Pretplate** i **Kategorije** ostaju; Pregled kreće od tog dana).
 _Izbjegavati_: opcije, settings
 
 **Sigurnosna kopija**:
