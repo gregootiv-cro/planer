@@ -50,6 +50,7 @@ import { danasnjiDatum, sat, trenutniTrenutak } from './datum';
 import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
+import { StanjaNovcanika } from './StanjaNovcanika';
 import { OcekivanaPlacaBlok } from './Placa';
 import { RacuniIPretplate } from './RacuniIPretplate';
 import type { Poruka } from './poruka';
@@ -187,6 +188,7 @@ function Glavno({
           {otvoreno === 'Financije' ? (
             <>
               <BlokSlobodno slobodno={slobodno(podaci, danas)} />
+              <StanjaNovcanika podaci={podaci} />
               <OcekivanaPlacaBlok
                 podaci={podaci}
                 danas={danas}

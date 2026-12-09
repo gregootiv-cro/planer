@@ -1330,3 +1330,34 @@ html[data-otvoreno] body {
   color: var(--opasno);
   font-weight: 600;
 }
+
+/* Financije: Stanje svakog Novčanika ispod Slobodnog */
+.stanja {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.stanja li {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--card);
+  min-width: 0;
+}
+
+.stanja .sitno {
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.stanja b {
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

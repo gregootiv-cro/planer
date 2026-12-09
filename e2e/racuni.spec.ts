@@ -123,3 +123,13 @@ test('dodaj Pretplatu: mjesečna i godišnja, zbroj na prozorčiću', async ({ p
   await expect(prozorcic(page, 'Pretplate')).toContainText('2,50 €mjesečno · 1 Pretplata');
   await expect(slobodno(page)).toContainText('850 €'); // Pretplate ne diraju Slobodno
 });
+
+test('Stanje svakog Novčanika vidi se ispod Slobodnog i prati plaćanja', async ({ page }) => {
+  const stanja = page.getByRole('list', { name: 'Stanja Novčanika' });
+  await expect(stanja.getByRole('listitem')).toHaveText(['Tekući800 €', 'Gotovina50 €', 'Štedni2.000 €']);
+  await dodajRacun(page, 'Struja', '45', '2026-12-12');
+  await page.getByRole('button', { name: 'Plati Struja' }).tap();
+  await page.getByRole('button', { name: /^Plati 45/ }).tap();
+  await povuciDolje(page);
+  await expect(stanja.getByRole('listitem').first()).toHaveText('Tekući755 €');
+});
