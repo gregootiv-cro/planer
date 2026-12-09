@@ -1141,7 +1141,7 @@ function pocetakRazdoblja(
     case 'Danas':
       return danas;
     case 'Tjedan':
-      return dodajDane(danas, -((uUtc(danas).getUTCDay() + 6) % 7)); // od ponedjeljka
+      return ponedjeljak(danas);
     case 'Mjesec':
       return za === 'Financije' ? placniMjesec(podaci, danas).pocetak : `${danas.slice(0, 7)}-01`;
     case 'Godina':
@@ -1353,6 +1353,59 @@ function nizOdradenih(termini: readonly TerminKonstantnosti[]): number {
 /** Termin bez Ishoda: neoznačen kad je prošao, inače dolazi. */
 function bezIshoda(prosao: boolean): OznakaTermina {
   return prosao ? 'neoznačeno' : 'dolazi';
+}
+
+/** Jedan dan Tjedna u Pregledu. */
+export interface DanTjedna {
+  readonly dan: Datum;
+  /** Zbroj Troškova tog dana (Prihodi i Prijenosi se ne broje). */
+  readonly potroseno: Iznos;
+  /** Događaji po satu (cijeli dan prvi), pa Obaveze s rokom tog dana. */
+  readonly stavke: readonly StavkaPlana[];
+}
+
+/** Tjedan od ponedjeljka do nedjelje: Obaveze bez roka na vrhu, raspored i potrošnja po danima. */
+export interface Tjedan {
+  /** Obaveze bez roka koje nisu gotove ili su gotove ovaj Tjedan. */
+  readonly bezRoka: readonly ObavezaZaPrikaz[];
+  readonly dani: readonly DanTjedna[];
+  /** Zbroj Troškova cijelog Tjedna. */
+  readonly potroseno: Iznos;
+}
+
+export function tjedan(podaci: PodaciJezgre, danas: Datum): Tjedan {
+  const od = ponedjeljak(danas);
+  const do_ = dodajDane(od, 6);
+  const zaPrikaz = (o: Obaveza): ObavezaZaPrikaz => ({
+    ...o,
+    kasni: !o.gotova && o.rok !== undefined && o.rok < danas,
+  });
+  const dogadajiTjedna = poVremenu(dogadaji(podaci).flatMap((d) => terminiDogadaja(d, od, do_)));
+  const dani = Array.from({ length: 7 }, (_, i) => {
+    const dan = dodajDane(od, i);
+    return {
+      dan,
+      potroseno: zbroj(podaci.stavke.filter((s) => s.vrsta === 'Trošak' && datumStavke(s) === dan)),
+      stavke: [
+        ...dogadajiTjedna.filter((d) => d.dan === dan).map((dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const),
+        ...obaveze(podaci)
+          .filter((o) => o.rok === dan)
+          .map((o) => ({ vrsta: 'Obaveza', obaveza: zaPrikaz(o) }) as const),
+      ],
+    };
+  });
+  return {
+    bezRoka: obaveze(podaci)
+      .filter((o) => o.rok === undefined && (!o.gotova || datumGotove(o)! >= od))
+      .map(zaPrikaz),
+    dani,
+    potroseno: dani.reduce((ukupno, d) => ukupno + d.potroseno, 0),
+  };
+}
+
+/** Ponedjeljak Tjedna u kojem je `dan`. */
+function ponedjeljak(dan: Datum): Datum {
+  return dodajDane(dan, -((uUtc(dan).getUTCDay() + 6) % 7));
 }
 
 /** Red na današnjoj vremenskoj crti: Događaj ili oznaka „sada“. */

@@ -110,3 +110,42 @@ test('Pregled se ne vidi kad su otvorene Financije ili Planovi', async ({ page }
   await otvori(page, 'Planovi');
   await expect(traka(page)).toHaveCount(0);
 });
+
+test('Tjedan: potrošnja po danima od ponedjeljka i Planovi po danima, bez roka na vrhu', async ({ page }) => {
+  await otvori(page, 'Financije');
+  await dodaj(page, 'Trošak', '12', 'Hrana');
+  await dodaj(page, 'Prihod', '100'); // ne ulazi u potrošnju
+  await naGlavniEkran(page);
+
+  await otvori(page, 'Planovi');
+  for (const [naziv, rok] of [
+    ['Nazvati baku', 'Bez roka'],
+    ['Platiti vrtić', 'Danas'],
+  ] as const) {
+    await page.getByRole('button', { name: 'Dodaj u Planove' }).tap();
+    const d = page.getByRole('dialog', { name: 'Nova Obaveza' });
+    await d.getByRole('textbox', { name: 'Naziv' }).fill(naziv);
+    await d.getByRole('radiogroup', { name: 'Rok' }).getByRole('radio', { name: rok }).tap();
+    await d.getByRole('button', { name: 'Spremi' }).tap();
+    await expect(d).toBeHidden();
+  }
+  await naGlavniEkran(page);
+
+  await traka(page).tap();
+  const poDanima = pregled(page).getByRole('list', { name: 'Potrošnja po danima' });
+  await expect(poDanima).toHaveCount(0); // samo u Tjednu
+  await razdoblje(page, 'Tjedan').tap();
+  await expect(poDanima.getByRole('listitem')).toHaveText([
+    'pon0 €',
+    'uto12 €',
+    'sri0 €',
+    'čet0 €',
+    'pet0 €',
+    'sub0 €',
+    'ned0 €',
+  ]);
+  const raspored = pregled(page).locator('.raspored-tjedna');
+  await expect(raspored.getByRole('heading')).toHaveText(['Bez roka', 'utorak 8. 12.']);
+  await expect(raspored.getByRole('list', { name: 'Bez roka' })).toHaveText('○Nazvati baku');
+  await expect(raspored.getByRole('list', { name: 'utorak 8. 12.' })).toHaveText('○Platiti vrtić');
+});

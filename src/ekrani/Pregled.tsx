@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { RAZDOBLJA, type Konstantnost, type PregledFinancija, type PregledPlanova, type Razdoblje } from '../jezgra';
+import {
+  RAZDOBLJA,
+  type Konstantnost,
+  type PregledFinancija,
+  type PregledPlanova,
+  type Razdoblje,
+  type Tjedan,
+} from '../jezgra';
+import { PotrosnjaPoDanima, RasporedTjedna } from './TjedanPregled';
 import { KonstantnostPopis, type OznaciIshod } from './Konstantnost';
 import { prikaziIznos } from './iznos';
 import { usePovlacenje } from './povlacenje';
@@ -41,6 +49,8 @@ export function Pregled({
 interface PodaciPregleda {
   financije: (razdoblje: Razdoblje) => PregledFinancija;
   planovi: (razdoblje: Razdoblje) => PregledPlanova;
+  /** Tjedan od ponedjeljka: kad je odabrano Razdoblje Tjedan, raspored i potrošnja po danima. */
+  tjedan: Tjedan;
   /** Konstantnost je uvijek za kalendarski Mjesec, bez obzira na odabrano Razdoblje. */
   konstantnost: readonly Konstantnost[];
   /** Naziv Mjeseca Konstantnosti, npr. „prosinac“. */
@@ -51,6 +61,7 @@ interface PodaciPregleda {
 function SadrzajPregleda({
   financije,
   planovi,
+  tjedan,
   konstantnost,
   mjesec,
   onIshod,
@@ -99,6 +110,7 @@ function SadrzajPregleda({
           </li>
         ))}
       </ul>
+      {razdoblje === 'Tjedan' && <PotrosnjaPoDanima tjedan={tjedan} />}
 
       <h2 id="pregled-planovi" className="blok-pregleda">
         <i className="tocka-planovi" aria-hidden="true" />
@@ -114,6 +126,7 @@ function SadrzajPregleda({
           <span>kasni</span>
         </li>
       </ul>
+      {razdoblje === 'Tjedan' && <RasporedTjedna tjedan={tjedan} />}
 
       <h3 className="podnaslov">Konstantnost · {mjesec}</h3>
       <KonstantnostPopis stavke={konstantnost} onIshod={onIshod} />

@@ -28,6 +28,7 @@ import {
   oznaciGotovom,
   oznaciIshod,
   konstantnost,
+  tjedan,
   pratiSeKonstantnost,
   type Ishod,
   planoviDanas,
@@ -166,6 +167,7 @@ function Glavno({
             onZatvori={() => setPregled(false)}
             financije={(r) => pregledFinancija(podaci, danas, r)}
             planovi={(r) => pregledPlanova(podaci, danas, r)}
+            tjedan={tjedan(podaci, danas)}
             konstantnost={konstantnost(podaci, sada)}
             mjesec={nazivMjeseca(danas)}
             onIshod={oznaciTermin}
