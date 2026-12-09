@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { RAZDOBLJA, type PregledFinancija, type PregledPlanova, type Razdoblje } from '../jezgra';
+import { RAZDOBLJA, type Konstantnost, type PregledFinancija, type PregledPlanova, type Razdoblje } from '../jezgra';
+import { danasnjiDatum, nazivMjeseca } from './datum';
+import { KonstantnostPopis, type OznaciIshod } from './Konstantnost';
 import { prikaziIznos } from './iznos';
 import { usePovlacenje } from './povlacenje';
 
@@ -12,15 +14,12 @@ export function Pregled({
   otvoren,
   onOtvori,
   onZatvori,
-  financije,
-  planovi,
+  ...sadrzaj
 }: {
   otvoren: boolean;
   onOtvori: () => void;
   onZatvori: () => void;
-  financije: (razdoblje: Razdoblje) => PregledFinancija;
-  planovi: (razdoblje: Razdoblje) => PregledPlanova;
-}) {
+} & PodaciPregleda) {
   const gore = usePovlacenje('gore', onOtvori);
   const dolje = usePovlacenje('dolje', onZatvori);
   const pomak = otvoren ? dolje.pomak : gore.pomak;
@@ -35,21 +34,27 @@ export function Pregled({
         </button>
       )}
       {/* Sadržaj se crta tek kad list izlazi, pa iz zatvorene trake ništa ne proviruje. */}
-      {(otvoren || pomak !== 0) && (
-        <SadrzajPregleda financije={financije} planovi={planovi} onZatvori={onZatvori} hvatiste={dolje.hvatiste} />
-      )}
+      {(otvoren || pomak !== 0) && <SadrzajPregleda {...sadrzaj} onZatvori={onZatvori} hvatiste={dolje.hvatiste} />}
     </div>
   );
+}
+
+interface PodaciPregleda {
+  financije: (razdoblje: Razdoblje) => PregledFinancija;
+  planovi: (razdoblje: Razdoblje) => PregledPlanova;
+  /** Konstantnost je uvijek za kalendarski Mjesec, bez obzira na odabrano Razdoblje. */
+  konstantnost: readonly Konstantnost[];
+  onIshod: OznaciIshod;
 }
 
 function SadrzajPregleda({
   financije,
   planovi,
+  konstantnost,
+  onIshod,
   onZatvori,
   hvatiste,
-}: {
-  financije: (razdoblje: Razdoblje) => PregledFinancija;
-  planovi: (razdoblje: Razdoblje) => PregledPlanova;
+}: PodaciPregleda & {
   onZatvori: () => void;
   hvatiste: ReturnType<typeof usePovlacenje>['hvatiste'];
 }) {
@@ -107,6 +112,9 @@ function SadrzajPregleda({
           <span>kasni</span>
         </li>
       </ul>
+
+      <h3 className="podnaslov">Konstantnost · {nazivMjeseca(danasnjiDatum())}</h3>
+      <KonstantnostPopis stavke={konstantnost} onIshod={onIshod} />
     </section>
   );
 }

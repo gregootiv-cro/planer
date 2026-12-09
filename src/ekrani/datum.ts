@@ -35,3 +35,23 @@ export function danUTjednu(datum: Datum): string {
   const [g, m, d] = datum.split('-').map(Number);
   return DANI_U_TJEDNU[new Date(Date.UTC(g, m - 1, d)).getUTCDay()];
 }
+
+const MJESECI = [
+  'siječanj',
+  'veljača',
+  'ožujak',
+  'travanj',
+  'svibanj',
+  'lipanj',
+  'srpanj',
+  'kolovoz',
+  'rujan',
+  'listopad',
+  'studeni',
+  'prosinac',
+];
+
+/** '2026-12-09' → „prosinac“ */
+export function nazivMjeseca(datum: Datum): string {
+  return MJESECI[Number(datum.slice(5, 7)) - 1];
+}

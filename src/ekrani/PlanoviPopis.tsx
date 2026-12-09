@@ -1,4 +1,5 @@
 import type { DanPlana, Dogadaj, ObavezaZaPrikaz, PlanoviDanas, StavkaCrte, StavkaPlana } from '../jezgra';
+import { PitanjeIshoda, type OznaciIshod } from './Konstantnost';
 import { danUTjednu, kratkiDatum } from './datum';
 import { OznakaPonavljanja } from './IzborPonavljanja';
 
@@ -9,6 +10,7 @@ interface Radnje {
   onKvacica: (o: ObavezaZaPrikaz) => void;
   onUrediObavezu: (o: ObavezaZaPrikaz) => void;
   onUrediDogadaj: (d: Dogadaj) => void;
+  onIshod: OznaciIshod;
 }
 
 /**
@@ -26,7 +28,7 @@ export function PlanoviPopis({
   }
   return (
     <>
-      <Crta crta={crta} onUredi={radnje.onUrediDogadaj} />
+      <Crta crta={crta} onUredi={radnje.onUrediDogadaj} onIshod={radnje.onIshod} />
       <Popis naslov="Za napraviti" stavke={zaNapraviti.map(kaoStavka)} {...radnje} />
       <Popis naslov="Bez roka" stavke={bezRoka.map(kaoStavka)} {...radnje} />
       {sljedeciDani.map((d: DanPlana) => (
@@ -48,19 +50,29 @@ function nazivDana(dan: string): string {
 }
 
 /** Današnji Događaji po satu, s oznakom „sada“ između prošlih i budućih. */
-function Crta({ crta, onUredi }: { crta: readonly StavkaCrte[]; onUredi: (d: Dogadaj) => void }) {
+function Crta({
+  crta,
+  onUredi,
+  onIshod,
+}: {
+  crta: readonly StavkaCrte[];
+  onUredi: (d: Dogadaj) => void;
+  onIshod: OznaciIshod;
+}) {
   if (crta.length === 0) return null;
+  // Ponavljajući Događaji iznad oznake „sada“ su prošli: uz njih je pitanje „Odrađeno?“.
+  const sada = crta.findIndex((s) => s.vrsta === 'sada');
   return (
     <section className="obaveze">
       <h2 className="podnaslov">Danas</h2>
       <ul aria-label="Danas" className="crta">
-        {crta.map((s) =>
+        {crta.map((s, i) =>
           s.vrsta === 'sada' ? (
             <li key="sada" className="sada">
               sada
             </li>
           ) : (
-            <li key={s.dogadaj.id}>
+            <li key={s.dogadaj.id} className="s-ishodom">
               <button type="button" className="red-crte" onClick={() => onUredi(s.dogadaj)}>
                 <span className={s.dogadaj.sat ? 'sat broj' : 'sat cijeli-dan'}>{satDogadaja(s.dogadaj)}</span>
                 <span className="kategorija-naziv">
@@ -68,6 +80,13 @@ function Crta({ crta, onUredi }: { crta: readonly StavkaCrte[]; onUredi: (d: Dog
                   <OznakaPonavljanja stavka={s.dogadaj} />
                 </span>
               </button>
+              {s.dogadaj.ponavljanje && i < sada && (
+                <PitanjeIshoda
+                  naziv={s.dogadaj.naziv}
+                  ishod={s.dogadaj.ishodi?.[s.dogadaj.dan] ?? 'neoznačeno'}
+                  onIshod={(ishod) => onIshod(s.dogadaj.id, s.dogadaj.dan, ishod)}
+                />
+              )}
             </li>
           ),
         )}

@@ -26,6 +26,9 @@ import {
   type Dogadaj,
   type Obaveza,
   oznaciGotovom,
+  oznaciIshod,
+  konstantnost,
+  type Ishod,
   planoviDanas,
   pregledPlanova,
   ponistiGotovo,
@@ -128,6 +131,10 @@ function Glavno({
     return `${sto} ${prikaziIznos(s.iznos)}`;
   };
 
+  /** Ishod termina; vrijeme se čita u trenutku dodira, jer ga Jezgra provjerava. */
+  const oznaciTermin = (id: string, termin: string, ishod: Ishod) =>
+    izvrsi((p) => oznaciIshod(p, id, termin, ishod, trenutniTrenutak())).catch((e: Error) => javi(e.message));
+
   useEffect(() => {
     if (!poruka) return;
     const t = setTimeout(() => setPoruka(null), poruka.ponisti ? 5000 : 2500);
@@ -158,6 +165,8 @@ function Glavno({
             onZatvori={() => setPregled(false)}
             financije={(r) => pregledFinancija(podaci, danas, r)}
             planovi={(r) => pregledPlanova(podaci, danas, r)}
+            konstantnost={konstantnost(podaci, sada)}
+            onIshod={oznaciTermin}
           />
         </>
       )}
@@ -221,6 +230,7 @@ function Glavno({
                 zatvoriPorukuBezPonisti();
                 setUnosPlana({ vrsta: 'Događaj', stavka: dogadaj });
               }}
+              onIshod={oznaciTermin}
               onKvacica={(o) =>
                 izvrsi((p) => (o.gotova ? ponistiGotovo(p, o.id) : oznaciGotovom(p, o.id, trenutniTrenutak())))
               }
