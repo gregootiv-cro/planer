@@ -61,7 +61,7 @@ Ono što se dogodilo s jednim terminom **Ponavljajućeg** događaja: odrađeno, 
 _Izbjegavati_: status, rezultat
 
 **Konstantnost**:
-Koliko je termina jedne **Ponavljajuće** stavke odrađeno od planiranih u kalendarskom mjesecu (npr. 9/12), uz niz uzastopno odrađenih. Termin promijenjen samo za sebe i dalje se broji.
+Koliko je termina jedne **Ponavljajuće** stavke odrađeno od planiranih u kalendarskom mjesecu (npr. 9/12), uz niz uzastopno odrađenih. Termin promijenjen samo za sebe i dalje se broji. Označen dan se uvijek broji, i kad se poslije promijene sat, dani ili raspored; promjena svih termina vrijedi od tog termina nadalje.
 _Izbjegavati_: uspješnost, score, streak (kao glavni naziv)
 
 **Mjesec**:

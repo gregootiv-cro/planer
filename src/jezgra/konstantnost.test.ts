@@ -10,6 +10,7 @@ import {
   dogadaj,
   urediDogadaj,
   urediTermin,
+  urediSveTermine,
   crtaDanas,
   zapocni,
   type PodaciJezgre,
@@ -117,6 +118,32 @@ describe('Ishod', () => {
       'odrađeno',
       'sada',
     ]);
+  });
+
+  it('označeni dani ostaju i kad se promijene dani, sat ili početak ponavljanja', () => {
+    let [p, id] = saTeretanom();
+    p = oznaciIshod(p, id, '2026-11-30', 'odrađeno', SADA);
+    p = oznaciIshod(p, id, '2026-12-02', 'odrađeno', SADA);
+    p = oznaciIshod(p, id, '2026-12-04', 'propušteno', SADA);
+    // od 9. 12. utorkom i četvrtkom u 20:00, za sve termine
+    const promjena = { naziv: 'Teretana', dan: '2026-12-09', sat: '20:00' };
+    p = urediSveTermine(p, id, '2026-12-09', { ...promjena, ponavljanje: { vrsta: 'Tjedno', dani: [2, 4] } });
+    const [k] = konstantnost(p, SADA);
+    // do 9. 12. vrijedi stari raspored (pon/sri/pet), od 9. 12. novi
+    expect(k.termini.slice(0, 4).map((t) => `${t.dan.slice(8)} ${t.oznaka}`)).toEqual([
+      '02 odrađeno',
+      '04 propušteno',
+      '07 neoznačeno',
+      '10 dolazi',
+    ]);
+    expect(k.prosliMjesec).toEqual({ odradeno: 1, planirano: 13 });
+    // označeni dan koji više nije po pravilu i dalje se može promijeniti
+    p = oznaciIshod(p, id, '2026-12-04', 'odrađeno', SADA);
+    expect(konstantnost(p, SADA)[0].niz).toBe(3);
+    // i kad se početak pomakne kasnije, označeni dani ostaju
+    p = urediSveTermine(p, id, '2026-12-10', { ...promjena, dan: '2026-12-12', ponavljanje: { vrsta: 'Dnevno' } });
+    expect(konstantnost(p, SADA)[0].odradeno).toBe(2);
+    expect(konstantnost(p, SADA)[0].prosliMjesec).toEqual({ odradeno: 1, planirano: 13 });
   });
 
   it('promjena Događaja čuva Ishode', () => {
