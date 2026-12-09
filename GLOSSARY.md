@@ -114,6 +114,10 @@ _Izbjegavati_: ostatak, višak (to je razlika prihoda i troškova, ne štednja)
 Koliko novca trenutno ima u jednom **Novčaniku**, prema aplikaciji. Počinje od **Početnog stanja**.
 _Izbjegavati_: saldo
 
+**Usklađivanje**:
+Kad se **Stanje** Novčanika izjednači sa stvarnim stanjem (gumb Uskladi u Financijama): razlika se upisuje kao **Trošak** (manje) ili **Prihod** (više) u Kategoriji Razno, označen kao usklađivanje.
+_Izbjegavati_: korekcija, ispravak
+
 **Početno stanje**:
 Iznos upisan pri stvaranju **Novčanika**; nije **Prihod** i ne ulazi u statistiku.
 _Izbjegavati_: polog

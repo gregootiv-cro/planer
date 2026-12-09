@@ -54,7 +54,9 @@ export function nazivStavke(
 function RedCrte({ stavka: s, onUredi }: { stavka: StavkaZaPrikaz; onUredi: () => void }) {
   const naziv = nazivStavke(s);
   const boja = s.vrsta === 'Prijenos' ? undefined : s.kategorija.boja;
-  const podnaslov = [s.vrsta === 'Prijenos' && s.stednja && 'Štednja', s.opis].filter(Boolean).join(' · ');
+  const podnaslov = [s.vrsta === 'Prijenos' ? s.stednja && 'Štednja' : s.uskladivanje && 'Usklađivanje', s.opis]
+    .filter(Boolean)
+    .join(' · ');
   const { predznak, klasa } = IZGLED[s.vrsta];
   return (
     <li className={klasa} style={{ '--c': boja } as React.CSSProperties}>

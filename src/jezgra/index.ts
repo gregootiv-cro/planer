@@ -58,14 +58,19 @@ interface NovacUStavci {
   readonly opis?: string;
 }
 
-export interface NoviTrosak extends NovacUStavci {
+/** Trošak ili Prihod nastao Usklađivanjem Novčanika. */
+interface MozeBitiUskladivanje {
+  readonly uskladivanje?: boolean;
+}
+
+export interface NoviTrosak extends NovacUStavci, MozeBitiUskladivanje {
   readonly vrsta: 'Trošak';
   /** id Kategorije troškova */
   readonly kategorija: string;
   readonly novcanik: Novcanik;
 }
 
-export interface NoviPrihod extends NovacUStavci {
+export interface NoviPrihod extends NovacUStavci, MozeBitiUskladivanje {
   readonly vrsta: 'Prihod';
   /** id Kategorije prihoda */
   readonly kategorija: string;
@@ -251,7 +256,14 @@ export function urediStavku(podaci: PodaciJezgre, id: string, promjena: Promjena
   const stara = stavka(podaci, id);
   if (!stara) throw new Error(`Stavka ${id} ne postoji.`);
   if (stara.vrsta !== promjena.vrsta) throw new Error(`Stavka ${id} je ${stara.vrsta}, ne ${promjena.vrsta}.`);
-  const nova = provjerenaStavka(podaci, promjena, id, stara.kada);
+  // Usklađivanje ostaje usklađivanje i kad mu se promijeni iznos ili Novčanik.
+  const uskladivanje = stara.vrsta !== 'Prijenos' && stara.uskladivanje;
+  const nova = provjerenaStavka(
+    podaci,
+    uskladivanje && promjena.vrsta !== 'Prijenos' ? { ...promjena, uskladivanje } : promjena,
+    id,
+    stara.kada,
+  );
   return { ...podaci, stavke: podaci.stavke.map((s) => (s.id === id ? nova : s)) };
 }
 
@@ -265,6 +277,32 @@ export function vratiStavku(podaci: PodaciJezgre, obrisana: Stavka): PodaciJezgr
   if (stavka(podaci, obrisana.id)) throw new Error(`Stavka ${obrisana.id} već postoji.`);
   const vracena = provjerenaStavka(podaci, obrisana, obrisana.id, obrisana.kada);
   return { ...podaci, stavke: [...podaci.stavke, vracena] };
+}
+
+/** Usklađivanje: Stanje Novčanika postaje stvarno stanje. Razlika se upisuje kao Trošak (manje)
+ *  ili Prihod (više) u Kategoriji Razno, označen kao usklađivanje. */
+export function uskladiNovcanik(
+  podaci: PodaciJezgre,
+  novcanik: Novcanik,
+  stvarno: Iznos,
+  kada: Trenutak,
+): PodaciJezgre {
+  if (!Number.isInteger(stvarno)) throw new GreskaJezgre('Upiši stanje.');
+  const razlika = stvarno - stanje(podaci, novcanik);
+  if (razlika === 0) throw new GreskaJezgre(`${novcanik} je već usklađen.`);
+  return dodajStavku(
+    podaci,
+    razlika < 0
+      ? { vrsta: 'Trošak', kategorija: 'razno', novcanik, iznos: -razlika, kada, uskladivanje: true }
+      : {
+          vrsta: 'Prihod',
+          kategorija: KATEGORIJA_UPISANOG_PRIHODA,
+          novcanik,
+          iznos: razlika,
+          kada,
+          uskladivanje: true,
+        },
+  );
 }
 
 function provjerenaStavka(podaci: PodaciJezgre, promjena: PromjenaStavke, id: string, kada: Trenutak): Stavka {
@@ -291,7 +329,7 @@ function provjerenaPromjena(podaci: PodaciJezgre, promjena: PromjenaStavke): Pro
   }
   const { vrsta, kategorija, novcanik } = promjena;
   if (!kategorijeVrste(podaci, vrsta).some((k) => k.id === kategorija)) throw new GreskaJezgre('Odaberi Kategoriju.');
-  return { vrsta, kategorija, novcanik, ...zajednicko };
+  return { vrsta, kategorija, novcanik, ...zajednicko, ...(promjena.uskladivanje ? { uskladivanje: true } : {}) };
 }
 
 export const NAJDULJI_NAZIV_KATEGORIJE = 20;
@@ -974,6 +1012,8 @@ interface PlacniMjesec {
   readonly pocetak: Datum;
   /** Dan plaće koja se čeka (prošao, ako plaća kasni). */
   readonly ocekivana: Datum;
+  /** Početak prošlog Plaćnog mjeseca; nema ga prije prve potvrde plaće. */
+  readonly prosliPocetak?: Datum;
 }
 
 /**
@@ -986,11 +1026,13 @@ function placniMjesec(podaci: PodaciJezgre, danas: Datum): PlacniMjesec {
   const najranija = podaci.stavke.map(datumStavke).sort()[0];
   let ocekivana = sljedeciDanPlace(podaci.zapoceto ?? najranija ?? danas, dan);
   let pocetak = danUMjesecu(ocekivana, -1, dan);
+  let prosliPocetak: Datum | undefined;
   for (const potvrda of potvrdePlace(podaci)) {
+    prosliPocetak = pocetak;
     pocetak = potvrda;
     ocekivana = danUMjesecu(ocekivana, 1, dan);
   }
-  return { pocetak, ocekivana };
+  return { pocetak, ocekivana, ...(prosliPocetak ? { prosliPocetak } : {}) };
 }
 
 /** Dani potvrđenih plaća (Prihodi u Kategoriji Plaća), od najranije. */
@@ -999,6 +1041,11 @@ function potvrdePlace(podaci: PodaciJezgre): Datum[] {
     .filter((s) => s.vrsta === 'Prihod' && s.kategorija === KATEGORIJA_PLACE)
     .map(datumStavke)
     .sort();
+}
+
+function racunZaPrikaz(podaci: PodaciJezgre, r: Racun, danas: Datum): RacunZaPrikaz {
+  const t = trosakPlacanja(podaci, r);
+  return t ? { ...r, kasni: false, placeno: { iznos: t.iznos, kada: t.kada } } : { ...r, kasni: r.rok < danas };
 }
 
 /** Neplaćeni Računi s rokom do (uključivo) zadanog dana, i oni koji kasne. */
@@ -1032,10 +1079,7 @@ export function racuni(podaci: PodaciJezgre, danas: Datum): RacuniDoPlace {
   const { ocekivana } = placniMjesec(podaci, danas);
   const doPlace = neplaceniDo(podaci, danas > ocekivana ? danas : ocekivana);
   const odPlace = placniMjesec(podaci, danas).pocetak;
-  const sve = popis(podaci, 'racuni').map((r): RacunZaPrikaz => {
-    const t = trosakPlacanja(podaci, r);
-    return t ? { ...r, kasni: false, placeno: { iznos: t.iznos, kada: t.kada } } : { ...r, kasni: r.rok < danas };
-  });
+  const sve = popis(podaci, 'racuni').map((r) => racunZaPrikaz(podaci, r, danas));
   return {
     zaPlatiti: sve.filter((r) => !r.placeno).sort((a, b) => a.rok.localeCompare(b.rok)),
     doPlace: zbroj(doPlace),
@@ -1103,13 +1147,82 @@ export interface PregledFinancija {
 
 export function pregledFinancija(podaci: PodaciJezgre, danas: Datum, razdoblje: Razdoblje): PregledFinancija {
   const od = pocetakRazdoblja(podaci, danas, razdoblje, 'Financije');
-  const uRazdoblju = podaci.stavke.filter((s) => datumStavke(s) >= od && datumStavke(s) <= danas);
+  return { slobodno: slobodno(podaci, danas).iznos, ...zbrojevi(stavkeOdDo(podaci, od, danas)) };
+}
+
+/** Potrošeno, prihodi i Štednja u nekom razdoblju. */
+export interface Zbrojevi {
+  /** Zbroj Troškova (Prijenosi se ne broje). */
+  readonly potroseno: Iznos;
+  /** Zbroj Prihoda (Prijenosi se ne broje). */
+  readonly prihodi: Iznos;
+  /** Zbroj Prijenosa u Štedni. */
+  readonly stednja: Iznos;
+}
+
+function zbrojevi(stavke: readonly Stavka[]): Zbrojevi {
   return {
-    slobodno: slobodno(podaci, danas).iznos,
-    potroseno: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Trošak')),
-    prihodi: zbroj(uRazdoblju.filter((s) => s.vrsta === 'Prihod')),
-    stednja: zbroj(uRazdoblju.filter(jeStednja)),
+    potroseno: zbroj(stavke.filter((s) => s.vrsta === 'Trošak')),
+    prihodi: zbroj(stavke.filter((s) => s.vrsta === 'Prihod')),
+    stednja: zbroj(stavke.filter(jeStednja)),
   };
+}
+
+/** Stavke s novcem od..do (uključivo). */
+function stavkeOdDo(podaci: PodaciJezgre, od: Datum, do_: Datum): Stavka[] {
+  return podaci.stavke.filter((s) => datumStavke(s) >= od && datumStavke(s) <= do_);
+}
+
+/** Mjesec u Financijama: ovaj Plaćni mjesec do danas, usporedba s cijelim prošlim i potrošnja po Kategorijama. */
+export interface MjesecFinancija extends Zbrojevi {
+  /** Prvi dan ovog Plaćnog mjeseca. */
+  readonly od: Datum;
+  readonly ocekivanaPlaca: Datum;
+  readonly prosli?: Zbrojevi & { readonly od: Datum; readonly do: Datum };
+  /** Troškovi ovog Plaćnog mjeseca po Kategorijama, od najveće. */
+  readonly poKategorijama: readonly { readonly kategorija: Kategorija; readonly iznos: Iznos }[];
+}
+
+export function mjesecFinancija(podaci: PodaciJezgre, danas: Datum): MjesecFinancija {
+  const { pocetak, ocekivana, prosliPocetak } = placniMjesec(podaci, danas);
+  const ovaj = stavkeOdDo(podaci, pocetak, danas);
+  const troskovi = ovaj.filter((s) => s.vrsta === 'Trošak');
+  const poKategorijama = kategorijeTroskova(podaci)
+    .map((kategorija) => ({ kategorija, iznos: zbroj(troskovi.filter((s) => s.kategorija === kategorija.id)) }))
+    .filter((k) => k.iznos > 0)
+    .sort((a, b) => b.iznos - a.iznos);
+  const doProslog = dodajDane(pocetak, -1);
+  return {
+    od: pocetak,
+    ocekivanaPlaca: ocekivana,
+    ...zbrojevi(ovaj),
+    ...(prosliPocetak
+      ? { prosli: { od: prosliPocetak, do: doProslog, ...zbrojevi(stavkeOdDo(podaci, prosliPocetak, doProslog)) } }
+      : {}),
+    poKategorijama,
+  };
+}
+
+/** Filtar popisa Stavki: bez polja znači „sve“. */
+export interface FiltarStavki {
+  /** id Kategorije (Troška ili Prihoda); Prijenosi tada ne prolaze. */
+  readonly kategorija?: string;
+  /** Prijenos pripada i Novčaniku iz kojeg i onom u koji ide. */
+  readonly novcanik?: Novcanik;
+}
+
+/** Sve Stavke ovog Plaćnog mjeseca do danas, od najnovije, po filtru. */
+export function stavkeMjeseca(podaci: PodaciJezgre, danas: Datum, filtar: FiltarStavki): readonly StavkaZaPrikaz[] {
+  const { kategorija, novcanik } = filtar;
+  return stavkeOdDo(podaci, placniMjesec(podaci, danas).pocetak, danas)
+    .filter((s) => kategorija === undefined || (s.vrsta !== 'Prijenos' && s.kategorija === kategorija))
+    .filter(
+      (s) =>
+        novcanik === undefined ||
+        (s.vrsta === 'Prijenos' ? s.iz === novcanik || s.u === novcanik : s.novcanik === novcanik),
+    )
+    .sort((a, b) => b.kada.localeCompare(a.kada))
+    .map((s) => zaPrikaz(podaci, s));
 }
 
 /** Obaveze u Pregledu: gotove u odabranom razdoblju i one koje sada kasne. */
@@ -1377,7 +1490,7 @@ export function tjedan(podaci: PodaciJezgre, danas: Datum): Tjedan {
   const od = ponedjeljak(danas);
   const nedjelja = dodajDane(od, 6);
   const sve = obaveze(podaci);
-  const dogadajiTjedna = poVremenu(dogadaji(podaci).flatMap((d) => terminiDogadaja(d, od, nedjelja)));
+  const planovi = planoviPoDanu(podaci, od, nedjelja, danas);
   const troskovi = podaci.stavke.filter((s) => s.vrsta === 'Trošak');
   const zaPrikaz = (o: Obaveza) => zaPrikazObaveze(o, danas);
   return {
@@ -1388,13 +1501,51 @@ export function tjedan(podaci: PodaciJezgre, danas: Datum): Tjedan {
       return {
         dan,
         potroseno: zbroj(troskovi.filter((s) => datumStavke(s) === dan)),
-        stavke: [
-          ...dogadajiTjedna.filter((d) => d.dan === dan).map((dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const),
-          ...sve.filter((o) => o.rok === dan).map((o) => ({ vrsta: 'Obaveza', obaveza: zaPrikaz(o) }) as const),
-        ],
+        stavke: planovi(dan),
       };
     }),
   };
+}
+
+/** Za svaki dan od..do: Događaji po satu (i termini Ponavljajućih), pa Obaveze s rokom tog dana. */
+function planoviPoDanu(podaci: PodaciJezgre, od: Datum, do_: Datum, danas: Datum): (dan: Datum) => StavkaPlana[] {
+  const termini = poVremenu(dogadaji(podaci).flatMap((d) => terminiDogadaja(d, od, do_)));
+  const sObavezom = obaveze(podaci).filter((o) => o.rok !== undefined && o.rok >= od && o.rok <= do_);
+  return (dan) => [
+    ...termini.filter((d) => d.dan === dan).map((dogadaj) => ({ vrsta: 'Događaj', dogadaj }) as const),
+    ...sObavezom
+      .filter((o) => o.rok === dan)
+      .map((o) => ({ vrsta: 'Obaveza', obaveza: zaPrikazObaveze(o, danas) }) as const),
+  ];
+}
+
+/** Stavka u kalendaru Mjeseca: Događaj, Obaveza ili Račun. */
+export type StavkaKalendara = StavkaPlana | { readonly vrsta: 'Račun'; readonly racun: RacunZaPrikaz };
+
+export interface DanKalendara {
+  readonly dan: Datum;
+  /** Događaji po satu, pa Obaveze, pa Računi s rokom tog dana. */
+  readonly stavke: readonly StavkaKalendara[];
+}
+
+/** Svaki dan kalendarskog Mjeseca u kojem je `danas`, sa svim Obavezama, Računima i Događajima. */
+export function kalendarMjeseca(podaci: PodaciJezgre, danas: Datum): readonly DanKalendara[] {
+  const od = danUMjesecu(danas, 0, 1);
+  const do_ = danUMjesecu(danas, 0, 31);
+  const planovi = planoviPoDanu(podaci, od, do_, danas);
+  const racuniMjeseca = popis(podaci, 'racuni').filter((r) => r.rok >= od && r.rok <= do_);
+  return Array.from({ length: razlikaDana(od, do_) + 1 }, (_, i) => {
+    const dan = dodajDane(od, i);
+    return {
+      dan,
+      stavke: [
+        ...planovi(dan),
+        ...racuniMjeseca
+          .filter((r) => r.rok === dan)
+          .map((r) => ({ vrsta: 'Račun', racun: racunZaPrikaz(podaci, r, danas) }) as const),
+      ],
+    };
+  });
 }
 
 /** Obaveza za prikaz: kasni kad joj je rok prošao, a nije gotova. */

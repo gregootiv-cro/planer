@@ -28,6 +28,9 @@ import {
   oznaciGotovom,
   oznaciIshod,
   konstantnost,
+  mjesecFinancija,
+  stavkeMjeseca,
+  kalendarMjeseca,
   tjedan,
   pratiSeKonstantnost,
   type Ishod,
@@ -169,7 +172,11 @@ function Glavno({
             planovi={(r) => pregledPlanova(podaci, danas, r)}
             tjedan={tjedan(podaci, danas)}
             konstantnost={konstantnost(podaci, sada)}
-            mjesec={nazivMjeseca(danas)}
+            nazivMjeseca={nazivMjeseca(danas)}
+            mjesecFinancija={mjesecFinancija(podaci, danas)}
+            stavkeMjeseca={(f) => stavkeMjeseca(podaci, danas, f)}
+            kalendar={kalendarMjeseca(podaci, danas)}
+            danas={danas}
             onIshod={oznaciTermin}
           />
         </>
@@ -201,7 +208,11 @@ function Glavno({
           {otvoreno === 'Financije' ? (
             <>
               <BlokSlobodno slobodno={slobodno(podaci, danas)} />
-              <StanjaNovcanika podaci={podaci} />
+              <StanjaNovcanika
+                podaci={podaci}
+                izvrsi={izvrsi}
+                onPoruka={(p) => (p.ponisti ? setPoruka(p) : javi(p.tekst))}
+              />
               <OcekivanaPlacaBlok
                 podaci={podaci}
                 danas={danas}

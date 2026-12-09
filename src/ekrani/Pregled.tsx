@@ -6,7 +6,12 @@ import {
   type PregledPlanova,
   type Razdoblje,
   type Tjedan,
+  type MjesecFinancija,
+  type FiltarStavki,
+  type StavkaZaPrikaz,
+  type DanKalendara,
 } from '../jezgra';
+import { FinancijeMjeseca, KalendarMjeseca, StavkeMjeseca } from './MjesecPregled';
 import { PotrosnjaPoDanima, PlanoviTjedna } from './TjedanPregled';
 import { KonstantnostPopis, type OznaciIshod } from './Konstantnost';
 import { prikaziIznos } from './iznos';
@@ -53,8 +58,13 @@ interface PodaciPregleda {
   tjedan: Tjedan;
   /** Konstantnost je uvijek za kalendarski Mjesec, bez obzira na odabrano Razdoblje. */
   konstantnost: readonly Konstantnost[];
-  /** Naziv Mjeseca Konstantnosti, npr. „prosinac“. */
-  mjesec: string;
+  /** Kad je odabran Mjesec: Plaćni mjesec u Financijama, kalendarski u Planovima. */
+  mjesecFinancija: MjesecFinancija;
+  stavkeMjeseca: (filtar: FiltarStavki) => readonly StavkaZaPrikaz[];
+  kalendar: readonly DanKalendara[];
+  danas: string;
+  /** Naziv kalendarskog Mjeseca, npr. „prosinac“. */
+  nazivMjeseca: string;
   onIshod: OznaciIshod;
 }
 
@@ -63,7 +73,11 @@ function SadrzajPregleda({
   planovi,
   tjedan,
   konstantnost,
-  mjesec,
+  mjesecFinancija,
+  stavkeMjeseca,
+  kalendar,
+  danas,
+  nazivMjeseca,
   onIshod,
   onZatvori,
   hvatiste,
@@ -111,6 +125,12 @@ function SadrzajPregleda({
         ))}
       </ul>
       {razdoblje === 'Tjedan' && <PotrosnjaPoDanima tjedan={tjedan} />}
+      {razdoblje === 'Mjesec' && (
+        <>
+          <FinancijeMjeseca mjesec={mjesecFinancija} />
+          <StavkeMjeseca stavke={stavkeMjeseca} />
+        </>
+      )}
 
       <h2 id="pregled-planovi" className="blok-pregleda">
         <i className="tocka-planovi" aria-hidden="true" />
@@ -127,8 +147,9 @@ function SadrzajPregleda({
         </li>
       </ul>
       {razdoblje === 'Tjedan' && <PlanoviTjedna tjedan={tjedan} />}
+      {razdoblje === 'Mjesec' && <KalendarMjeseca dani={kalendar} danas={danas} />}
 
-      <h3 className="podnaslov">Konstantnost · {mjesec}</h3>
+      <h3 className="podnaslov">Konstantnost · {nazivMjeseca}</h3>
       <KonstantnostPopis stavke={konstantnost} onIshod={onIshod} />
     </section>
   );
