@@ -320,6 +320,16 @@ html[data-otvoreno] .slobodno {
 }
 
 /* Današnje Financije: vremenska crta */
+.podnaslov.rasklopi {
+  width: 100%;
+  text-align: left;
+}
+.mjesec-placenih {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  margin: 10px 0 4px;
+}
 .podnaslov {
   display: flex;
   justify-content: space-between;

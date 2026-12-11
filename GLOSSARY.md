@@ -60,7 +60,7 @@ _Izbjegavati_: namirnica (nije uvijek hrana), stavka
 _Izbjegavati_: zadatak, task, to-do
 
 **Račun**:
-Iznos za platiti do roka (npr. struja). Živi u **Financijama**, u prozorčiću Računi, a ne u **Planovima** (nije **Obaveza**). Plaćanjem postaje **Trošak** u **Kategoriji** Računi s Tekućeg; plaćanje se može poništiti.
+Iznos za platiti do roka (npr. struja). Živi u **Financijama**, u prozorčiću Računi, a ne u **Planovima** (nije **Obaveza**). Plaćanjem postaje **Trošak** u **Kategoriji** Računi s Tekućeg; plaćanje se može poništiti. Plaćeni od prošle plaće vide se u popisu (s Poništi); raniji su u „Ranije plaćeni“, po mjesecu plaćanja.
 _Izbjegavati_: režija, uplatnica
 
 **Događaj**:

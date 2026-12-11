@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
+  datumTrenutka,
   dodajDane,
   GreskaJezgre,
   NAJDULJI_NAZIV_RACUNA,
@@ -11,12 +12,15 @@ import {
 } from '../jezgra';
 import { Brisanje } from './Brisanje';
 import { IzborPonavljanja, OznakaPonavljanja, praviloIzOdabira, usePonavljanje } from './IzborPonavljanja';
-import { kratkiDatum } from './datum';
+import { kratkiDatum, nazivMjeseca } from './datum';
 import { prikaziIznos, tekstIznosa } from './iznos';
 import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
 import { Prozor } from './Prozor';
 
-/** Popis Računa: za platiti (po roku, s „Plati“) i plaćeni od prošle plaće (s „Poništi“). */
+/**
+ * Popis Računa: za platiti (po roku, s „Plati“), plaćeni od prošle plaće (s „Poništi“) i, na dodir,
+ * ranije plaćeni po mjesecima (samo za pogledati i urediti).
+ */
 export function PopisRacuna({
   racuni,
   onDodaj,
@@ -32,10 +36,11 @@ export function PopisRacuna({
   onPonistiPlacanje: (r: RacunZaPrikaz) => void;
   onZatvori: () => void;
 }) {
-  const { zaPlatiti, placeni } = racuni;
+  const { zaPlatiti, placeni, ranijePlaceni } = racuni;
+  const [ranijeRasirene, setRanijeRasirene] = useState(false);
   return (
     <Prozor naslov="Računi" onZatvori={onZatvori}>
-      {zaPlatiti.length + placeni.length === 0 && <p className="napomena">Još nema Računa.</p>}
+      {zaPlatiti.length + placeni.length + ranijePlaceni.length === 0 && <p className="napomena">Još nema Računa.</p>}
       {zaPlatiti.length > 0 && (
         <section className="obaveze">
           <h2 className="podnaslov">Za platiti</h2>
@@ -65,14 +70,7 @@ export function PopisRacuna({
           <h2 className="podnaslov">Plaćeno od plaće</h2>
           <ul aria-label="Plaćeno">
             {placeni.map((r) => (
-              <li key={r.id} className="obaveza racun gotova-obaveza">
-                <button type="button" className="obaveza-red" onClick={() => onUredi(r)}>
-                  <span className="naziv-obaveze">
-                    {r.naziv}
-                    <span className="opis-stavke">plaćeno {kratkiDatum(r.placeno!.kada.slice(0, 10))}</span>
-                  </span>
-                  <span className="broj">{prikaziIznos(r.placeno!.iznos)}</span>
-                </button>
+              <PlaceniRacun key={r.id} racun={r} onUredi={onUredi}>
                 <button
                   type="button"
                   className="mali-gumb tihi"
@@ -81,15 +79,63 @@ export function PopisRacuna({
                 >
                   Poništi
                 </button>
-              </li>
+              </PlaceniRacun>
             ))}
           </ul>
+        </section>
+      )}
+      {ranijePlaceni.length > 0 && (
+        <section className="obaveze" aria-label="Ranije plaćeni">
+          <button
+            type="button"
+            className="podnaslov rasklopi"
+            aria-expanded={ranijeRasirene}
+            onClick={() => setRanijeRasirene((r) => !r)}
+          >
+            Ranije plaćeni
+            <span aria-hidden="true">{ranijeRasirene ? '▴' : '▾'}</span>
+          </button>
+          {ranijeRasirene &&
+            ranijePlaceni.map(({ mjesec, racuni: uMjesecu }) => (
+              <ul key={mjesec} aria-label={`Plaćeno: ${nazivMjeseca(mjesec)} ${mjesec.slice(0, 4)}`}>
+                <li className="mjesec-placenih">
+                  {nazivMjeseca(mjesec)} {mjesec.slice(0, 4)}
+                </li>
+                {uMjesecu.map((r) => (
+                  <PlaceniRacun key={r.id} racun={r} onUredi={onUredi} />
+                ))}
+              </ul>
+            ))}
         </section>
       )}
       <button type="button" className="glavni" onClick={onDodaj}>
         Dodaj Račun
       </button>
     </Prozor>
+  );
+}
+
+/** Red plaćenog Računa: dodir ga otvara; `children` su gumbi uz njega. */
+function PlaceniRacun({
+  racun: r,
+  onUredi,
+  children,
+}: {
+  racun: RacunZaPrikaz;
+  onUredi: (r: RacunZaPrikaz) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <li className="obaveza racun gotova-obaveza">
+      <button type="button" className="obaveza-red" onClick={() => onUredi(r)}>
+        <span className="naziv-obaveze">
+          {r.naziv}
+          <span className="opis-stavke">plaćeno {kratkiDatum(datumTrenutka(r.placeno!.kada))}</span>
+        </span>
+        <span className="broj">{prikaziIznos(r.placeno!.iznos)}</span>
+      </button>
+      {children}
+    </li>
   );
 }
 

@@ -96,6 +96,28 @@ describe('Računi', () => {
     expect(racuni(p, danas).placeni).toEqual([]);
   });
 
+  it('plaćeni prije ove plaće su u Ranije plaćenima, po mjesecu plaćanja, najnoviji prvi', () => {
+    let p = [
+      { naziv: 'Voda', iznos: 2_000, rok: '2026-10-10' },
+      { naziv: 'Plin', iznos: 3_000, rok: '2026-11-03' },
+      { naziv: 'Internet', iznos: 2_500, rok: '2026-11-20' },
+      struja,
+    ].reduce(dodajRacun, podaci);
+    const id = (naziv: string) => p.racuni!.find((r) => r.naziv === naziv)!.id;
+    p = platiRacun(p, id('Voda'), 2_000, '2026-10-09T08:00');
+    p = platiRacun(p, id('Plin'), 3_000, '2026-11-02T08:00');
+    p = platiRacun(p, id('Internet'), 2_500, '2026-11-19T08:00');
+    p = platiRacun(p, id('Struja'), 4_500, '2026-12-08T09:15');
+    p = potvrdiPlacu(p, 135_000, '2026-11-15T08:00'); // ova plaća: od 15. 11.
+
+    const r = racuni(p, danas);
+    expect(r.placeni.map((x) => x.naziv)).toEqual(['Struja', 'Internet']);
+    expect(r.ranijePlaceni.map((m) => [m.mjesec, m.racuni.map((x) => x.naziv)])).toEqual([
+      ['2026-11', ['Plin']],
+      ['2026-10', ['Voda']],
+    ]);
+  });
+
   it('uređivanje, brisanje i vraćanje', () => {
     let p = dodajRacun(podaci, struja);
     const id = p.racuni![0].id;

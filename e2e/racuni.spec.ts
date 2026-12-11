@@ -133,3 +133,30 @@ test('Stanje svakog Novčanika vidi se ispod Slobodnog i prati plaćanja', async
   await povuciDolje(page);
   await expect(stanja.getByRole('listitem').first()).toHaveText('Tekući755 €');
 });
+
+test('Ranije plaćeni: Računi plaćeni prije ove plaće, po mjesecima, na dodir', async ({ page }) => {
+  await dodajRacun(page, 'Voda', '20', '2026-12-10');
+  await page.getByRole('dialog', { name: 'Računi' }).getByRole('button', { name: 'Plati Voda' }).tap();
+  await page
+    .getByRole('dialog', { name: 'Plati: Voda' })
+    .getByRole('button', { name: /^Plati/ })
+    .tap();
+  await povuciDolje(page);
+
+  // stiže plaća 15. 12.: Voda je sada plaćena prije ove plaće
+  await page.clock.setFixedTime(new Date('2026-12-16T10:00:00'));
+  await page.reload();
+  await otvori(page, 'Financije');
+  await page.getByRole('region', { name: 'Očekivana plaća' }).getByRole('button', { name: 'Potvrdi' }).tap();
+  await page.getByRole('button', { name: /^Potvrdi 1.350/ }).tap();
+  await page.getByRole('button', { name: 'Preskoči' }).tap(); // bez Štednje
+  await prozorcic(page, 'Računi').tap();
+  const racuni = page.getByRole('dialog', { name: 'Računi' });
+  const ranije = racuni.getByRole('region', { name: 'Ranije plaćeni' });
+  await expect(racuni.getByRole('list', { name: 'Plaćeno' })).toHaveCount(0);
+  await expect(ranije.getByRole('list')).toHaveCount(0);
+
+  await ranije.getByRole('button', { name: 'Ranije plaćeni' }).tap();
+  await expect(ranije.getByRole('list', { name: 'Plaćeno: prosinac 2026' })).toContainText('Vodaplaćeno 8. 12.20 €');
+  await expect(ranije.getByRole('button', { name: /Poništi/ })).toHaveCount(0);
+});

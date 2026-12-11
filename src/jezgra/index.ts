@@ -1311,6 +1311,13 @@ export interface RacuniDoPlace {
   readonly brojDoPlace: number;
   /** Računi plaćeni od prošle plaće, zadnji plaćeni prvi. */
   readonly placeni: readonly RacunZaPrikaz[];
+  /** Računi plaćeni prije prošle plaće, po mjesecu plaćanja; najnoviji mjesec i Račun prvi. */
+  readonly ranijePlaceni: readonly PlaceniUMjesecu[];
+}
+
+export interface PlaceniUMjesecu {
+  readonly mjesec: Mjesec;
+  readonly racuni: readonly RacunZaPrikaz[];
 }
 
 export function racuni(podaci: PodaciJezgre, danas: Datum): RacuniDoPlace {
@@ -1318,13 +1325,21 @@ export function racuni(podaci: PodaciJezgre, danas: Datum): RacuniDoPlace {
   const doPlace = neplaceniDo(podaci, danas > ocekivana ? danas : ocekivana);
   const odPlace = placniMjesec(podaci, danas).pocetak;
   const sve = popis(podaci, 'racuni').map((r) => racunZaPrikaz(podaci, r, danas));
+  const placeni = sve.filter((r) => r.placeno).sort((a, b) => b.placeno!.kada.localeCompare(a.placeno!.kada));
+  const odOvePlace = (r: RacunZaPrikaz) => datumTrenutka(r.placeno!.kada) >= odPlace;
+  const ranijePlaceni: PlaceniUMjesecu[] = [];
+  for (const r of placeni.filter((x) => !odOvePlace(x))) {
+    const mjesec = r.placeno!.kada.slice(0, 7);
+    const zadnji = ranijePlaceni.at(-1);
+    if (zadnji?.mjesec === mjesec) (zadnji.racuni as RacunZaPrikaz[]).push(r);
+    else ranijePlaceni.push({ mjesec, racuni: [r] });
+  }
   return {
     zaPlatiti: sve.filter((r) => !r.placeno).sort((a, b) => a.rok.localeCompare(b.rok)),
     doPlace: zbroj(doPlace),
     brojDoPlace: doPlace.length,
-    placeni: sve
-      .filter((r) => r.placeno && r.placeno.kada.slice(0, 10) >= odPlace)
-      .sort((a, b) => b.placeno!.kada.localeCompare(a.placeno!.kada)),
+    placeni: placeni.filter(odOvePlace),
+    ranijePlaceni,
   };
 }
 
