@@ -220,6 +220,7 @@ export interface PodaciJezgre extends Partial<PrvoPokretanje> {
   readonly dogadaji?: readonly Dogadaj[];
   readonly racuni?: readonly Racun[];
   readonly pretplate?: readonly Pretplata[];
+  readonly dugovanja?: readonly Dugovanje[];
   /** Shopping lista: Dućani, svaki sa svojim Artiklima. */
   readonly ducani?: readonly Ducan[];
   /** Kada je zadnji put napravljena sigurnosna kopija (Izvezi podatke). */
@@ -730,8 +731,9 @@ function dogadaji(podaci: PodaciJezgre): readonly Dogadaj[] {
 interface Popisi {
   readonly racuni: Racun;
   readonly pretplate: Pretplata;
+  readonly dugovanja: Dugovanje;
 }
-const IME_POPISA = { racuni: 'Račun', pretplate: 'Pretplata' } as const;
+const IME_POPISA = { racuni: 'Račun', pretplate: 'Pretplata', dugovanja: 'Dugovanje' } as const;
 
 function popis<K extends keyof Popisi>(podaci: PodaciJezgre, kljuc: K): readonly Popisi[K][] {
   return (podaci[kljuc] ?? []) as readonly Popisi[K][];
@@ -767,6 +769,70 @@ function vratiUPopis<K extends keyof Popisi>(podaci: PodaciJezgre, kljuc: K, obr
     throw new Error(`${IME_POPISA[kljuc]} ${obrisano.id} već postoji.`);
   }
   return { ...podaci, [kljuc]: [...popis(podaci, kljuc), obrisano] };
+}
+
+// ── Dugovanja ──
+
+/** Moje: ja dugujem nekome. Meni: netko duguje meni. */
+export const SMJEROVI_DUGOVANJA = ['Moje', 'Meni'] as const;
+export type SmjerDugovanja = (typeof SMJEROVI_DUGOVANJA)[number];
+
+/** Novac koji dugujem nekome ili netko meni; ne mijenja Stanja (samo podsjetnik). */
+export interface NovoDugovanje {
+  readonly smjer: SmjerDugovanja;
+  readonly osoba: string;
+  readonly iznos: Iznos;
+  readonly opis?: string;
+}
+
+export interface Dugovanje extends NovoDugovanje {
+  readonly id: string;
+}
+
+export interface DugovanjaPopis {
+  readonly moja: readonly Dugovanje[];
+  readonly meni: readonly Dugovanje[];
+  readonly ukupnoMoja: Iznos;
+  readonly ukupnoMeni: Iznos;
+}
+
+export const NAJDULJE_IME_OSOBE = 40;
+
+export function dugovanja(podaci: PodaciJezgre): DugovanjaPopis {
+  const sva = popis(podaci, 'dugovanja');
+  const moja = sva.filter((d) => d.smjer === 'Moje');
+  const meni = sva.filter((d) => d.smjer === 'Meni');
+  const zbrojDugovanja = (popisDugovanja: readonly Dugovanje[]) => popisDugovanja.reduce((u, d) => u + d.iznos, 0);
+  return { moja, meni, ukupnoMoja: zbrojDugovanja(moja), ukupnoMeni: zbrojDugovanja(meni) };
+}
+
+export function dodajDugovanje(podaci: PodaciJezgre, novo: NovoDugovanje): PodaciJezgre {
+  return dodajUPopis(podaci, 'dugovanja', provjerenoDugovanje(novo));
+}
+
+export function urediDugovanje(podaci: PodaciJezgre, id: string, promjena: NovoDugovanje): PodaciJezgre {
+  const novo = provjerenoDugovanje(promjena);
+  return promijeniUPopisu(podaci, 'dugovanja', id, () => ({ id, ...novo }));
+}
+
+/** Vraćeno ili obrisano: miče se s popisa. */
+export function obrisiDugovanje(podaci: PodaciJezgre, id: string): PodaciJezgre {
+  return obrisiIzPopisa(podaci, 'dugovanja', id);
+}
+
+export function vratiDugovanje(podaci: PodaciJezgre, obrisano: Dugovanje): PodaciJezgre {
+  return vratiUPopis(podaci, 'dugovanja', obrisano);
+}
+
+function provjerenoDugovanje({ smjer, osoba: upisana, iznos, opis: upisan }: NovoDugovanje): NovoDugovanje {
+  const osoba = srediNaziv(upisana);
+  if (!osoba) throw new GreskaJezgre(smjer === 'Moje' ? 'Upiši komu duguješ.' : 'Upiši tko ti duguje.');
+  if (osoba.length > NAJDULJE_IME_OSOBE)
+    throw new GreskaJezgre(`Ime može imati najviše ${NAJDULJE_IME_OSOBE} znakova.`);
+  if (!Number.isInteger(iznos) || iznos <= 0) throw new GreskaJezgre('Upiši iznos.');
+  const opis = upisan?.trim();
+  if (opis && opis.length > NAJDULJI_OPIS) throw new GreskaJezgre(`Opis može imati najviše ${NAJDULJI_OPIS} znakova.`);
+  return { smjer, osoba, iznos, ...(opis ? { opis } : {}) };
 }
 
 export const NAJDULJI_NAZIV_RACUNA = 40;

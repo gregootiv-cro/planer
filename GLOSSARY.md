@@ -141,6 +141,10 @@ _Izbjegavati_: saldo
 Iznos upisan pri stvaranju **Novčanika**; nije **Prihod** i ne ulazi u statistiku.
 _Izbjegavati_: polog
 
+**Dugovanje**:
+Novac koji ja dugujem nekome (Moja dugovanja) ili netko meni (Dugovanja meni), s osobom, iznosom i **Opisom**. Prozorčić u **Financijama** između **Stanja** i **Računa**/**Pretplata**. Ne mijenja **Stanja**: kad se vrati, miče se s popisa (uz Poništi), a sam novac se upisuje kao **Trošak**, **Prihod** ili **Prijenos** ako se želi.
+_Izbjegavati_: dug, posudba
+
 **Usklađivanje**:
 Ispravak **Stanja** na stvarni iznos; razlika se bilježi kao **Trošak** (manjak) ili **Prihod** (višak) u **Kategoriji** Razno, označen kao usklađivanje. Pokreće se dodirom na Novčanik u otvorenim Financijama.
 _Izbjegavati_: korekcija

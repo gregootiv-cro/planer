@@ -2019,3 +2019,21 @@ html[data-otvoreno] body {
   font-weight: 500;
   padding: 6px;
 }
+
+/* Financije: prozorčić Dugovanja preko cijele širine, dvije strane jedna do druge */
+.prozorcic-dugovanja {
+  width: 100%;
+  margin-top: 0;
+}
+
+.dvije-strane {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.dvije-strane > span {
+  display: flex;
+  flex-direction: column;
+}

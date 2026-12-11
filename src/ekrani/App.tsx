@@ -64,6 +64,7 @@ import { prikaziIznos } from './iznos';
 import { Pocetak } from './Pocetak';
 import { Pregled } from './Pregled';
 import { Postavke } from './Postavke';
+import { Dugovanja } from './Dugovanja';
 import { ShoppingLista } from './ShoppingLista';
 import { izveziPodatke } from './izvoz';
 import { StanjaNovcanika } from './StanjaNovcanika';
@@ -246,8 +247,9 @@ function Glavno({ podaci, izvrsi }: { podaci: PodaciJezgre; izvrsi: Izvrsi }) {
                 izvrsi={izvrsi}
                 onPoruka={(p) => (p.ponisti ? setPoruka(p) : javi(p.tekst))}
               />
-              {/* Iznad su Stanja (novac koji imaš), ispod Računi i Pretplate (novac koji odlazi). */}
+              {/* Iznad su Stanja (novac koji imaš), ispod Dugovanja, Računi i Pretplate. */}
               <hr className="razdjelnik" />
+              <Dugovanja podaci={podaci} izvrsi={izvrsi} onPoruka={(p) => (p.ponisti ? setPoruka(p) : javi(p.tekst))} />
               <RacuniIPretplate
                 podaci={podaci}
                 danas={danas}
