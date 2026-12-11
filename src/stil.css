@@ -591,9 +591,10 @@ html[data-otvoreno] .cip i {
   color: var(--mut);
 }
 
+/* Odabrano se jasno vidi: puna boja isticanja (bijela u otvorenim Financijama i Planovima) i tamni tekst. */
 .novcanici [aria-checked='true'] {
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--acc);
+  color: var(--na-acc);
   box-shadow: var(--sjena-odabranog);
 }
 
