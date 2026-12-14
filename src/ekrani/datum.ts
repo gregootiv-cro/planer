@@ -62,3 +62,10 @@ export function kratkiMjesec(mjesec: Mjesec): string {
     Number(mjesec.slice(5, 7)) - 1
   ];
 }
+
+/** '2026-12' pomaknut za `pomak` mjeseci: ('2026-12', 1) → '2027-01' */
+export function pomakniMjesec(mjesec: Mjesec, pomak: number): Mjesec {
+  const [g, m] = mjesec.split('-').map(Number);
+  const ukupno = g * 12 + (m - 1) + pomak;
+  return `${Math.floor(ukupno / 12)}-${String((ukupno % 12) + 1).padStart(2, '0')}`;
+}

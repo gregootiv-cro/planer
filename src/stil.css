@@ -320,15 +320,13 @@ html[data-otvoreno] .slobodno {
 }
 
 /* Današnje Financije: vremenska crta */
-.podnaslov.rasklopi {
-  width: 100%;
-  text-align: left;
-}
-.mjesec-placenih {
-  font-size: 13px;
+.mjesec-racuna {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 0;
+  font-size: 15px;
   font-weight: 600;
-  color: var(--mut);
-  margin: 10px 0 4px;
 }
 .podnaslov {
   display: flex;
@@ -1204,11 +1202,6 @@ html[data-otvoreno] body {
   min-width: 0;
 }
 
-.obaveza.racun .kasni {
-  display: block;
-  font-size: 14px;
-}
-
 .obaveze-popis {
   list-style: none;
   margin: 0 0 14px;
@@ -1775,10 +1768,6 @@ html[data-otvoreno] body {
 .tockica.obaveza {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px currentColor;
-}
-
-.tockica.racun {
-  border-radius: 1px;
 }
 
 .stavke-dana {

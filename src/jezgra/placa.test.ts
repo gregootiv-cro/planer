@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   dodajPretplatu,
   dodajStavku,
-  dodajRacun,
   noviPodaci,
   ocekivanaPlaca,
   ponistiPotvrduPlace,
@@ -125,11 +124,6 @@ describe('Potvrda plaće', () => {
   it('plaća potvrđena jako kasno ne preskače sljedeći mjesec', () => {
     const p = potvrdiPlacu(podaci, 135_000, '2026-12-31T09:00');
     expect(slobodno(p, '2026-12-31').datumPlace).toBe('2027-01-15');
-  });
-
-  it('dok plaća kasni, od Slobodnog se oduzimaju i Računi koji su u međuvremenu dospjeli', () => {
-    const p = dodajRacun(podaci, { naziv: 'Struja', iznos: 4_500, rok: '2026-12-16' });
-    expect(slobodno(p, '2026-12-17').iznos).toBe(85_000 - 4_500);
   });
 
   it('Poništi potvrde miče Plaću i upisane Pretplate; plaća opet čeka', () => {

@@ -15,7 +15,7 @@ Jedini početni ekran aplikacije Otiv: kartice **Financije** i **Planovi** s gla
 _Izbjegavati_: početna, dashboard
 
 **Postavke**:
-Prozor koji se otvara gumbom gore lijevo na **Glavnom ekranu**: **Sigurnosna kopija** i „Kreni ispočetka s Financijama“ (briše sve **Troškove**, **Prihode** i **Prijenose**; sadašnja **Stanja** postaju **Početno stanje**, plaćeni **Računi** se brišu, a **Planovi**, neplaćeni **Računi**, **Pretplate** i **Kategorije** ostaju; Pregled kreće od tog dana).
+Prozor koji se otvara gumbom gore lijevo na **Glavnom ekranu**: **Sigurnosna kopija** i „Kreni ispočetka s Financijama“ (briše sve **Troškove**, **Prihode** i **Prijenose**; sadašnja **Stanja** postaju **Početno stanje**, upisani **Računi** su Troškovi pa se i oni brišu, a **Planovi**, **Pretplate** i **Kategorije** ostaju; Pregled kreće od tog dana).
 _Izbjegavati_: opcije, settings
 
 **Sigurnosna kopija**:
@@ -60,7 +60,7 @@ _Izbjegavati_: namirnica (nije uvijek hrana), stavka
 _Izbjegavati_: zadatak, task, to-do
 
 **Račun**:
-Iznos za platiti do roka (npr. struja). Živi u **Financijama**, u prozorčiću Računi, a ne u **Planovima** (nije **Obaveza**). Plaćanjem postaje **Trošak** u **Kategoriji** Računi s Tekućeg; plaćanje se može poništiti. Plaćeni od prošle plaće vide se u popisu (s Poništi); raniji su u „Ranije plaćeni“, po mjesecu plaćanja.
+Plaćeni račun (npr. struja) za jedan mjesec, upisan u prozorčiću Računi u **Financijama**: vrsta (Struja, Plin, Holding i pričuva, A1 ili nova), mjesec na koji se odnosi (nudi se prošli) i iznos. Nema rok. Upisom postaje **Trošak** u **Kategoriji** Računi s Tekućeg. Ispod upisa su svi Računi po mjesecima, sa zbrojem; tu su i **Troškovi** upisani na + u Kategoriju Računi (po mjesecu upisa).
 _Izbjegavati_: režija, uplatnica
 
 **Događaj**:
@@ -72,11 +72,11 @@ Današnji **Događaji** u otvorenim **Planovima**, poredani po satu (cijeli dan 
 _Izbjegavati_: raspored, kalendar
 
 **Kalendar Mjeseca**:
-Mreža dana kalendarskog **Mjeseca** (od ponedjeljka) u **Pregledu**, sa svim **Obavezama**, **Računima** i **Događajima**; dodir na dan pokazuje njegove stavke.
+Mreža dana kalendarskog **Mjeseca** (od ponedjeljka) u **Pregledu**, sa svim **Obavezama** i **Događajima**; dodir na dan pokazuje njegove stavke.
 _Izbjegavati_: kalendar (za Vremensku crtu)
 
 **Ponavljajući**:
-Svojstvo **Obaveze**, **Događaja** ili **Računa** koji se redovito ponavlja (dnevno, tjedno na odabrane dane, mjesečno ili godišnje; npr. teretana pon/sri/pet). Svako pojavljivanje je jedan termin. Ponavljajuća Obaveza dobiva sljedeću kad se označi gotovom, a Račun kad se plati (sa zadnjim plaćenim iznosom). Jedan termin Događaja može se promijeniti ili obrisati bez ostalih.
+Svojstvo **Obaveze** ili **Događaja** koji se redovito ponavlja (dnevno, tjedno na odabrane dane, mjesečno ili godišnje; npr. teretana pon/sri/pet). Svako pojavljivanje je jedan termin. Ponavljajuća Obaveza dobiva sljedeću kad se označi gotovom. Jedan termin Događaja može se promijeniti ili obrisati bez ostalih.
 _Izbjegavati_: navika (kao naziv stavke), rutina
 
 **Praćena**:
@@ -118,12 +118,12 @@ Stanje **Prihoda** koji bi trebao stići na određeni datum, ali još nije potvr
 _Izbjegavati_: planiran, najavljen
 
 **Slobodno**:
-Iznos koji se može potrošiti do sljedeće plaće: **Stanje** Tekućeg i Gotovine minus neplaćeni **Računi** do tog datuma. Informacija, ne ograničenje.
+Iznos koji se može potrošiti do sljedeće plaće: **Stanje** Tekućeg i Gotovine. Informacija, ne ograničenje.
 _Izbjegavati_: budžet, limit, raspoloživo
 
 **Novčanik**:
 Mjesto gdje novac stoji i ima svoje **Stanje**: Tekući, Gotovina, Štedni.
-_Izbjegavati_: račun (to je **Račun** za platiti), konto, wallet
+_Izbjegavati_: račun (to je plaćeni **Račun**), konto, wallet
 
 **Prijenos**:
 **Stavka** koja premješta novac iz jednog **Novčanika** u drugi; nije ni **Trošak** ni **Prihod**.

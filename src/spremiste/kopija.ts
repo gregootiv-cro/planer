@@ -34,7 +34,7 @@ export function procitajKopiju(tekst: string): PodaciJezgre {
     throw new GreskaKopije('Kopija je iz novije verzije aplikacije. Osvježi aplikaciju pa pokušaj ponovo.');
   }
   const { podaci } = kopija;
-  const popisi = [podaci?.stavke, podaci?.obaveze, podaci?.dogadaji, podaci?.racuni, podaci?.pretplate];
+  const popisi = [podaci?.stavke, podaci?.obaveze, podaci?.dogadaji, podaci?.pretplate];
   if (!podaci || !Array.isArray(podaci.stavke) || popisi.some((p) => p !== undefined && !Array.isArray(p))) {
     throw nijeKopija;
   }

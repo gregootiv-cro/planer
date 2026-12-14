@@ -78,22 +78,3 @@ test('kad se Ponavljajuća Obaveza označi gotovom, odmah se pojavljuje sljedeć
   await lista(page, 'Za napraviti').getByRole('checkbox').tap(); // poništi kvačicu
   await expect(lista(page, 'Kasnije')).toHaveCount(0);
 });
-
-test('mjesečni Račun nosi zadnji plaćeni iznos', async ({ page }) => {
-  await otvori(page, 'Financije');
-  await page.getByRole('button', { name: /^Računi/ }).tap();
-  await page.getByRole('button', { name: 'Dodaj Račun' }).tap();
-  const d = page.getByRole('dialog', { name: 'Novi Račun' });
-  await d.getByLabel('Naziv').fill('Struja');
-  await d.getByLabel('Iznos').fill('45');
-  await d.getByLabel('Rok').fill('2026-12-12');
-  await d.getByRole('radio', { name: 'Mjesečno' }).tap();
-  await d.getByRole('button', { name: 'Spremi' }).tap();
-
-  await page.getByRole('button', { name: 'Plati Struja' }).tap();
-  const placanje = page.getByRole('dialog', { name: 'Plati: Struja' });
-  await placanje.getByLabel('Iznos').fill('47,30');
-  await placanje.getByRole('button', { name: /^Plati/ }).tap();
-
-  await expect(lista(page, 'Za platiti')).toContainText('Struja↻do 12. 1.47,30 €');
-});

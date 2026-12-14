@@ -152,7 +152,7 @@ export function KalendarMjeseca({ dani, danas }: { dani: readonly DanKalendara[]
   );
 }
 
-/** Kako se stavka kalendara prikazuje: ključ, vrsta točkice, oznaka (sat, ✓ ! ○ ili „Račun“) i naziv. */
+/** Kako se stavka kalendara prikazuje: ključ, vrsta točkice, oznaka (sat ili ✓ ! ○) i naziv. */
 function prikaz(s: StavkaKalendara): { kljuc: string; tockica: string; oznaka: string; naziv: string } {
   switch (s.vrsta) {
     case 'Događaj':
@@ -160,15 +160,6 @@ function prikaz(s: StavkaKalendara): { kljuc: string; tockica: string; oznaka: s
     case 'Obaveza': {
       const o = s.obaveza;
       return { kljuc: `o-${o.id}`, tockica: 'obaveza', oznaka: o.gotova ? '✓' : o.kasni ? '!' : '○', naziv: o.naziv };
-    }
-    case 'Račun': {
-      const r = s.racun;
-      return {
-        kljuc: `r-${r.id}`,
-        tockica: 'racun',
-        oznaka: r.placeno ? '✓ Račun' : 'Račun',
-        naziv: `${r.naziv} ${prikaziIznos(r.iznos)}`,
-      };
     }
   }
 }

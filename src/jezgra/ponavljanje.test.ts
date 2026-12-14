@@ -3,22 +3,17 @@ import {
   crtaDanas,
   dodajDogadaj,
   dodajObavezu,
-  dodajRacun,
   noviPodaci,
   obrisiTermin,
   oznaciGotovom,
   planoviDanas,
-  platiRacun,
   ponistiGotovo,
-  ponistiPlacanje,
   praviloZa,
-  racuni,
   sljedeciTermin,
   terminiOdDo,
   urediDogadaj,
   urediTermin,
   urediSveTermine,
-  obrisiStavku,
   urediObavezu,
   vratiTermin,
   zapocni,
@@ -201,32 +196,5 @@ describe('Ponavljajuća Obaveza', () => {
     expect(() =>
       dodajObavezu(podaci, { naziv: 'Zaliti cvijeće', ponavljanje: praviloZa('Dnevno', '2026-12-08') }),
     ).toThrow('Ponavljajuća Obaveza treba rok.');
-  });
-});
-
-describe('Ponavljajući Račun', () => {
-  const struja = { naziv: 'Struja', iznos: 4_500, rok: '2026-12-12', ponavljanje: praviloZa('Mjesečno', '2026-12-12') };
-
-  it('mjesečni Račun nosi zadnji poznati iznos', () => {
-    let p = dodajRacun(podaci, struja);
-    const id = p.racuni![0].id;
-    p = platiRacun(p, id, 4_730, '2026-12-10T09:00');
-    expect(racuni(p, '2026-12-10').zaPlatiti).toMatchObject([{ naziv: 'Struja', iznos: 4_730, rok: '2027-01-12' }]);
-  });
-
-  it('ponovno plaćanje (nakon brisanja Troška) ne stvara drugi sljedeći Račun', () => {
-    let p = dodajRacun(podaci, struja);
-    const id = p.racuni![0].id;
-    p = platiRacun(p, id, 4_730, '2026-12-10T09:00');
-    p = obrisiStavku(p, p.stavke[0].id);
-    p = platiRacun(p, id, 4_800, '2026-12-11T09:00');
-    expect(racuni(p, '2026-12-11').zaPlatiti).toHaveLength(1);
-  });
-
-  it('poništeno plaćanje miče stvoreni sljedeći Račun', () => {
-    let p = dodajRacun(podaci, struja);
-    const id = p.racuni![0].id;
-    p = ponistiPlacanje(platiRacun(p, id, 4_730, '2026-12-10T09:00'), id);
-    expect(p.racuni).toEqual([{ id, ...struja }]);
   });
 });

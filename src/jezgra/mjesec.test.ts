@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   dodajDogadaj,
   dodajObavezu,
-  dodajRacun,
   dodajStavku,
   kalendarMjeseca,
   mjesecFinancija,
@@ -168,7 +167,7 @@ describe('Usklađivanje', () => {
 });
 
 describe('Mjesec u Planovima (kalendarski)', () => {
-  it('svaki dan kalendarskog Mjeseca s Događajima, Obavezama i Računima', () => {
+  it('svaki dan kalendarskog Mjeseca s Događajima i Obavezama', () => {
     let p = sPlacama();
     p = dodajDogadaj(p, {
       naziv: 'Teretana',
@@ -177,17 +176,13 @@ describe('Mjesec u Planovima (kalendarski)', () => {
       ponavljanje: { vrsta: 'Tjedno', dani: [2] },
     });
     p = dodajObavezu(p, { naziv: 'Platiti vrtić', rok: '2026-12-08' });
-    p = dodajRacun(p, { naziv: 'Struja', iznos: 4_500, rok: '2026-12-08' });
-    p = dodajRacun(p, { naziv: 'Voda', iznos: 2_000, rok: '2027-01-02' }); // sljedeći Mjesec
     const k = kalendarMjeseca(p, DANAS);
     expect(k).toHaveLength(31);
     expect(k[0].dan).toBe('2026-12-01');
     const naziv = (s: (typeof k)[number]['stavke'][number]) =>
-      s.vrsta === 'Događaj' ? s.dogadaj.naziv : s.vrsta === 'Obaveza' ? s.obaveza.naziv : s.racun.naziv;
-    expect(k[7].stavke.map(naziv)).toEqual(['Teretana', 'Platiti vrtić', 'Struja']);
+      s.vrsta === 'Događaj' ? s.dogadaj.naziv : s.obaveza.naziv;
+    expect(k[7].stavke.map(naziv)).toEqual(['Teretana', 'Platiti vrtić']);
     expect(k.filter((d) => d.stavke.length).map((d) => d.dan.slice(8))).toEqual(['01', '08', '15', '22', '29']);
-    const struja = k[7].stavke[2];
-    expect(struja.vrsta === 'Račun' && struja.racun.kasni).toBe(true);
     expect(k[0].danUTjednu).toBe(2); // 1. 12. 2026. je utorak
   });
 

@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   dodajPretplatu,
-  dodajRacun,
+  dodajStavku,
+  dodajVrstuRacuna,
   noviPodaci,
   obrisiPretplatu,
-  obrisiRacun,
   obrisiStavku,
-  platiRacun,
-  potvrdiPlacu,
-  ponistiPlacanje,
   pretplate,
   racuni,
   slobodno,
   stanje,
+  upisiRacun,
   urediPretplatu,
   urediRacun,
+  urediStavku,
   vratiPretplatu,
-  vratiRacun,
+  vratiStavku,
+  vrsteRacuna,
   zapocni,
   type PrvoPokretanje,
 } from './index';
@@ -29,114 +29,98 @@ const podaci = zapocni(noviPodaci(), pocetak);
 const danas = '2026-12-08'; // plaća 15. 12.
 
 describe('Računi', () => {
-  const struja = { naziv: 'Struja', iznos: 4_500, rok: '2026-12-12' };
+  const kada = '2026-12-08T09:15';
+  const struja = { vrsta: 'Struja', mjesec: '2026-11', iznos: 4_730 };
 
-  it('neplaćeni Računi s rokom do plaće oduzimaju se od Slobodnog', () => {
-    const p = [
-      struja,
-      { naziv: 'Voda', iznos: 2_000, rok: '2026-12-15' }, // na dan plaće: ulazi
-      { naziv: 'Osiguranje', iznos: 30_000, rok: '2027-01-10' }, // poslije plaće: ne ulazi
-      { naziv: 'Vrtić', iznos: 10_000, rok: '2026-12-01' }, // kasni: ulazi
-    ].reduce(dodajRacun, podaci);
-
-    expect(slobodno(p, danas).iznos).toBe(85_000 - 4_500 - 2_000 - 10_000);
-    const r = racuni(p, danas);
-    expect(r.doPlace).toBe(16_500);
-    expect(r.brojDoPlace).toBe(3);
-    expect(r.zaPlatiti.map((x) => [x.naziv, x.kasni])).toEqual([
-      ['Vrtić', true],
-      ['Struja', false],
-      ['Voda', false],
-      ['Osiguranje', false],
-    ]);
+  it('početne vrste Računa; nova se dodaje na kraj, bez dvostrukih', () => {
+    expect(vrsteRacuna(podaci)).toEqual(['Struja', 'Plin', 'Holding i pričuva', 'A1']);
+    const p = dodajVrstuRacuna(podaci, '  Voda ');
+    expect(vrsteRacuna(p)).toEqual(['Struja', 'Plin', 'Holding i pričuva', 'A1', 'Voda']);
+    expect(() => dodajVrstuRacuna(p, 'voda')).toThrow('Voda već postoji.');
+    expect(() => dodajVrstuRacuna(p, ' ')).toThrow('Upiši naziv Računa.');
   });
 
-  it('plaćanje: iznos se može ispraviti; Račun postaje Trošak u Kategoriji Računi s Tekućeg', () => {
-    let p = dodajRacun(podaci, struja);
-    const id = p.racuni![0].id;
-    p = platiRacun(p, id, 4_730, '2026-12-08T09:15');
-
-    const trosak = p.stavke.at(-1)!;
-    expect(trosak).toMatchObject({
+  it('upisani Račun je Trošak u Kategoriji Računi s Tekućeg; pamti vrstu i mjesec', () => {
+    const p = upisiRacun(podaci, struja, kada);
+    expect(p.stavke.at(-1)).toMatchObject({
       vrsta: 'Trošak',
       iznos: 4_730,
       kategorija: 'racuni',
       novcanik: 'Tekući',
       opis: 'Struja',
-      kada: '2026-12-08T09:15',
+      kada,
+      racun: { vrsta: 'Struja', mjesec: '2026-11' },
     });
     expect(stanje(p, 'Tekući')).toBe(80_000 - 4_730);
-    expect(slobodno(p, danas).iznos).toBe(85_000 - 4_730); // Račun se ne oduzima dvaput
+    expect(slobodno(p, danas).iznos).toBe(85_000 - 4_730);
+  });
+
+  it('pregled po mjesecima (za koji se Račun odnosi), najnoviji prvi; vrste redom kao u popisu', () => {
+    let p = upisiRacun(podaci, struja, kada);
+    p = upisiRacun(p, { vrsta: 'A1', mjesec: '2026-11', iznos: 2_500 }, kada);
+    p = upisiRacun(p, { vrsta: 'Plin', mjesec: '2026-11', iznos: 3_000 }, kada);
+    p = upisiRacun(p, { vrsta: 'Struja', mjesec: '2026-10', iznos: 5_100 }, '2026-11-02T08:00');
+    p = upisiRacun(p, { vrsta: 'Struja', mjesec: '2026-12', iznos: 4_000 }, kada);
     const r = racuni(p, danas);
-    expect(r.zaPlatiti).toEqual([]);
-    expect(r.placeni).toMatchObject([{ naziv: 'Struja', placeno: { iznos: 4_730, kada: '2026-12-08T09:15' } }]);
-  });
-
-  it('poništavanje plaćanja vraća Račun u neplaćeno i Stanje natrag', () => {
-    let p = dodajRacun(podaci, struja);
-    const id = p.racuni![0].id;
-    p = ponistiPlacanje(platiRacun(p, id, 4_500, '2026-12-08T09:15'), id);
-    expect(stanje(p, 'Tekući')).toBe(80_000);
-    expect(p.stavke).toEqual([]);
-    expect(racuni(p, danas).zaPlatiti.map((x) => x.naziv)).toEqual(['Struja']);
-  });
-
-  it('ako se Trošak plaćanja obriše, Račun je opet neplaćen', () => {
-    let p = dodajRacun(podaci, struja);
-    const id = p.racuni![0].id;
-    p = platiRacun(p, id, 4_500, '2026-12-08T09:15');
-    p = obrisiStavku(p, p.stavke[0].id);
-    expect(racuni(p, danas).zaPlatiti.map((x) => x.naziv)).toEqual(['Struja']);
-  });
-
-  it('plaćeni prije ove plaće ne prikazuju se', () => {
-    let p = dodajRacun(podaci, { ...struja, rok: '2026-11-10' });
-    p = platiRacun(p, p.racuni![0].id, 4_500, '2026-11-10T08:00');
-    p = potvrdiPlacu(p, 135_000, '2026-11-15T08:00');
-    expect(racuni(p, danas).placeni).toEqual([]);
-  });
-
-  it('plaćeni prije ove plaće su u Ranije plaćenima, po mjesecu plaćanja, najnoviji prvi', () => {
-    let p = [
-      { naziv: 'Voda', iznos: 2_000, rok: '2026-10-10' },
-      { naziv: 'Plin', iznos: 3_000, rok: '2026-11-03' },
-      { naziv: 'Internet', iznos: 2_500, rok: '2026-11-20' },
-      struja,
-    ].reduce(dodajRacun, podaci);
-    const id = (naziv: string) => p.racuni!.find((r) => r.naziv === naziv)!.id;
-    p = platiRacun(p, id('Voda'), 2_000, '2026-10-09T08:00');
-    p = platiRacun(p, id('Plin'), 3_000, '2026-11-02T08:00');
-    p = platiRacun(p, id('Internet'), 2_500, '2026-11-19T08:00');
-    p = platiRacun(p, id('Struja'), 4_500, '2026-12-08T09:15');
-    p = potvrdiPlacu(p, 135_000, '2026-11-15T08:00'); // ova plaća: od 15. 11.
-
-    const r = racuni(p, danas);
-    expect(r.placeni.map((x) => x.naziv)).toEqual(['Struja', 'Internet']);
-    expect(r.ranijePlaceni.map((m) => [m.mjesec, m.racuni.map((x) => x.naziv)])).toEqual([
-      ['2026-11', ['Plin']],
-      ['2026-10', ['Voda']],
+    expect(r.ovajMjesec).toBe(4_000);
+    expect(r.poMjesecima.map((m) => [m.mjesec, m.ukupno, m.racuni.map((x) => [x.vrsta, x.iznos])])).toEqual([
+      ['2026-12', 4_000, [['Struja', 4_000]]],
+      [
+        '2026-11',
+        10_230,
+        [
+          ['Struja', 4_730],
+          ['Plin', 3_000],
+          ['A1', 2_500],
+        ],
+      ],
+      ['2026-10', 5_100, [['Struja', 5_100]]],
     ]);
   });
 
-  it('uređivanje, brisanje i vraćanje', () => {
-    let p = dodajRacun(podaci, struja);
-    const id = p.racuni![0].id;
-    p = urediRacun(p, id, { naziv: ' Struja  HEP ', iznos: 5_000, rok: '2026-12-14' });
-    expect(p.racuni).toEqual([{ id, naziv: 'Struja HEP', iznos: 5_000, rok: '2026-12-14' }]);
-    const obrisan = p.racuni![0];
-    p = obrisiRacun(p, id);
-    expect(racuni(p, danas).zaPlatiti).toEqual([]);
-    expect(vratiRacun(p, obrisan).racuni).toEqual([obrisan]);
+  it('Trošak upisan na + u Kategoriju Računi ulazi u pregled po mjesecu kad je upisan', () => {
+    let p = dodajStavku(podaci, {
+      vrsta: 'Trošak',
+      iznos: 2_000,
+      kategorija: 'racuni',
+      novcanik: 'Tekući',
+      opis: 'Voda',
+      kada: '2026-11-20T10:00',
+    });
+    p = dodajStavku(p, { vrsta: 'Trošak', iznos: 900, kategorija: 'racuni', novcanik: 'Gotovina', kada });
+    expect(racuni(p, danas).poMjesecima.map((m) => [m.mjesec, m.racuni.map((x) => x.vrsta)])).toEqual([
+      ['2026-12', ['Računi']],
+      ['2026-11', ['Voda']],
+    ]);
   });
 
-  it('naziv, iznos i rok su obavezni', () => {
-    expect(() => dodajRacun(podaci, { ...struja, naziv: ' ' })).toThrow('Upiši naziv Računa.');
-    expect(() => dodajRacun(podaci, { ...struja, iznos: 0 })).toThrow('Upiši iznos.');
-    expect(() => dodajRacun(podaci, { ...struja, rok: '' })).toThrow('Odaberi rok.');
-    let p = dodajRacun(podaci, struja);
-    expect(() => platiRacun(p, p.racuni![0].id, 0, '2026-12-08T09:00')).toThrow('Upiši iznos.');
-    p = platiRacun(p, p.racuni![0].id, 4_500, '2026-12-08T09:00');
-    expect(() => platiRacun(p, p.racuni![0].id, 4_500, '2026-12-08T09:00')).toThrow();
+  it('uređivanje mijenja vrstu, mjesec i iznos; brisanje i vraćanje kao svaki Trošak', () => {
+    let p = upisiRacun(podaci, struja, kada);
+    const id = p.stavke[0].id;
+    p = urediRacun(p, id, { vrsta: 'Plin', mjesec: '2026-10', iznos: 3_300 });
+    expect(p.stavke[0]).toMatchObject({
+      iznos: 3_300,
+      opis: 'Plin',
+      kada,
+      racun: { vrsta: 'Plin', mjesec: '2026-10' },
+    });
+    const obrisan = p.stavke[0];
+    p = obrisiStavku(p, id);
+    expect(racuni(p, danas).poMjesecima).toEqual([]);
+    expect(vratiStavku(p, obrisan).stavke).toEqual([obrisan]);
+  });
+
+  it('uređivanje Troška na + ne gubi vrstu i mjesec Računa', () => {
+    let p = upisiRacun(podaci, struja, kada);
+    const id = p.stavke[0].id;
+    p = urediStavku(p, id, { vrsta: 'Trošak', iznos: 4_800, kategorija: 'racuni', novcanik: 'Tekući', opis: 'Struja' });
+    expect(p.stavke[0]).toMatchObject({ iznos: 4_800, racun: { vrsta: 'Struja', mjesec: '2026-11' } });
+  });
+
+  it('vrsta, mjesec i iznos su obavezni', () => {
+    expect(() => upisiRacun(podaci, { ...struja, vrsta: ' ' }, kada)).toThrow('Odaberi vrstu Računa.');
+    expect(() => upisiRacun(podaci, { ...struja, mjesec: '' }, kada)).toThrow('Odaberi mjesec.');
+    expect(() => upisiRacun(podaci, { ...struja, iznos: 0 }, kada)).toThrow('Upiši iznos.');
   });
 });
 

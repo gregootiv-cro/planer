@@ -4,12 +4,12 @@ import {
   dodajDogadaj,
   dodajKategoriju,
   dodajObavezu,
-  dodajRacun,
   dodajStavku,
   kreniIspocetkaSFinancijama,
   mjesecFinancija,
   noviPodaci,
-  platiRacun,
+  racuni,
+  upisiRacun,
   stanje,
   zapocni,
   NOVCANICI,
@@ -38,9 +38,7 @@ function podaciSFinancijama() {
     kada: '2026-12-03T09:00',
   });
   p = dodajStavku(p, { vrsta: 'Prijenos', iznos: 20_000, iz: 'Tekući', u: 'Štedni', kada: '2026-12-04T09:00' });
-  p = dodajRacun(p, { naziv: 'Struja', iznos: 4_500, rok: '2026-12-05' });
-  p = platiRacun(p, p.racuni![0].id, 4_700, '2026-12-05T08:00');
-  p = dodajRacun(p, { naziv: 'Voda', iznos: 2_000, rok: '2026-12-20' });
+  p = upisiRacun(p, { vrsta: 'Struja', mjesec: '2026-11', iznos: 4_700 }, '2026-12-05T08:00');
   p = dodajKategoriju(p, { naziv: 'Hobi', boja: '#ae3ec9' });
   p = dodajObavezu(p, { naziv: 'Platiti vrtić', rok: '2026-12-10' });
   p = dodajDogadaj(p, { naziv: 'Teretana', dan: '2026-12-10', sat: '18:00' });
@@ -71,8 +69,8 @@ describe('Kreni ispočetka s Financijama', () => {
     expect(mjesecFinancija(poslije, danas).prosli).toBeUndefined();
   });
 
-  it('plaćeni Računi se brišu (njihov je Trošak obrisan), neplaćeni ostaju', () => {
-    expect(poslije.racuni!.map((r) => r.naziv)).toEqual(['Voda']);
+  it('upisani Računi se brišu s ostalim Troškovima', () => {
+    expect(racuni(poslije, danas).poMjesecima).toEqual([]);
   });
 
   it('Planovi, Kategorije i postavke plaće ostaju', () => {

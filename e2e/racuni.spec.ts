@@ -12,82 +12,75 @@ test.beforeEach(async ({ page }) => {
   await otvori(page, 'Financije');
 });
 
-async function dodajRacun(page: Page, naziv: string, iznos: string, rok: string) {
+/** Upisuje plaćeni Račun u prozoru Računi (mjesec se pomiče strelicama od ponuđenog). */
+async function upisiRacun(page: Page, vrsta: string, iznos: string, pomakMjeseca = 0) {
   const popis = page.getByRole('dialog', { name: 'Računi' });
   if (!(await popis.isVisible())) await prozorcic(page, 'Računi').tap();
-  await popis.getByRole('button', { name: 'Dodaj Račun' }).tap();
-  const d = page.getByRole('dialog', { name: 'Novi Račun' });
-  await d.getByLabel('Naziv').fill(naziv);
-  await d.getByLabel('Iznos').fill(iznos);
-  await d.getByLabel('Rok').fill(rok);
-  await d.getByRole('button', { name: 'Spremi' }).tap();
-  await expect(page.getByRole('dialog', { name: 'Računi' })).toBeVisible();
+  await popis.getByRole('radio', { name: vrsta }).tap();
+  for (let i = 0; i < Math.abs(pomakMjeseca); i++) {
+    await popis.getByRole('button', { name: pomakMjeseca > 0 ? 'Sljedeći mjesec' : 'Prethodni mjesec' }).tap();
+  }
+  await popis.getByLabel('Iznos').fill(iznos);
+  await popis.getByRole('button', { name: /^Upiši/ }).tap();
+  await expect(popis.getByLabel('Iznos')).toHaveValue('');
 }
 
-test('plati Račun za struju: iznos se može ispraviti, postaje Trošak, a plaćanje se može poništiti', async ({
+test('Račun: vrsta, mjesec i iznos; postaje Trošak u Kategoriji Računi s Tekućeg; ispod po mjesecima', async ({
   page,
 }) => {
-  await dodajRacun(page, 'Struja', '45', '2026-12-12');
+  await prozorcic(page, 'Računi').tap();
   const racuni = page.getByRole('dialog', { name: 'Računi' });
-  await expect(racuni.getByRole('list', { name: 'Za platiti' })).toContainText('Strujado 12. 12.45 €');
+  await expect(racuni.getByRole('radiogroup', { name: 'Vrsta Računa' })).toContainText(
+    'StrujaPlinHolding i pričuvaA1+ Nova',
+  );
+  await expect(racuni.getByLabel('Mjesec Računa')).toHaveText('studeni 2026'); // nudi se prošli mjesec
+  await expect(racuni.getByText('Još nema upisanih Računa.')).toBeVisible();
 
-  await racuni.getByRole('button', { name: 'Plati Struja' }).tap();
-  const placanje = page.getByRole('dialog', { name: 'Plati: Struja' });
-  await expect(placanje.getByLabel('Iznos')).toHaveValue('45');
-  await placanje.getByLabel('Iznos').fill('47,30');
-  await placanje.getByRole('button', { name: 'Plati 47,30 €' }).tap();
+  await upisiRacun(page, 'Struja', '47,30');
+  await upisiRacun(page, 'A1', '25');
+  await upisiRacun(page, 'Plin', '30', 1); // prosinac
+  await expect(racuni.getByRole('list', { name: 'Računi: studeni 2026' })).toContainText(
+    'Strujaplaćeno 8. 12.47,30 €A1plaćeno 8. 12.25 €',
+  );
+  await expect(racuni.getByRole('heading', { name: 'studeni 2026' })).toContainText('72,30 €');
+  await expect(racuni.getByRole('list', { name: 'Računi: prosinac 2026' })).toContainText('Plin');
 
-  await expect(racuni.getByRole('list', { name: 'Plaćeno' })).toContainText('Strujaplaćeno 8. 12.47,30 €');
-  await expect(racuni.getByRole('list', { name: 'Za platiti' })).toHaveCount(0);
-
-  // plaćeni Račun se i dalje može otvoriti
-  await racuni
-    .getByRole('list', { name: 'Plaćeno' })
-    .getByRole('button', { name: /^Struja/ })
-    .tap();
-  await expect(page.getByRole('dialog', { name: 'Uredi Račun' })).toBeVisible();
   await povuciDolje(page);
-
-  await racuni.getByRole('button', { name: 'Poništi plaćanje Struja' }).tap();
-  await expect(racuni.getByRole('list', { name: 'Za platiti' })).toContainText('Struja');
-  await expect(racuni.getByRole('list', { name: 'Plaćeno' })).toHaveCount(0);
+  await expect(prozorcic(page, 'Računi')).toContainText('30 €za prosinac');
+  await expect(page.getByRole('list', { name: 'Stanja Novčanika' }).getByRole('listitem').first()).toHaveText(
+    'Tekući697,70 €',
+  );
+  await expect(page.getByRole('list', { name: 'Današnje Stavke' })).toContainText('Struja');
 });
 
-test('Računi do plaće smanjuju Slobodno; plaćeni postaje Trošak na crti', async ({ page }) => {
-  await expect(slobodno(page)).toContainText('850 €');
-  await dodajRacun(page, 'Struja', '45', '2026-12-12');
-  await dodajRacun(page, 'Osiguranje', '300', '2027-01-10'); // poslije plaće
-  await povuciDolje(page);
-
-  await expect(slobodno(page)).toContainText('805 €');
-  await expect(prozorcic(page, 'Računi')).toContainText('45 €1 Račun do plaće');
-
+test('nova vrsta Računa', async ({ page }) => {
   await prozorcic(page, 'Računi').tap();
-  await page.getByRole('button', { name: 'Plati Struja' }).tap();
-  await page.getByRole('button', { name: /^Plati 45/ }).tap();
-  await povuciDolje(page);
-
-  await expect(slobodno(page)).toContainText('805 €'); // ne oduzima se dvaput
-  await expect(page.getByRole('list', { name: 'Današnje Stavke' })).toContainText('Računi');
-  await expect(page.getByRole('list', { name: 'Današnje Stavke' })).toContainText('Struja');
-  await expect(prozorcic(page, 'Računi')).toContainText('ništa do plaće');
+  const racuni = page.getByRole('dialog', { name: 'Računi' });
+  await racuni.getByRole('button', { name: '+ Nova' }).tap();
+  await racuni.getByLabel('Nova vrsta Računa').fill('Voda');
+  await racuni.getByRole('button', { name: 'Dodaj', exact: true }).tap();
+  await expect(racuni.getByRole('radio', { name: 'Voda' })).toHaveAttribute('aria-checked', 'true');
+  await upisiRacun(page, 'Voda', '20');
+  await expect(racuni.getByRole('list', { name: 'Računi: studeni 2026' })).toContainText('Voda');
 });
 
 test('Račun se može urediti i obrisati (uz Poništi)', async ({ page }) => {
-  await dodajRacun(page, 'Voda', '20', '2026-12-14');
-  await page.getByRole('button', { name: /^Voda/ }).tap();
+  await upisiRacun(page, 'Struja', '20');
+  await page.getByRole('button', { name: /^Struja/ }).tap();
   const d = page.getByRole('dialog', { name: 'Uredi Račun' });
   await expect(d.getByLabel('Iznos')).toHaveValue('20');
+  await d.getByRole('radio', { name: 'Plin' }).tap();
+  await d.getByRole('button', { name: 'Prethodni mjesec' }).tap();
   await d.getByLabel('Iznos').fill('22');
   await d.getByRole('button', { name: 'Spremi' }).tap();
-  await expect(page.getByRole('list', { name: 'Za platiti' })).toContainText('22 €');
+  await expect(page.getByRole('list', { name: 'Računi: listopad 2026' })).toContainText('Plinplaćeno 8. 12.22 €');
 
-  await page.getByRole('button', { name: /^Voda/ }).tap();
+  await page.getByRole('button', { name: /^Plin/ }).tap();
   await page.getByRole('button', { name: 'Obriši Račun' }).tap();
   await page.getByRole('button', { name: 'Da, obriši' }).tap();
-  await expect(page.getByText('Još nema Računa.')).toBeVisible();
+  await expect(page.getByText('Još nema upisanih Računa.')).toBeVisible();
   await page.getByRole('button', { name: 'Poništi' }).tap();
-  await expect(page.getByRole('list', { name: 'Za platiti' })).toContainText('Voda');
+  await expect(page.getByRole('list', { name: 'Računi: listopad 2026' })).toContainText('Plin');
 });
 
 test('dodaj Pretplatu: mjesečna i godišnja, zbroj na prozorčiću', async ({ page }) => {
@@ -124,39 +117,10 @@ test('dodaj Pretplatu: mjesečna i godišnja, zbroj na prozorčiću', async ({ p
   await expect(slobodno(page)).toContainText('850 €'); // Pretplate ne diraju Slobodno
 });
 
-test('Stanje svakog Novčanika vidi se ispod Slobodnog i prati plaćanja', async ({ page }) => {
+test('Stanje svakog Novčanika vidi se ispod Slobodnog i prati upisane Račune', async ({ page }) => {
   const stanja = page.getByRole('list', { name: 'Stanja Novčanika' });
   await expect(stanja.getByRole('listitem')).toHaveText(['Tekući800 €', 'Gotovina50 €', 'Štedni2.000 €']);
-  await dodajRacun(page, 'Struja', '45', '2026-12-12');
-  await page.getByRole('button', { name: 'Plati Struja' }).tap();
-  await page.getByRole('button', { name: /^Plati 45/ }).tap();
+  await upisiRacun(page, 'Struja', '45');
   await povuciDolje(page);
   await expect(stanja.getByRole('listitem').first()).toHaveText('Tekući755 €');
-});
-
-test('Ranije plaćeni: Računi plaćeni prije ove plaće, po mjesecima, na dodir', async ({ page }) => {
-  await dodajRacun(page, 'Voda', '20', '2026-12-10');
-  await page.getByRole('dialog', { name: 'Računi' }).getByRole('button', { name: 'Plati Voda' }).tap();
-  await page
-    .getByRole('dialog', { name: 'Plati: Voda' })
-    .getByRole('button', { name: /^Plati/ })
-    .tap();
-  await povuciDolje(page);
-
-  // stiže plaća 15. 12.: Voda je sada plaćena prije ove plaće
-  await page.clock.setFixedTime(new Date('2026-12-16T10:00:00'));
-  await page.reload();
-  await otvori(page, 'Financije');
-  await page.getByRole('region', { name: 'Očekivana plaća' }).getByRole('button', { name: 'Potvrdi' }).tap();
-  await page.getByRole('button', { name: /^Potvrdi 1.350/ }).tap();
-  await page.getByRole('button', { name: 'Preskoči' }).tap(); // bez Štednje
-  await prozorcic(page, 'Računi').tap();
-  const racuni = page.getByRole('dialog', { name: 'Računi' });
-  const ranije = racuni.getByRole('region', { name: 'Ranije plaćeni' });
-  await expect(racuni.getByRole('list', { name: 'Plaćeno' })).toHaveCount(0);
-  await expect(ranije.getByRole('list')).toHaveCount(0);
-
-  await ranije.getByRole('button', { name: 'Ranije plaćeni' }).tap();
-  await expect(ranije.getByRole('list', { name: 'Plaćeno: prosinac 2026' })).toContainText('Vodaplaćeno 8. 12.20 €');
-  await expect(ranije.getByRole('button', { name: /Poništi/ })).toHaveCount(0);
 });
