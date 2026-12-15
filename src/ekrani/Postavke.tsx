@@ -1,13 +1,22 @@
 import { useRef, useState } from 'react';
-import { datumTrenutka, kreniIspocetkaSFinancijama, type PodaciJezgre } from '../jezgra';
+import {
+  datumTrenutka,
+  GreskaJezgre,
+  kreniIspocetkaSFinancijama,
+  promijeniPlacu,
+  type PodaciJezgre,
+  type PostavkePlace,
+} from '../jezgra';
 import { GreskaKopije, procitajKopiju } from '../spremiste/kopija';
 import { danasnjiDatum, kratkiDatum, trenutniTrenutak } from './datum';
 import type { Izvrsi } from './izvrsi';
+import { prikaziIznos, tekstIznosa } from './iznos';
 import { izveziPodatke } from './izvoz';
+import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
 import type { Poruka } from './poruka';
 import { Prozor } from './Prozor';
 
-/** Postavke: sigurnosna kopija (Izvezi podatke / Uvezi podatke). */
+/** Postavke: plaća (iznos i dan), sigurnosna kopija (Izvezi / Uvezi podatke) i Financije ispočetka. */
 export function Postavke({
   podaci,
   izvrsi,
@@ -67,7 +76,21 @@ export function Postavke({
 
   return (
     <Prozor naslov="Postavke" onZatvori={onZatvori}>
-      <h3 className="naslov-odjeljka">Sigurnosna kopija</h3>
+      {podaci.placa && (
+        <PostavkePlaceObrazac
+          placa={podaci.placa}
+          onSpremi={async (nova) => {
+            const stara = podaci.placa!;
+            await izvrsi((p) => promijeniPlacu(p, nova));
+            onPoruka({
+              tekst: `Plaća: ${prikaziIznos(nova.iznos)}, ${nova.dan}. u mjesecu`,
+              ponisti: () => izvrsi((p) => promijeniPlacu(p, stara)),
+            });
+          }}
+        />
+      )}
+
+      <h3 className="naslov-odjeljka odvojeno">Sigurnosna kopija</h3>
       <p className="sitno">
         Podaci žive samo na ovom uređaju. Izvezi ih u jednu datoteku (npr. u iCloud Drive) da ih možeš vratiti.
       </p>
@@ -110,7 +133,7 @@ export function Postavke({
       <h3 className="naslov-odjeljka odvojeno">Financije ispočetka</h3>
       <p className="sitno">
         Briše sve Troškove, Prihode i Prijenose, pa Pregled kreće od nule od danas. Stanja Novčanika ostaju ista.
-        Planovi, Računi koji čekaju plaćanje, Pretplate i Kategorije ostaju.
+        Planovi, Pretplate i Kategorije ostaju.
       </p>
       {potvrdaIspocetka ? (
         <div className="potvrda" role="group" aria-label="Potvrda: Financije ispočetka">
@@ -133,5 +156,59 @@ export function Postavke({
         </p>
       )}
     </Prozor>
+  );
+}
+
+/** Iznos plaće i dan u mjesecu kad stiže; vrijede od plaće koja se čeka. */
+function PostavkePlaceObrazac({
+  placa,
+  onSpremi,
+}: {
+  placa: PostavkePlace;
+  onSpremi: (nova: PostavkePlace) => Promise<void>;
+}) {
+  const [tekst, setTekst] = useState(tekstIznosa(placa.iznos));
+  const [dan, setDan] = useState(String(placa.dan));
+  const [greska, setGreska] = useState<string | null>(null);
+  const nova = { iznos: iznosIzTeksta(tekst), dan: Number(dan) };
+  const promijenjeno = nova.iznos !== placa.iznos || nova.dan !== placa.dan;
+
+  async function spremi() {
+    if (!promijenjeno) return;
+    try {
+      await onSpremi(nova);
+      setGreska(null);
+    } catch (e) {
+      setGreska(e instanceof GreskaJezgre ? e.message : 'Spremanje nije uspjelo. Pokušaj ponovo.');
+    }
+  }
+
+  return (
+    <section aria-label="Plaća">
+      <h3 className="naslov-odjeljka">Plaća</h3>
+      <PoljeIznosa tekst={tekst} onChange={setTekst} onEnter={spremi} />
+      <label className="dan-place">
+        <span>Dan u mjesecu kad stiže</span>
+        <input
+          className="polje-opis broj"
+          aria-label="Dan u mjesecu kad stiže"
+          inputMode="numeric"
+          maxLength={2}
+          value={dan}
+          autoComplete="off"
+          onChange={(e) => /^\d{0,2}$/.test(e.target.value) && setDan(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && spremi()}
+        />
+      </label>
+      <p className="sitno">Vrijedi od plaće koja se čeka; već potvrđene plaće ostaju kakve jesu.</p>
+      {greska && (
+        <p role="alert" className="greska">
+          {greska}
+        </p>
+      )}
+      <button type="button" className="glavni" disabled={!promijenjeno} onClick={spremi}>
+        Spremi plaću
+      </button>
+    </section>
   );
 }

@@ -76,3 +76,29 @@ test('nepotvrđena plaća nakon datuma je „kasni“ i ništa se ne upisuje sam
   await expect(slobodno(page)).toContainText('850 €');
   await expect(page.getByText('Danas još ništa nije upisano.')).toBeVisible();
 });
+
+test('u Postavkama se mijenjaju iznos i dan plaće; Poništi vraća', async ({ page }) => {
+  await page.getByRole('button', { name: 'Postavke' }).tap();
+  const plac = page.getByRole('dialog', { name: 'Postavke' }).getByRole('region', { name: 'Plaća' });
+  await expect(plac.getByLabel('Iznos')).toHaveValue('1350');
+  await expect(plac.getByLabel('Dan u mjesecu kad stiže')).toHaveValue('15');
+  await expect(plac.getByRole('button', { name: 'Spremi plaću' })).toBeDisabled();
+
+  await plac.getByLabel('Iznos').fill('1400');
+  await plac.getByLabel('Dan u mjesecu kad stiže').fill('10');
+  await plac.getByRole('button', { name: 'Spremi plaću' }).tap();
+  await expect(page.getByText('Plaća: 1.400 €, 10. u mjesecu')).toBeVisible();
+
+  // plaća sada stiže 10. u mjesecu
+  await page.clock.setFixedTime(new Date('2026-12-10T09:00:00'));
+  await page.reload();
+  await otvori(page, 'Financije');
+  await expect(placa(page)).toContainText('Plaća 1.400 €stiže danas');
+
+  await page.clock.setFixedTime(new Date('2026-12-08T09:00:00'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Postavke' }).tap();
+  await plac.getByLabel('Dan u mjesecu kad stiže').fill('0');
+  await plac.getByRole('button', { name: 'Spremi plaću' }).tap();
+  await expect(plac.getByRole('alert')).toHaveText('Dan plaće mora biti od 1 do 31.');
+});

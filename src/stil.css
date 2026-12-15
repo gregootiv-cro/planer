@@ -320,6 +320,19 @@ html[data-otvoreno] .slobodno {
 }
 
 /* Današnje Financije: vremenska crta */
+.dan-place {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  font-size: 15px;
+}
+.dan-place .polje-opis {
+  width: 72px;
+  margin: 0;
+  text-align: center;
+}
 .mjesec-racuna {
   display: flex;
   justify-content: space-between;

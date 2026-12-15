@@ -240,15 +240,24 @@ export class GreskaJezgre extends Error {}
 
 /** Prvo pokretanje: Početno stanje svakog Novčanika (nije Prihod) i postavke plaće. */
 export function zapocni(podaci: PodaciJezgre, prvo: PrvoPokretanje, danas?: Datum): PodaciJezgre {
-  const { iznos, dan } = prvo.placa;
-  if (!Number.isInteger(dan) || dan < 1 || dan > 31) throw new GreskaJezgre('Dan plaće mora biti od 1 do 31.');
-  if (!(iznos > 0)) throw new GreskaJezgre('Upiši iznos plaće.');
   return {
     ...podaci,
     pocetnaStanja: { ...prvo.pocetnaStanja },
-    placa: { iznos, dan },
+    placa: provjerenaPlaca(prvo.placa),
     ...(danas ? { zapoceto: danas } : {}),
   };
+}
+
+/** Novi iznos i dan plaće (Postavke); vrijede od plaće koja se čeka, potvrđene ostaju kakve jesu. */
+export function promijeniPlacu(podaci: PodaciJezgre, placa: PostavkePlace): PodaciJezgre {
+  postavljeno(podaci);
+  return { ...podaci, placa: provjerenaPlaca(placa) };
+}
+
+function provjerenaPlaca({ iznos, dan }: PostavkePlace): PostavkePlace {
+  if (!Number.isInteger(dan) || dan < 1 || dan > 31) throw new GreskaJezgre('Dan plaće mora biti od 1 do 31.');
+  if (!Number.isInteger(iznos) || iznos <= 0) throw new GreskaJezgre('Upiši iznos plaće.');
+  return { iznos, dan };
 }
 
 export const NAJDULJI_OPIS = 80;

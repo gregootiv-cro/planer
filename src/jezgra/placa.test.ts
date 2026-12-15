@@ -11,6 +11,7 @@ import {
   slobodno,
   stanje,
   uStednju,
+  promijeniPlacu,
   zapocni,
   type PrvoPokretanje,
 } from './index';
@@ -155,5 +156,26 @@ describe('Prijedlog Štednje', () => {
     expect(p.stavke).toMatchObject([{ vrsta: 'Prijenos', iz: 'Tekući', u: 'Štedni', iznos: 20_000 }]);
     expect(stanje(p, 'Štedni')).toBe(220_000);
     expect(prijedlogStednje(p)).toBe(20_000);
+  });
+});
+
+describe('Promjena plaće u Postavkama', () => {
+  it('novi iznos i dan vrijede za plaću koja se čeka', () => {
+    const p = promijeniPlacu(podaci, { iznos: 140_000, dan: 20 });
+    expect(p.placa).toEqual({ iznos: 140_000, dan: 20 });
+    expect(ocekivanaPlaca(p, '2026-12-15')).toBeUndefined();
+    expect(ocekivanaPlaca(p, '2026-12-20')).toEqual({ datum: '2026-12-20', iznos: 140_000, kasni: false });
+    expect(slobodno(p, '2026-12-15').datumPlace).toBe('2026-12-20');
+  });
+
+  it('nakon potvrđene plaće sljedeća se čeka na novi dan', () => {
+    const potvrdeno = potvrdiPlacu(podaci, 135_000, '2026-12-15T09:00');
+    const p = promijeniPlacu(potvrdeno, { iznos: 135_000, dan: 10 });
+    expect(slobodno(p, '2026-12-16').datumPlace).toBe('2027-01-10');
+  });
+
+  it('dan od 1 do 31 i iznos su obavezni', () => {
+    expect(() => promijeniPlacu(podaci, { iznos: 140_000, dan: 0 })).toThrow('Dan plaće mora biti od 1 do 31.');
+    expect(() => promijeniPlacu(podaci, { iznos: 0, dan: 15 })).toThrow('Upiši iznos plaće.');
   });
 });
