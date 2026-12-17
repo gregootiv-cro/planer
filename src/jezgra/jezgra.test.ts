@@ -142,6 +142,7 @@ describe('Jezgra', () => {
         'Zdravlje',
         'Odjeća',
         'Pretplate',
+        'Dugovanja',
         'Razno',
       ]);
     });
@@ -484,8 +485,8 @@ describe('Jezgra', () => {
   describe('Prihod', () => {
     const podaci = zapocni(noviPodaci(), pocetak); // Tekući 800 €, Gotovina 50 €, Štedni 2.000 €
 
-    it('Kategorije prihoda su Plaća i Razno', () => {
-      expect(kategorijeVrste(podaci, 'Prihod').map((k) => k.naziv)).toEqual(['Plaća', 'Razno']);
+    it('Kategorije prihoda su Plaća, Dugovanja i Razno', () => {
+      expect(kategorijeVrste(podaci, 'Prihod').map((k) => k.naziv)).toEqual(['Plaća', 'Dugovanja', 'Razno']);
     });
 
     it('povećava Stanje odabranog Novčanika i Slobodno', () => {

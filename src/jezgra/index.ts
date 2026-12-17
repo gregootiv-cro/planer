@@ -37,17 +37,19 @@ const POCETNE_KATEGORIJE_TROSKOVA: readonly Kategorija[] = [
   { id: 'zdravlje', naziv: 'Zdravlje', boja: '#0c8599' },
   { id: 'odjeca', naziv: 'Odjeća', boja: '#7048e8' },
   { id: 'pretplate', naziv: 'Pretplate', boja: '#f08c00' },
+  { id: 'dugovanja', naziv: 'Dugovanja', boja: '#c92a2a' },
   { id: 'razno', naziv: 'Razno', boja: '#868e96' },
 ];
 
 /** Kategorije prihoda su stalne (korisnik ih ne dodaje). */
 const KATEGORIJE_PRIHODA: readonly Kategorija[] = [
   { id: 'prihod-placa', naziv: 'Plaća', boja: '#2b8a3e' },
+  { id: 'prihod-dugovanja', naziv: 'Dugovanja', boja: '#c92a2a' },
   { id: 'prihod-razno', naziv: 'Razno', boja: '#868e96' },
 ];
 
 /** Prihod koji korisnik upiše sam nema izbor Kategorije: ide u Razno.
- *  Plaću kao Prihod upisuje potvrda plaće. */
+ *  Plaću kao Prihod upisuje potvrda plaće, a Dugovanja vraćena meni oznaka „Vraćeno“. */
 export const KATEGORIJA_UPISANOG_PRIHODA = 'prihod-razno';
 /** Kategorija Razno među troškovima (zadnja u popisu; u nju ide i Usklađivanje). */
 export const KATEGORIJA_RAZNO_TROSKA = 'razno';
@@ -379,9 +381,12 @@ export function dodajKategoriju(podaci: PodaciJezgre, nova: NovaKategorija): Pod
   return { ...podaci, dodaneKategorije: [...(podaci.dodaneKategorije ?? []), kategorija], zadnjiId: id };
 }
 
-/** Razno, Računi i Pretplate pune se same (Usklađivanje, plaćanje Računa, potvrda plaće), pa zadržavaju naziv. */
+/** Razno, Računi, Pretplate i Dugovanja pune se same (Usklađivanje, upis Računa, potvrda plaće,
+ *  vraćeno Dugovanje), pa zadržavaju naziv. */
 export function smijeSePreimenovati(idKategorije: string): boolean {
-  return ![KATEGORIJA_RAZNO_TROSKA, KATEGORIJA_RACUNA, KATEGORIJA_PRETPLATA].includes(idKategorije);
+  return ![KATEGORIJA_RAZNO_TROSKA, KATEGORIJA_RACUNA, KATEGORIJA_PRETPLATA, KATEGORIJA_DUGOVANJA].includes(
+    idKategorije,
+  );
 }
 
 /** Novi naziv i boja Kategorije troškova; Stavke pamte id, pa ostaju u njoj. */
@@ -780,12 +785,13 @@ function obrisiIzPopisa<K extends keyof Popisi>(podaci: PodaciJezgre, kljuc: K, 
   return { ...podaci, [kljuc]: popis(podaci, kljuc).filter((x) => x.id !== id) };
 }
 
-/** Vraća obrisano točno kakvo je bilo (Poništi). */
+/** Vraća obrisano točno kakvo je bilo i gdje je bilo (Poništi); popisi su složeni po id-u. */
 function vratiUPopis<K extends keyof Popisi>(podaci: PodaciJezgre, kljuc: K, obrisano: Popisi[K]): PodaciJezgre {
   if (popis(podaci, kljuc).some((x) => x.id === obrisano.id)) {
     throw new Error(`${IME_POPISA[kljuc]} ${obrisano.id} već postoji.`);
   }
-  return { ...podaci, [kljuc]: [...popis(podaci, kljuc), obrisano] };
+  const vraceno = [...popis(podaci, kljuc), obrisano].sort((a, b) => Number(a.id) - Number(b.id));
+  return { ...podaci, [kljuc]: vraceno };
 }
 
 // ── Dugovanja ──
@@ -839,6 +845,24 @@ export function obrisiDugovanje(podaci: PodaciJezgre, id: string): PodaciJezgre 
 
 export function vratiDugovanje(podaci: PodaciJezgre, obrisano: Dugovanje): PodaciJezgre {
   return vratiUPopis(podaci, 'dugovanja', obrisano);
+}
+
+const KATEGORIJA_DUGOVANJA = 'dugovanja';
+const KATEGORIJA_PRIHODA_DUGOVANJA = 'prihod-dugovanja';
+
+/**
+ * Vraćeno: Dugovanje se miče s popisa, a novac se upisuje u Kategoriji Dugovanja s odabranog
+ * Novčanika: moje vraćeno je Trošak, vraćeno meni Prihod. Opis je osoba (i Opis Dugovanja).
+ */
+export function podmiriDugovanje(podaci: PodaciJezgre, id: string, novcanik: Novcanik, kada: Trenutak): PodaciJezgre {
+  const d = popis(podaci, 'dugovanja').find((x) => x.id === id);
+  if (!d) throw new Error(`Dugovanje ${id} ne postoji.`);
+  const opis = [d.osoba, d.opis].filter(Boolean).join(' · ').slice(0, NAJDULJI_OPIS);
+  const novac =
+    d.smjer === 'Moje'
+      ? ({ vrsta: 'Trošak', kategorija: kategorijaPoNazivu(podaci, 'Dugovanja')?.id ?? KATEGORIJA_DUGOVANJA } as const)
+      : ({ vrsta: 'Prihod', kategorija: KATEGORIJA_PRIHODA_DUGOVANJA } as const);
+  return dodajStavku(obrisiDugovanje(podaci, id), { ...novac, iznos: d.iznos, novcanik, opis, kada });
 }
 
 function provjerenoDugovanje({ smjer, osoba: upisana, iznos, opis: upisan }: NovoDugovanje): NovoDugovanje {
@@ -1074,9 +1098,14 @@ function obaveze(podaci: PodaciJezgre): readonly Obaveza[] {
 
 export function kategorijeTroskova(podaci: PodaciJezgre): readonly Kategorija[] {
   const uredjene = podaci.uredjenePocetneKategorije ?? {};
+  const dodane = podaci.dodaneKategorije ?? [];
+  // Tko je sam dodao Kategoriju Dugovanja prije nego što je postala početna, zadržava svoju.
+  const imaSvojeDugovanja = dodane.some((k) => k.naziv.toLocaleLowerCase('hr') === 'dugovanja');
   return [
-    ...POCETNE_KATEGORIJE_TROSKOVA.map((k) => (uredjene[k.id] ? { id: k.id, ...uredjene[k.id] } : k)),
-    ...(podaci.dodaneKategorije ?? []),
+    ...POCETNE_KATEGORIJE_TROSKOVA.filter((k) => !(k.id === KATEGORIJA_DUGOVANJA && imaSvojeDugovanja)).map((k) =>
+      uredjene[k.id] ? { id: k.id, ...uredjene[k.id] } : k,
+    ),
+    ...dodane,
   ];
 }
 

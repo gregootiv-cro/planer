@@ -142,7 +142,7 @@ Iznos upisan pri stvaranju **Novčanika**; nije **Prihod** i ne ulazi u statisti
 _Izbjegavati_: polog
 
 **Dugovanje**:
-Novac koji ja dugujem nekome (Moja dugovanja) ili netko meni (Dugovanja meni), s osobom, iznosom i **Opisom**. Prozorčić u **Financijama** između **Stanja** i **Računa**/**Pretplata**. Ne mijenja **Stanja**: kad se vrati, miče se s popisa (uz Poništi), a sam novac se upisuje kao **Trošak**, **Prihod** ili **Prijenos** ako se želi.
+Novac koji ja dugujem nekome (Moja dugovanja) ili netko meni (Dugovanja meni), s osobom, iznosom i **Opisom**. Prozorčić u **Financijama** između **Stanja** i **Računa**/**Pretplata**. Samo po sebi ne mijenja **Stanja**. Kad se označi „Vraćeno“ (uz izbor Tekući ili Gotovina), miče se s popisa i upisuje se novac u **Kategoriji** Dugovanja: moje vraćeno kao **Trošak**, vraćeno meni kao **Prihod** (Poništi vraća oboje). Pogrešno upisano Dugovanje briše se bez upisa novca.
 _Izbjegavati_: dug, posudba
 
 **Usklađivanje**:
@@ -150,7 +150,7 @@ Ispravak **Stanja** na stvarni iznos; razlika se bilježi kao **Trošak** (manja
 _Izbjegavati_: korekcija
 
 **Kategorija**:
-Skupina kojoj pripada **Trošak** ili **Prihod** (npr. Hrana, Auto, Pretplate, Razno). Razno je jedina kategorija za sve što ne pripada drugdje; postoji jedna za Troškove i jedna za Prihode. Kategoriju bira korisnik samo za **Trošak**; **Prihod** koji sam upiše ide u Razno (opisuje ga **Opisom**), a Plaću upisuje potvrda plaće. Kategorije **Troškova** korisnik može dodavati, preimenovati i bojati (Razno, Računi i Pretplate pune se same, pa ih se samo boja); **Stavke** ostaju u svojoj Kategoriji.
+Skupina kojoj pripada **Trošak** ili **Prihod** (npr. Hrana, Auto, Pretplate, Razno). Razno je jedina kategorija za sve što ne pripada drugdje; postoji jedna za Troškove i jedna za Prihode. Kategoriju bira korisnik samo za **Trošak**; **Prihod** koji sam upiše ide u Razno (opisuje ga **Opisom**), a Plaću upisuje potvrda plaće; Kategorija Dugovanja postoji i za Troškove i za Prihode (puni je „Vraćeno“ kod **Dugovanja**). Kategorije **Troškova** korisnik može dodavati, preimenovati i bojati (Razno, Računi, Pretplate i Dugovanja pune se same, pa ih se samo boja); **Stavke** ostaju u svojoj Kategoriji.
 _Izbjegavati_: tag, oznaka, Ostalo
 
 **Opis**:

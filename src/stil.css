@@ -333,6 +333,29 @@ html[data-otvoreno] .slobodno {
   margin: 0;
   text-align: center;
 }
+.novcanici.dva {
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 0;
+}
+.potvrda.u-stupcu {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.gumbi-potvrde {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gumbi-potvrde .glavni {
+  flex: 1;
+  margin: 0;
+}
+.sporedni.vraceno {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
 .mjesec-racuna {
   display: flex;
   justify-content: space-between;

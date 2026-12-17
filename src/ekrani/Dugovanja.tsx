@@ -6,15 +6,19 @@ import {
   NAJDULJE_IME_OSOBE,
   NAJDULJI_OPIS,
   obrisiDugovanje,
+  obrisiStavku,
+  podmiriDugovanje,
   SMJEROVI_DUGOVANJA,
   urediDugovanje,
   vratiDugovanje,
   type Dugovanje,
+  type Novcanik,
   type NovoDugovanje,
   type PodaciJezgre,
   type SmjerDugovanja,
 } from '../jezgra';
 import { Brisanje } from './Brisanje';
+import { trenutniTrenutak } from './datum';
 import { prikaziIznos, tekstIznosa } from './iznos';
 import type { Izvrsi } from './izvrsi';
 import { iznosIzTeksta, PoljeIznosa } from './PoljeIznosa';
@@ -30,7 +34,8 @@ type OtvoreniProzor =
 
 /**
  * U Financijama, između Stanja i Računa/Pretplata: prozorčić Dugovanja. Dodir otvara popis s dvije strane
- * (Moja dugovanja / Dugovanja meni) u kojem se dodaje, uređuje i miče vraćeno. Stanja se ne mijenjaju.
+ * (Moja dugovanja / Dugovanja meni) u kojem se dodaje, uređuje i briše. Samo Dugovanje ne mijenja Stanja;
+ * kad se označi vraćenim, upisuje se Trošak (moje) ili Prihod (meni) u Kategoriji Dugovanja.
  */
 export function Dugovanja({
   podaci,
@@ -98,13 +103,30 @@ export function Dugovanja({
           }}
           onVraceno={
             otvoreno.dugovanje &&
-            (async () => {
+            (async (novcanik) => {
               const vraceno = otvoreno.dugovanje!;
-              await izvrsi((p) => obrisiDugovanje(p, vraceno.id));
+              let idStavke = '';
+              await izvrsi((p) => {
+                const podmireno = podmiriDugovanje(p, vraceno.id, novcanik, trenutniTrenutak());
+                idStavke = podmireno.stavke.at(-1)!.id;
+                return podmireno;
+              });
               naPopis(vraceno.smjer);
               onPoruka({
                 tekst: `Vraćeno: ${vraceno.osoba} ${prikaziIznos(vraceno.iznos)}`,
-                ponisti: () => izvrsi((p) => vratiDugovanje(p, vraceno)),
+                ponisti: () => izvrsi((p) => obrisiStavku(vratiDugovanje(p, vraceno), idStavke)),
+              });
+            })
+          }
+          onObrisi={
+            otvoreno.dugovanje &&
+            (async () => {
+              const obrisano = otvoreno.dugovanje!;
+              await izvrsi((p) => obrisiDugovanje(p, obrisano.id));
+              naPopis(obrisano.smjer);
+              onPoruka({
+                tekst: `Obrisano: ${obrisano.osoba}`,
+                ponisti: () => izvrsi((p) => vratiDugovanje(p, obrisano)),
               });
             })
           }
@@ -152,18 +174,23 @@ function PopisDugovanja({
   );
 }
 
-/** Novo Dugovanje ili uređivanje: strana, osoba, iznos i Opis; postojeće se može označiti kao vraćeno. */
+/**
+ * Novo Dugovanje ili uređivanje: strana, osoba, iznos i Opis. Postojeće se može označiti vraćenim
+ * (uz izbor Novčanika; upisuje se novac) ili obrisati (ništa se ne upisuje).
+ */
 function UnosDugovanja({
   smjer: pocetnaStrana,
   pocetno,
   onSpremi,
   onVraceno,
+  onObrisi,
   onZatvori,
 }: {
   smjer: SmjerDugovanja;
   pocetno?: Dugovanje;
   onSpremi: (d: NovoDugovanje) => Promise<void>;
-  onVraceno?: () => Promise<void>;
+  onVraceno?: (novcanik: Novcanik) => Promise<void>;
+  onObrisi?: () => Promise<void>;
   onZatvori: () => void;
 }) {
   const [smjer, setSmjer] = useState<SmjerDugovanja>(pocetno?.smjer ?? pocetnaStrana);
@@ -220,14 +247,68 @@ function UnosDugovanja({
       <button type="button" className="glavni" disabled={!spremno} onClick={spremi}>
         Spremi
       </button>
-      {onVraceno && (
-        <Brisanje
-          sto="Vraćeno, makni s popisa"
-          pitanje="Maknuti ovo Dugovanje?"
-          onObrisi={onVraceno}
-          onGreska={setGreska}
-        />
+      {onVraceno && pocetno && <Vraceno smjer={pocetno.smjer} onVraceno={onVraceno} onGreska={setGreska} />}
+      {onObrisi && (
+        <Brisanje sto="Obriši Dugovanje" pitanje="Obrisati bez upisa novca?" onObrisi={onObrisi} onGreska={setGreska} />
       )}
     </Prozor>
+  );
+}
+
+/** „Vraćeno“: s kojeg (ili na koji) Novčanika je novac išao, pa potvrda. */
+function Vraceno({
+  smjer,
+  onVraceno,
+  onGreska,
+}: {
+  smjer: SmjerDugovanja;
+  onVraceno: (novcanik: Novcanik) => Promise<void>;
+  onGreska: (poruka: string) => void;
+}) {
+  const [pita, setPita] = useState(false);
+  const [novcanik, setNovcanik] = useState<Novcanik>('Tekući');
+  const [radi, setRadi] = useState(false);
+
+  async function potvrdi() {
+    if (radi) return;
+    setRadi(true);
+    try {
+      await onVraceno(novcanik);
+    } catch {
+      setRadi(false);
+      onGreska('Nije uspjelo. Pokušaj ponovo.');
+    }
+  }
+
+  if (!pita) {
+    return (
+      <button type="button" className="sporedni vraceno" onClick={() => setPita(true)}>
+        Vraćeno
+      </button>
+    );
+  }
+  return (
+    <div className="potvrda u-stupcu" role="group" aria-label="Potvrda: vraćeno">
+      <span>
+        {smjer === 'Moje'
+          ? 'Upisat će se Trošak u Kategoriji Dugovanja. S kojeg Novčanika?'
+          : 'Upisat će se Prihod u Kategoriji Dugovanja. Na koji Novčanik?'}
+      </span>
+      <div role="radiogroup" aria-label="Novčanik" className="novcanici dva">
+        {(['Tekući', 'Gotovina'] as const).map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={n === novcanik} onClick={() => setNovcanik(n)}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <div className="gumbi-potvrde">
+        <button type="button" className="poveznica" onClick={() => setPita(false)}>
+          Odustani
+        </button>
+        <button type="button" className="glavni" disabled={radi} onClick={potvrdi}>
+          Da, vraćeno
+        </button>
+      </div>
+    </div>
   );
 }
